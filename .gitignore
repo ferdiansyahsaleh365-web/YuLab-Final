@@ -1,0 +1,8 @@
+config/apikey.env
+linux/logs/*.log
+linux/logs/*.sha256
+frontend/static/uploads/*
+!frontend/static/uploads/.gitkeep
+__pycache__/
+*.pyc
+venv/
