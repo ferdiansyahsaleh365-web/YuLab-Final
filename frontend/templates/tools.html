@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Tools{% endblock %}
+{% block isi %}
+<div class="sempit">
+  <h1>Tools</h1>
+  <p class="redup">Tiga alat bantu untuk memeriksa tautan, domain, dan pesan yang mencurigakan. Gunakan data yang memang ingin kamu periksa, bukan data pribadi.</p>
+  <div class="grid">
+    {% for t in tools %}
+    <a class="kartu" href="{{ url_for(t.rute) }}">
+      <h3>{{ t.nama }}</h3>
+      <p>{{ t.desk }}</p>
+      {% if t.layanan %}
+        {% if t.ada %}<span class="lencana">API key terhubung</span>{% else %}<span class="lencana kosong">Isi API key di file</span>{% endif %}
+      {% else %}<span class="lencana">Tanpa API key</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+  <p class="redup">Untuk demo Linux (log, grep, hash, izin file), buka <a href="{{ url_for('cli') }}">terminal mini</a>.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block isi %}
+<section class="hero">
+  <h1>Keamanan siber itu soal kebiasaan, bukan cuma alat.</h1>
+  <p>Belajar mengenali penipuan, QR berbahaya, dan pesan palsu lewat materi bertahap, kuis, dan tools (VirusTotal, WHOIS, analisis pesan) yang bisa kamu coba sendiri.</p>
+  <div class="aksi">
+    <a class="btn" href="{{ url_for('materi', bab_id=bab_list[0].id) }}">Mulai belajar</a>
+    <a class="btn ghost" href="{{ url_for('tools') }}">Tools</a>
+    {% if kuis_terbuka %}<a class="btn ghost" href="{{ url_for('kuis_akhir') }}">Kuis akhir</a>
+    {% else %}<span class="btn ghost nonaktif">Kuis akhir (terkunci)</span>{% endif %}
+  </div>
+</section>
+
+<section id="materi">
+  <h2>Pilih materi</h2>
+  <p class="redup">Kuis akhir terbuka setelah kamu mengerjakan kuis di semua bab ({{ skor|length }}/{{ bab_list|length }} selesai).</p>
+  <div class="grid">
+    {% for b in bab_list %}
+    <a class="kartu" href="{{ url_for('materi', bab_id=b.id) }}">
+      <h3>{{ b.judul }}</h3>
+      <p>{{ b.ringkas }}</p>
+      <p class="meta">{{ b.sub|length }} sub-bab &middot; {{ b.kuis|length }} soal kuis</p>
+      {% if skor.get(b.id) %}
+        <span class="lencana">Kuis: {{ skor[b.id].benar }}/{{ skor[b.id].total }}</span>
+      {% else %}
+        <span class="lencana kosong">Belum kuis</span>
+      {% endif %}
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

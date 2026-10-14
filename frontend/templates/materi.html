@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ bab.judul }}{% endblock %}
+{% block isi %}
+<div class="sempit">
+  <p class="meta">Bab {{ nomor }} dari {{ total }}</p>
+  <h1>{{ bab.judul }}</h1>
+  <p class="redup">{{ bab.ringkas }}</p>
+
+  <nav class="toc" aria-label="Daftar sub-bab">
+    <strong>Isi bab ini</strong>
+    <ol>
+      {% for s in bab.sub %}<li><a href="#sub{{ loop.index }}">{{ s.judul }}</a> <span class="tingkat t-{{ s.tingkat|lower }}">{{ s.tingkat }}</span></li>{% endfor %}
+      <li><a href="#kuis">Kuis bab</a></li>
+    </ol>
+  </nav>
+
+  {% for s in bab.sub %}
+  <section class="level" id="sub{{ loop.index }}">
+    <h2>{{ s.judul }} <span class="tingkat t-{{ s.tingkat|lower }}">{{ s.tingkat }}</span></h2>
+    {% for p in s.isi %}<p>{{ p }}</p>{% endfor %}
+    {% if s.gambar %}
+    <figure class="gambar">
+      {{ gambar(s.gambar) }}
+      {% if s.kapsyen %}<figcaption>{{ s.kapsyen }}</figcaption>{% endif %}
+    </figure>
+    {% endif %}
+    <ul>{% for p in s.poin %}<li>{{ p }}</li>{% endfor %}</ul>
+    {% if s.contoh %}<p class="contoh"><strong>Contoh:</strong> {{ s.contoh }}</p>{% endif %}
+  </section>
+  {% endfor %}
+
+  {% if bab.id == 'investigasi' %}
+  <div class="kotak">
+    <strong>Coba langsung di menu Tools</strong>
+    <p class="redup">Praktikkan VirusTotal, WHOIS, dan Analisis Pesan Scam dengan contoh milikmu sendiri.</p>
+    <a class="btn ghost" href="{{ url_for('tools') }}">Buka Tools</a>
+  </div>
+  {% endif %}
+
+  <p class="redup">Mau pembahasan yang lebih lengkap? Cocokkan dengan materi Introduction to Cybersecurity di akun Netacad kamu.</p>
+  <div class="aksi" id="kuis">
+    <a class="btn" href="{{ url_for('kuis', bab_id=bab.id) }}">Kerjakan kuis bab ini</a>
+  </div>
+  <div class="pindah">
+    {% if sebelum %}<a href="{{ url_for('materi', bab_id=sebelum.id) }}">Sebelumnya: {{ sebelum.judul }}</a>{% else %}<span></span>{% endif %}
+    {% if sesudah %}<a href="{{ url_for('materi', bab_id=sesudah.id) }}">Berikutnya: {{ sesudah.judul }}</a>
+    {% else %}<a href="{{ url_for('kuis_akhir') }}">Kuis akhir</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

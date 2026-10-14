@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ judul }}{% endblock %}
+{% block isi %}
+<div class="sempit">
+  <h1>{{ judul }}</h1>
+
+  {% if analisis %}
+  <section class="hasil">
+    <p class="redup">Skor kamu</p>
+    <p class="skor">{{ analisis.total }}</p>
+    <h2>{{ analisis.judul }}</h2>
+    <p>{{ analisis.desk }}</p>
+    <p><strong>Saran:</strong> {{ analisis.saran }}</p>
+    <ul class="bar">
+      {% for b in analisis.bab %}
+      <li><span>{{ b.judul }}</span><span class="isi"><i style="width: {{ b.persen }}%"></i></span><span>{{ b.persen }}%</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% elif hasil %}
+  <section class="hasil">
+    <p class="skor">{{ benar }}/{{ soal|length }}</p>
+    <p>{% if benar * 100 // (soal|length) >= 70 %}Bagus. Kamu siap lanjut ke materi berikutnya.{% else %}Belum optimal. Baca penjelasan di bawah, lalu ulangi soal supaya lebih kuat.{% endif %}</p>
+  </section>
+  {% endif %}
+
+  <form method="post" action="{{ aksi }}">
+    <input type="hidden" name="_t" value="{{ csrf }}">
+    {% for s in soal %}
+    {% set i = loop.index0 %}
+    <fieldset class="soal {% if hasil %}{{ 'benar' if hasil[i].ok else 'salah' }}{% endif %}">
+      <legend>{{ loop.index }}. {{ s.tanya }}</legend>
+      {% for o in s.opsi %}
+      <label class="opsi">
+        <input type="radio" name="q{{ i }}" value="{{ loop.index0 }}" required
+               {% if hasil and hasil[i].pilih == loop.index0 %}checked{% endif %}>
+        <span>{{ o }}</span>
+      </label>
+      {% endfor %}
+      {% if hasil %}
+      <p class="jelas">{% if hasil[i].ok %}Benar.{% else %}Jawaban yang tepat: {{ s.opsi[s.benar] }}.{% endif %} {{ s.jelas }}</p>
+      {% endif %}
+    </fieldset>
+    {% endfor %}
+    {% if not hasil %}
+    <div class="aksi">
+      <button class="btn" type="submit">Lihat hasil</button>
+      <a class="btn ghost" href="{{ kembali }}">Kembali</a>
+    </div>
+    {% endif %}
+  </form>
+
+  {% if hasil or analisis %}
+  {% set lulus = (benar * 100 // (soal|length)) >= 70 %}
+  <section class="lanjut" aria-label="Langkah berikutnya">
+    <p class="redup">Pilih langkah berikutnya.{% if not lulus and not analisis %} Skormu masih di bawah 70%, jadi mengulang soal disarankan.{% endif %}</p>
+    <div class="aksi">
+      <a class="btn {% if lulus %}ghost{% endif %}" href="{{ aksi }}">Ulangi Soal</a>
+      {% if lanjut %}<a class="btn {% if not lulus %}ghost{% endif %}" href="{{ lanjut.url }}">{{ lanjut.label }}{% if lanjut.ket %}: {{ lanjut.ket }}{% endif %}</a>{% endif %}
+      <a class="btn ghost" href="{{ selesai }}">Selesai</a>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

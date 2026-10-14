@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Analisis Pesan Scam{% endblock %}
+{% block isi %}
+<div class="sempit">
+  <p><a href="{{ url_for('tools') }}">&larr; Tools</a></p>
+  <h1>Analisis Pesan Scam</h1>
+  <p class="redup">Tandai kata pancingan dan tautan mencurigakan pada sebuah pesan, lengkap dengan skor risikonya.</p>
+  <form method="post" class="form">
+    <input type="hidden" name="_t" value="{{ csrf }}">
+    <label for="pesan">Tempel pesan (data dummy atau pesan mencurigakan, jangan data pribadi)</label>
+    <textarea id="pesan" name="pesan" rows="6" maxlength="2000" required placeholder="Contoh: Selamat! Kamu menang hadiah. Segera transfer biaya administrasi...">{{ teks }}</textarea>
+    <button class="btn" type="submit">Analisis</button>
+  </form>
+  {% if kosong %}<p class="pesan galat" role="alert">Pesan masih kosong.</p>{% endif %}
+  {% if hasil %}
+  <section class="hasil">
+    <p class="penilaian lv-{{ hasil.level|lower }}">Risiko: {{ hasil.level }} (skor kata {{ hasil.skor }})</p>
+    <p class="pratinjau">{% for isi, tanda in hasil.segmen %}{% if tanda %}<mark>{{ isi }}</mark>{% else %}{{ isi }}{% endif %}{% endfor %}</p>
+    <h3>Temuan pada kata</h3>
+    <ul>{% for t in hasil.temuan %}<li>{{ t }}</li>{% endfor %}</ul>
+    {% if hasil.tautan %}
+    <h3>Tautan di dalam pesan</h3>
+    {% for u in hasil.tautan %}
+      <p><code>{{ u.url }}</code> &rarr; {{ u.level }} (skor {{ u.skor }})</p>
+      <ul>{% for t in u.temuan %}<li>{{ t }}</li>{% endfor %}</ul>
+    {% endfor %}
+    <p class="redup">Periksa tautan ini lebih lanjut di <a href="{{ url_for('tool_virustotal') }}">VirusTotal</a> dan <a href="{{ url_for('tool_whois') }}">WHOIS</a>.</p>
+    {% endif %}
+    <p><strong>Saran:</strong> {{ hasil.saran }}</p>
+    <p class="redup">Tool ini memakai aturan kata kunci sederhana. Ejaan yang diubah bisa lolos, dan konteks tidak dipahami. Anggap hasilnya sebagai tanda awal.</p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

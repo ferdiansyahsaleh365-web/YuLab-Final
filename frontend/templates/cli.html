@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Terminal Mini{% endblock %}
+{% block isi %}
+<div class="sempit">
+  <p><a href="{{ url_for('tools') }}">&larr; Tools</a></p>
+  <h1>Terminal Mini</h1>
+  <p class="redup">Coba periksa URL atau pesan dummy langsung dari terminal mini ini. Ketik <code>help</code> untuk melihat semua perintah. Jangan ketik data asli ya.</p>
+  <div class="terminal" id="term">
+    <pre id="layar">YuLab CLI. Contoh: cek-url http://bit.ly/hadiah-gratis
+</pre>
+    <div class="baris"><span>yulab&gt;</span><input id="masuk" autocomplete="off" spellcheck="false" autofocus aria-label="Perintah"></div>
+  </div>
+  <p class="redup">Tool yang sama bisa dijalankan di terminal Linux: <code>python3 cli_tool.py</code></p>
+</div>
+<script>
+  const layar = document.getElementById("layar");
+  const masuk = document.getElementById("masuk");
+  const riwayat = []; let pos = 0;
+
+  masuk.addEventListener("keydown", async (e) => {
+    if (e.key === "ArrowUp" && pos > 0) { pos--; masuk.value = riwayat[pos]; e.preventDefault(); }
+    if (e.key === "ArrowDown" && pos < riwayat.length) { pos++; masuk.value = riwayat[pos] || ""; e.preventDefault(); }
+    if (e.key !== "Enter") return;
+    const perintah = masuk.value.trim();
+    masuk.value = "";
+    if (!perintah) return;
+    riwayat.push(perintah); pos = riwayat.length;
+    layar.textContent += "yulab> " + perintah + "\n";
+    if (perintah === "bersih") { layar.textContent = ""; return; }
+    try {
+      const res = await fetch("{{ url_for('cli_run') }}", {
+        method: "POST", headers: {"Content-Type": "application/json", "X-CSRF-Token": "{{ csrf }}"},
+        body: JSON.stringify({perintah})
+      });
+      const j = await res.json();
+      layar.textContent += j.output + "\n\n";
+    } catch (err) {
+      layar.textContent += "Gagal menghubungi server.\n\n";
+    }
+    layar.scrollTop = layar.scrollHeight;
+  });
+</script>
+{% endblock %}

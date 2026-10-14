@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Cybersecurity for Humans{% endblock %} | YuLab</title>
+  <script>document.documentElement.dataset.theme = localStorage.getItem("tema") || "dark";</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="{{ url_for('beranda') }}">
+      <span class="chip chip-yulab"><img src="{{ url_for('static', filename='img/yulab.png') }}" alt="YuLab"></span>
+    </a>
+    <nav>
+      <a href="{{ url_for('beranda') }}#materi">Materi</a>
+      {% if kuis_terbuka %}<a href="{{ url_for('kuis_akhir') }}">Kuis Akhir</a>
+      {% else %}<a class="terkunci" href="{{ url_for('kuis_akhir') }}" title="Selesaikan kuis semua bab dulu">Kuis Akhir (terkunci)</a>{% endif %}
+      <a href="{{ url_for('tools') }}">Tools</a>
+      <a href="{{ url_for('tentang') }}">Tentang</a>
+      <a href="{{ url_for('tim') }}">Tim Kami</a>
+    </nav>
+    <div class="kanan">
+      <button id="tema" class="ikon" type="button" aria-label="Ganti tema">☀️</button>
+      <div class="profil">
+        <button id="avatar-btn" class="avatar" type="button" aria-label="Ubah karakter" aria-expanded="false" aria-controls="panel">
+          {% if avatar.foto %}<img src="{{ avatar.foto }}" alt="Karakter">{% else %}{{ avatar.emoji }}{% endif %}
+        </button>
+        <div id="panel" class="panel" hidden>
+          <h3>Karakter kamu</h3>
+          <form method="post" action="{{ url_for('karakter') }}" class="pilihan-kecil">
+            <input type="hidden" name="_t" value="{{ csrf }}">
+            <input type="hidden" name="next" value="{{ request.path }}">
+            {% for c in daftar_karakter %}
+            <button type="submit" name="pilihan" value="{{ c.id }}" title="{{ c.nama }}"
+                    class="{% if pilihan_karakter and pilihan_karakter.tipe == 'bawaan' and pilihan_karakter.nilai == c.id %}aktif{% endif %}">{{ c.emoji }}</button>
+            {% endfor %}
+          </form>
+          <form method="post" action="{{ url_for('karakter') }}" enctype="multipart/form-data" class="unggah-kecil">
+            <input type="hidden" name="_t" value="{{ csrf }}">
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <input type="hidden" name="pilihan" value="upload">
+            <label for="foto">Atau pakai fotomu (PNG, JPG, WEBP, maks 2 MB)</label>
+            <input id="foto" type="file" name="foto" accept="image/png,image/jpeg,image/webp" required>
+            <button class="btn" type="submit">Pakai foto ini</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    {% for m in get_flashed_messages() %}<p class="pesan">{{ m }}</p>{% endfor %}
+    {% block isi %}{% endblock %}
+  </main>
+
+  <footer>
+    <span>Project Terintegrasi RKS, Politeknik Negeri Batam</span>
+    <span class="logos">
+      <span class="chip chip-yulab"><img src="{{ url_for('static', filename='img/yulab.png') }}" alt="YuLab"></span>
+      <span class="chip chip-poli"><img src="{{ url_for('static', filename='img/polibatam.png') }}" alt="Polibatam"></span>
+    </span>
+  </footer>
+
+  <script>
+    const tombol = document.getElementById("tema");
+    function tampilTema() {
+      tombol.textContent = document.documentElement.dataset.theme === "dark" ? "☀️" : "🌙";
+    }
+    tombol.addEventListener("click", () => {
+      const baru = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = baru;
+      localStorage.setItem("tema", baru);
+      tampilTema();
+    });
+    tampilTema();
+
+    // panel karakter di profil
+    const btn = document.getElementById("avatar-btn");
+    const panel = document.getElementById("panel");
+    function tutup() { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+    btn.addEventListener("click", () => {
+      panel.hidden = !panel.hidden;
+      btn.setAttribute("aria-expanded", String(!panel.hidden));
+    });
+    document.addEventListener("click", (e) => { if (!e.target.closest(".profil")) tutup(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") tutup(); });
+  </script>
+</body>
+</html>

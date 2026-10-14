@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Tentang{% endblock %}
+{% block isi %}
+<div class="sempit">
+  {% if hilang %}<h1>Halaman tidak ditemukan</h1><p>Alamatnya mungkin salah. Kembali ke <a href="{{ url_for('beranda') }}">beranda</a>.</p>
+  {% else %}
+  <h1>Tentang project ini</h1>
+  <p>Website ini kami buat sebagai tugas mini project dari tiga mata kuliah: Dasar Keamanan Siber, Algoritma & Pemrograman, dan Linux Fundamental. Temanya Build Cybersecurity for Humans.</p>
+
+  <h2>Kenapa dibuat?</h2>
+  <p>Banyak kebocoran dan penipuan terjadi bukan karena sistemnya jebol, tapi karena orangnya kepancing. Kami ingin belajar sambil bikin sesuatu yang bisa dipakai teman-teman buat melatih kewaspadaan, tanpa terasa seperti ceramah.</p>
+
+  <h2>Apa yang bisa kamu lakukan di sini?</h2>
+  <ul>
+    <li>Belajar tujuh bab: dasar keamanan siber, penipuan online, QR code, pesan palsu, human firewall, keamanan perangkat dan jaringan, serta investigasi sederhana.</li>
+    <li>Tiap bab dibagi sub-bab bertahap dari tingkat Dasar, Menengah, sampai Pendalaman, lalu ditutup kuis berskor.</li>
+    <li>Kerjakan kuis di semua bab, lalu kuis akhir terbuka untuk melihat skor dan tipe kepribadian keamananmu.</li>
+    <li>Coba menu Tools: VirusTotal dan WHOIS (lewat API key milikmu sendiri) serta Analisis Pesan Scam.</li>
+    <li>Klik profil di pojok kanan atas untuk mengganti karakter atau memakai fotomu sendiri.</li>
+  </ul>
+
+  <h2>Soal data kamu</h2>
+  <p>Jangan pernah mengetik password, OTP, atau data pribadi asli di sini. Semua contoh memakai data dummy. Catatan aktivitas hanya menyimpan hasil (misalnya skor) dengan ID acak, bukan teks, URL, atau API key yang kamu ketik. Tools VirusTotal dan WHOIS mengirim input-mu ke layanan pihak ketiga, jadi hanya masukkan tautan atau domain yang memang ingin kamu periksa.</p>
+
+  <h2>Peran Linux</h2>
+  <p>Catatan aktivitas disimpan di file log dengan izin akses dibatasi, bisa diperiksa dengan hash, dan dicari dengan perintah seperti grep dan tail.</p>
+  {% endif %}
+</div>
+{% endblock %}

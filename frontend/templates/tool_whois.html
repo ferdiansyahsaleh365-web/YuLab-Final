@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}WHOIS{% endblock %}
+{% block isi %}
+<div class="sempit">
+  <p><a href="{{ url_for('tools') }}">&larr; Tools</a></p>
+  <h1>WHOIS</h1>
+  <p class="redup">Lihat usia dan data pendaftaran sebuah domain untuk mengenali situs yang baru dibuat.</p>
+  {% include "_apikey.html" %}
+
+  <form method="post" class="form">
+    <input type="hidden" name="_t" value="{{ csrf }}">
+    <label for="target">Nama domain atau URL</label>
+    <input id="target" name="target" maxlength="300" required value="{{ target }}" placeholder="contoh: example.com">
+    <button class="btn" type="submit" {% if not status.ada %}disabled{% endif %}>Cek domain</button>
+  </form>
+
+  {% if galat %}<p class="pesan galat" role="alert">{{ galat }}</p>{% endif %}
+  {% if hasil %}
+  <section class="hasil">
+    <h2>Hasil untuk <code>{{ hasil.domain }}</code></h2>
+    {% if not hasil.ditemukan %}
+      <p>Data WHOIS untuk domain ini tidak ditemukan.</p>
+    {% else %}
+      <p class="penilaian lv-{{ hasil.level|lower|replace(' ', '-') }}">Risiko dari usia domain: {{ hasil.level }}</p>
+      <p>{{ hasil.catatan }}</p>
+      <ul class="stat">
+        <li><span>Dibuat</span><strong>{{ hasil.dibuat }}</strong></li>
+        <li><span>Terakhir diubah</span><strong>{{ hasil.diubah }}</strong></li>
+        <li><span>Kedaluwarsa</span><strong>{{ hasil.kedaluwarsa }}</strong></li>
+        <li><span>Registrar</span><strong>{{ hasil.registrar }}</strong></li>
+        <li><span>Organisasi pemilik</span><strong>{{ hasil.organisasi }}</strong></li>
+        <li><span>Negara</span><strong>{{ hasil.negara }}</strong></li>
+        <li><span>Status</span><strong>{{ hasil.status }}</strong></li>
+      </ul>
+      {% if hasil.ns %}<h3>Name server</h3><ul>{% for n in hasil.ns %}<li>{{ n }}</li>{% endfor %}</ul>{% endif %}
+      <p class="redup">Data pemilik sering disembunyikan oleh layanan privasi, jadi kosongnya data bukan bukti kejahatan.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
