@@ -15,11 +15,12 @@ Tujuan YuLab: mengubah kebiasaan pengguna lewat materi bertahap, kuis bernalar, 
 | Data pribadi | Oversharing, QR palsu | Kurang menyaring informasi | Penyalahgunaan identitas (sedang-tinggi) | Bab Privasi dan QR |
 | Perangkat dan data | Malware, USB asing, Wi-Fi palsu | Tidak update, unduhan sembarang | Data hilang atau bocor (tinggi) | Bab Perangkat dan Jaringan |
 | Log dan API key aplikasi | Kebocoran file | Izin file longgar | Penyalahgunaan layanan (sedang) | chmod 600, key di file, log tanpa data sensitif |
+| Kuota API milik pengelola (VirusTotal, WHOIS) | Pengunjung memakai tool berulang-ulang | Key dipakai bersama semua pengunjung | Kuota habis, tool mati untuk semua (sedang) | Pembatas pemakaian per pengunjung dan per menit (`backend/pembatas.py`), key tidak pernah dikirim ke browser |
 
 ## Tujuan keamanan (CIA) pada aplikasi
 - Confidentiality: API key di file ber-izin 600, log hanya mencatat hasil, bukan teks pengguna.
 - Integrity: hash sha256 untuk file materi dan kode (`linux/skrip/cek-integritas.sh`).
-- Availability: aplikasi berjalan lokal, kuis dan materi tidak bergantung internet (kecuali VirusTotal dan WHOIS).
+- Availability: aplikasi berjalan lokal, kuis dan materi tidak bergantung internet (kecuali VirusTotal dan WHOIS). Pembatas pemakaian menjaga kuota key bersama agar tool tetap tersedia.
 
 ## Batasan etika
 Data contoh adalah dummy. Pengguna dilarang memasukkan password, OTP, atau data pribadi asli.

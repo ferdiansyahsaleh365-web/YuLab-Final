@@ -46,18 +46,24 @@ python3 run.py
 ```
 Buka http://127.0.0.1:5000
 
-## Menyambungkan API key (lewat file, bukan lewat website)
+## API key Tools (milik pengelola, pengguna tidak perlu mengisi apa pun)
+Menu Tools memakai API key milik tim (pengelola situs). Pengunjung **hanya menempelkan link** yang mau diperiksa: tidak ada kolom API key di website, dan key tidak pernah dikirim ke browser.
+
+Pengelola mengisi key sekali di server, lewat file:
 1. `bash linux/skrip/atur-apikey.sh` (key diketik tersembunyi dan tersimpan di `config/apikey.env`), atau
 2. Salin `config/apikey.contoh.env` menjadi `config/apikey.env`, isi `VT_API_KEY=` dan `WHOIS_API_KEY=`, lalu `chmod 600 config/apikey.env`.
 
-File dibaca ulang setiap tool dipakai, jadi server tidak perlu di-restart. Halaman tool menampilkan status "terhubung" dan memperingatkan jika izin file terlalu longgar.
+File dibaca ulang setiap tool dipakai, jadi server tidak perlu di-restart. Status key hanya tampil di terminal pengelola saat server mulai (`python3 run.py` atau log gunicorn). Kalau key belum diisi, pengunjung melihat pesan netral "Tool ini belum diaktifkan oleh pengelola situs" dan tombolnya nonaktif.
 
 | Tool | Layanan | Daftar gratis |
 |---|---|---|
 | VirusTotal | VirusTotal API v3 | virustotal.com (menu API key) |
 | WHOIS | WhoisXML API | whoisxmlapi.com |
 
-Catatan: input yang dikirim ke VirusTotal dan WhoisXML diteruskan ke pihak ketiga. Akun gratis VirusTotal dibatasi sekitar 4 permintaan per menit.
+**Pembatas pemakaian** (`backend/pembatas.py`): karena key dipakai bersama, tiap pengunjung diberi jeda 5 detik antar pemeriksaan dan maksimal 20 per jam, dan seluruh situs dibatasi 4 permintaan VirusTotal per menit (sesuai akun gratis) dan 10 WHOIS per menit. Ubah angkanya di bagian atas file itu sesuai paket API-mu.
+- Pengunjung dikenali dari alamat IP. Di balik nginx atau proxy lain, pastikan proxy mengirim header `X-Forwarded-For`. Kalau server dibuka langsung tanpa proxy, header itu bisa dipalsukan, tetapi batas per menit untuk seluruh situs tetap melindungi kuota.
+- Hitungan disimpan di memori. Dengan beberapa worker gunicorn, batas per menit berlaku per worker.
+- Link yang diperiksa dikirim ke VirusTotal dan WhoisXML memakai akun pengelola. Kalau key bocor, buat ulang di akun layanannya dan perbarui `config/apikey.env`.
 
 ## Tes dan demo
 ```bash

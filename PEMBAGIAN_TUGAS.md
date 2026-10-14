@@ -6,7 +6,7 @@ Folder dipisah menurut 4 peran supaya tiap anggota tahu persis file mana yang me
 |---|---|---|---|
 | Pengembangan Ide | `ide/` | Materi per bab (`materi/`), kuis 10 soal per bab (`kuis/`), profil kepribadian, karakter, dokumen analisis (`dokumen/`) | Dasar Keamanan Siber |
 | Front End | `frontend/` | Halaman HTML (`templates/`), CSS (`static/css/`), logo (`static/img/`), **gambar diagram** (`static/gambar/`), pembuat gambar (`alat/`) | Algoritma dan Pemrograman (antarmuka) |
-| Back End | `backend/` | Server Flask (`app.py`), algoritma skor (`analisis.py`), VirusTotal dan WHOIS (`tools_api.py`), pembaca API key (`konfigurasi.py`), tes (`tes_backend.py`) | Algoritma dan Pemrograman |
+| Back End | `backend/` | Server Flask (`app.py`), algoritma skor (`analisis.py`), VirusTotal dan WHOIS (`tools_api.py`), pembaca API key (`konfigurasi.py`), pembatas pemakaian (`pembatas.py`), tes (`tes_backend.py`) | Algoritma dan Pemrograman |
 | Spesialis Linux | `linux/` dan `config/` | Log berizin terbatas (`logger.py`), terminal mini (`terminal.py`), skrip (`skrip/`), file API key (`config/`) | Linux Fundamental |
 
 File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersama.
@@ -26,6 +26,7 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 **Back End**
 - Rute halaman, penilaian kuis, tombol Ulangi Soal / Materi Selanjutnya / Selesai.
 - Algoritma skor (`analisis.py`) dan penghubung API (`tools_api.py`).
+- Pembatas pemakaian Tools (`pembatas.py`) supaya kuota key milik pengelola tidak habis.
 - Menjalankan tes: `python3 backend/tes_backend.py`.
 
 **Spesialis Linux**

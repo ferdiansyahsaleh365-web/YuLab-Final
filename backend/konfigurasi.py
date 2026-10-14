@@ -1,5 +1,6 @@
 # backend/konfigurasi.py
-# Membaca API key dari FILE (bukan dari website): config/apikey.env
+# Membaca API key milik PENGELOLA situs dari FILE (bukan dari website): config/apikey.env
+# Pengunjung tidak mengisi apa pun; mereka hanya menempelkan link yang mau diperiksa.
 # Format file, satu baris satu key:
 #     VT_API_KEY=isi_key_virustotal
 #     WHOIS_API_KEY=isi_key_whoisxml
@@ -53,3 +54,20 @@ def status(layanan):
     dari_env = bool(os.environ.get(nama))
     return {"ada": dari_file or dari_env, "sumber": "file" if dari_file else ("env" if dari_env else None),
             "variabel": nama, "peringatan": peringatan_izin()}
+
+
+def laporan_awal():
+    """Ringkasan untuk PENGELOLA (ditampilkan di terminal saat server mulai), bukan untuk pengunjung."""
+    baris = []
+    nama = {"vt": "VirusTotal", "whois": "WHOIS"}
+    for layanan in NAMA_VARIABEL:
+        st = status(layanan)
+        if st["ada"]:
+            baris.append(f"[Tools] {nama[layanan]}: aktif (key dari {st['sumber']}).")
+        else:
+            baris.append(f"[Tools] {nama[layanan]}: BELUM AKTIF. Isi {st['variabel']} di config/apikey.env "
+                         "(atau jalankan: bash linux/skrip/atur-apikey.sh).")
+    izin = peringatan_izin()
+    if izin:
+        baris.append("[Tools] PERINGATAN: " + izin)
+    return baris

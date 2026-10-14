@@ -4,13 +4,13 @@
 <div class="sempit">
   <p><a href="{{ url_for('tools') }}">&larr; Tools</a></p>
   <h1>VirusTotal</h1>
-  <p class="redup">Periksa reputasi URL, domain, alamat IP, atau hash file lewat puluhan mesin pemindai keamanan.</p>
-  {% include "_apikey.html" %}
+  <p class="redup">Periksa reputasi URL, domain, alamat IP, atau hash file lewat puluhan mesin pemindai keamanan. Tidak perlu akun atau API key: cukup tempel link-nya.</p>
+  {% include "_status_layanan.html" %}
 
   <form method="post" class="form">
     <input type="hidden" name="_t" value="{{ csrf }}">
-    <label for="target">URL, domain, IP, atau hash (MD5, SHA-1, SHA-256)</label>
-    <input id="target" name="target" maxlength="2048" required value="{{ target }}" placeholder="contoh: example.com">
+    <label for="target">Tempel link, domain, IP, atau hash file (MD5, SHA-1, SHA-256)</label>
+    <input id="target" name="target" maxlength="2048" required value="{{ target }}" placeholder="contoh: https://contoh.com/halaman">
     <button class="btn" type="submit" {% if not status.ada %}disabled{% endif %}>Periksa</button>
   </form>
   <p class="redup">Privasi: input dikirim ke VirusTotal dan bisa tersimpan di sana. Jangan kirim tautan pribadi atau yang berisi token.</p>

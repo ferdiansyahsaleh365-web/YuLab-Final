@@ -3,15 +3,13 @@
 {% block isi %}
 <div class="sempit">
   <h1>Tools</h1>
-  <p class="redup">Tiga alat bantu untuk memeriksa tautan, domain, dan pesan yang mencurigakan. Gunakan data yang memang ingin kamu periksa, bukan data pribadi.</p>
+  <p class="redup">Tiga alat bantu untuk memeriksa tautan, domain, dan pesan yang mencurigakan. Tidak perlu akun atau API key: tempel link atau pesannya, hasilnya langsung tampil. Gunakan data yang memang ingin kamu periksa, bukan data pribadi.</p>
   <div class="grid">
     {% for t in tools %}
     <a class="kartu" href="{{ url_for(t.rute) }}">
       <h3>{{ t.nama }}</h3>
       <p>{{ t.desk }}</p>
-      {% if t.layanan %}
-        {% if t.ada %}<span class="lencana">API key terhubung</span>{% else %}<span class="lencana kosong">Isi API key di file</span>{% endif %}
-      {% else %}<span class="lencana">Tanpa API key</span>{% endif %}
+      {% if t.layanan and not t.ada %}<span class="lencana kosong">Belum aktif</span>{% else %}<span class="lencana">Siap dipakai</span>{% endif %}
     </a>
     {% endfor %}
   </div>

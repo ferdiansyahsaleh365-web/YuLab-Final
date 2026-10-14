@@ -11,7 +11,7 @@ from flask import Flask, render_template, request, session, redirect, url_for, a
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import ide
-from backend import analisis as skor_pesan, konfigurasi, tools_api
+from backend import analisis as skor_pesan, konfigurasi, pembatas, tools_api
 from linux import logger, terminal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -30,6 +30,11 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
 FOLDER_UPLOAD = os.path.join(app.static_folder, "uploads")
 os.makedirs(FOLDER_UPLOAD, exist_ok=True)
+
+# Pesan untuk pengelola di log server (bukan untuk pengunjung): status API key Tools.
+for _baris in konfigurasi.laporan_awal():
+    if "BELUM AKTIF" in _baris or "PERINGATAN" in _baris:
+        app.logger.warning(_baris)
 
 # ===== DATA HALAMAN "TIM KAMI" =====
 # Ganti nama, peran, dan foto tiap anggota di sini. Tidak perlu mengubah file HTML.
@@ -54,7 +59,8 @@ TOOLS = [
      "desk": "Tandai kata pancingan dan tautan mencurigakan pada sebuah pesan, lengkap dengan skor risikonya."},
 ]
 
-# API key dibaca dari file config/apikey.env (lihat backend/konfigurasi.py), bukan dari website.
+# API key milik pengelola dibaca dari file config/apikey.env (lihat backend/konfigurasi.py), bukan dari website.
+# Pengunjung cukup menempelkan link. Pemakaian dibatasi lewat backend/pembatas.py.
 NAMA_LAYANAN = {"vt": "VirusTotal", "whois": "WHOIS (WhoisXML API)"}
 
 FOLDER_GAMBAR = os.path.join(app.static_folder, "gambar")
@@ -280,29 +286,37 @@ def tools():
     return render_template("tools.html", tools=TOOLS)
 
 
-def _jalankan_tool(layanan, fungsi, nama_form, templat, nama_log):
-    target = request.form.get(nama_form, "").strip() if request.method == "POST" else ""
+def _jalankan_tool(layanan, fungsi, validasi, templat, nama_log):
+    """Urutan: key aktif? -> input valid? -> dalam batas pemakaian? -> hubungi layanan luar."""
+    target = request.form.get("target", "").strip() if request.method == "POST" else ""
     hasil = galat = None
     if request.method == "POST":
         try:
-            hasil = fungsi(konfigurasi.ambil(layanan), target)
+            api_key = konfigurasi.ambil(layanan)
+            if not api_key:  # pengunjung tidak perlu tahu detail pengaturan key
+                raise tools_api.ApiError("Tool ini belum diaktifkan oleh pengelola situs. Coba lagi nanti.")
+            info = validasi(target)  # input yang salah tidak memakai jatah pemakaian
+            biaya = 2 if layanan == "vt" and info[0] == "url" else 1  # URL baru bisa butuh 2 permintaan
+            pembatas.periksa(layanan, request.remote_addr or "?", biaya)
+            hasil = fungsi(api_key, target)
             ringkas = hasil.get("level", "belum-ada") if hasil.get("ditemukan") else "tidak-ditemukan"
             logger.tulis_log(pseudonim(), nama_log, f"hasil={ringkas}")
         except tools_api.ApiError as e:
             galat = str(e)
-            logger.tulis_log(pseudonim(), nama_log, "gagal")
+            logger.tulis_log(pseudonim(), nama_log, "dibatasi" if isinstance(e, pembatas.Dibatasi) else "gagal")
     return render_template(templat, hasil=hasil, galat=galat, target=target, layanan=layanan,
-                           nama_layanan=NAMA_LAYANAN[layanan], status=konfigurasi.status(layanan))
+                           nama_layanan=NAMA_LAYANAN[layanan],
+                           status={"ada": konfigurasi.status(layanan)["ada"]})
 
 
 @app.route("/tools/virustotal", methods=["GET", "POST"])
 def tool_virustotal():
-    return _jalankan_tool("vt", tools_api.vt_periksa, "target", "tool_vt.html", "virustotal")
+    return _jalankan_tool("vt", tools_api.vt_periksa, tools_api.jenis_target, "tool_vt.html", "virustotal")
 
 
 @app.route("/tools/whois", methods=["GET", "POST"])
 def tool_whois():
-    return _jalankan_tool("whois", tools_api.whois_periksa, "target", "tool_whois.html", "whois")
+    return _jalankan_tool("whois", tools_api.whois_periksa, lambda t: (tools_api.ambil_domain(t),), "tool_whois.html", "whois")
 
 
 @app.route("/tools/analisis-pesan", methods=["GET", "POST"])
