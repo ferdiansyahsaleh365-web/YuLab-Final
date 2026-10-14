@@ -31,7 +31,7 @@ def ambil(u):
 for u in ["/", "/tools", "/tools/virustotal", "/tools/whois", "/tools/analisis-pesan", "/tim", "/tentang", "/cli"]:
     cek(f"GET {u} = 200", ambil(u)[0] == 200)
 cek("bab = 7 dan tiap bab 10 soal", len(ide.BAB) == 7 and all(len(b["kuis"]) == 10 for b in ide.BAB))
-cek("anggota tim = 4", ambil("/tim")[1].count('class="inisial"') == 4)
+cek("anggota tim = 4", ambil("/tim")[1].count('class="kartu diam"') == 4)
 cek("menu Tools ada, CLI Tool tidak", ">Tools</a>" in ambil("/")[1] and "CLI Tool</a>" not in ambil("/")[1])
 for b in ide.BAB:
     st, h = ambil(f"/materi/{b['id']}")

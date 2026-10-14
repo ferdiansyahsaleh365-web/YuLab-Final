@@ -31,12 +31,17 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 FOLDER_UPLOAD = os.path.join(app.static_folder, "uploads")
 os.makedirs(FOLDER_UPLOAD, exist_ok=True)
 
-# Ganti dengan nama anggota timmu (4 orang).
+# ===== DATA HALAMAN "TIM KAMI" =====
+# Ganti nama, peran, dan foto tiap anggota di sini. Tidak perlu mengubah file HTML.
+#   nama : nama yang tampil di kartu
+#   peran: tulisan kecil di bawah nama (mis. "Front End", "Back End")
+#   foto : nama file gambar di folder frontend/static/img/tim/  (mis. "ferdi.jpg")
+#          Kosongkan ("") bila belum ada foto, maka tampil huruf inisial nama.
 TIM = [
-    {"nama": "Ferdiansyah Saleh", "peran": "Anggota tim"},
-    {"nama": "Anggota 2 (ganti nama)", "peran": "Anggota tim"},
-    {"nama": "Anggota 3 (ganti nama)", "peran": "Anggota tim"},
-    {"nama": "Anggota 4 (ganti nama)", "peran": "Anggota tim"},
+    {"nama": "Ferdiansyah Saleh", "peran": "Anggota tim", "foto": ""},
+    {"nama": "Anggota 2 (ganti nama)", "peran": "Anggota tim", "foto": ""},
+    {"nama": "Anggota 3 (ganti nama)", "peran": "Anggota tim", "foto": ""},
+    {"nama": "Anggota 4 (ganti nama)", "peran": "Anggota tim", "foto": ""},
 ]
 
 # Daftar tools di menu Tools (nama + penjelasan singkat fungsinya).

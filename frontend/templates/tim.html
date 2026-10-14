@@ -8,10 +8,11 @@
     <span class="chip chip-yulab"><img src="{{ url_for('static', filename='img/yulab.png') }}" alt="YuLab"></span>
     <span class="chip chip-poli"><img src="{{ url_for('static', filename='img/polibatam.png') }}" alt="Polibatam"></span>
   </div>
-  <div class="grid kecil">
+  <div class="grid tim">
     {% for a in tim %}
     <div class="kartu diam">
-      <span class="inisial">{{ a.nama[0] }}</span>
+      {% if a.foto %}<img class="foto-tim" src="{{ url_for('static', filename='img/tim/' ~ a.foto) }}" alt="Foto {{ a.nama }}" loading="lazy">
+      {% else %}<span class="inisial">{{ a.nama[0] }}</span>{% endif %}
       <h3>{{ a.nama }}</h3>
       <p>{{ a.peran }}</p>
     </div>
