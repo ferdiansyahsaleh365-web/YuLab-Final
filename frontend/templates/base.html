@@ -12,7 +12,8 @@
     <a class="brand" href="{{ url_for('beranda') }}">
       <span class="chip chip-yulab"><img src="{{ url_for('static', filename='img/yulab.png') }}" alt="YuLab"></span>
     </a>
-    <nav>
+    <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="nav-menu">☰</button>
+    <nav id="nav-menu">
       <a href="{{ url_for('beranda') }}#materi">Materi</a>
       {% if kuis_terbuka %}<a href="{{ url_for('kuis_akhir') }}">Kuis Akhir</a>
       {% else %}<a class="terkunci" href="{{ url_for('kuis_akhir') }}" title="Selesaikan kuis semua bab dulu">Kuis Akhir (terkunci)</a>{% endif %}
@@ -75,16 +76,31 @@
     });
     tampilTema();
 
-    // panel karakter di profil
+    const menuToggle = document.getElementById("menu-toggle");
+    const navMenu = document.getElementById("nav-menu");
+    function tutupMenu() {
+      navMenu.classList.remove("menu-terbuka");
+      menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.setAttribute("aria-label", "Buka menu");
+    }
+    menuToggle.addEventListener("click", () => {
+      const terbuka = navMenu.classList.toggle("menu-terbuka");
+      menuToggle.setAttribute("aria-expanded", String(terbuka));
+      menuToggle.setAttribute("aria-label", terbuka ? "Tutup menu" : "Buka menu");
+    });
+    navMenu.querySelectorAll("a").forEach((tautan) => tautan.addEventListener("click", tutupMenu));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") tutupMenu(); });
+    window.addEventListener("resize", () => { if (window.innerWidth > 700) tutupMenu(); });
+
     const btn = document.getElementById("avatar-btn");
     const panel = document.getElementById("panel");
-    function tutup() { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+    function tutupPanel() { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); }
     btn.addEventListener("click", () => {
       panel.hidden = !panel.hidden;
       btn.setAttribute("aria-expanded", String(!panel.hidden));
     });
-    document.addEventListener("click", (e) => { if (!e.target.closest(".profil")) tutup(); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") tutup(); });
+    document.addEventListener("click", (e) => { if (!e.target.closest(".profil")) tutupPanel(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") tutupPanel(); });
   </script>
 </body>
 </html>
