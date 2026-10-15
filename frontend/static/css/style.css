@@ -74,6 +74,8 @@ a.kartu:hover, .kartu.pilih:hover { border-color: var(--aksen); text-decoration:
   display: inline-grid; place-items: center; font-weight: 800; font-size: 1.4rem; }
 .grid.tim { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .foto-tim { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 2px solid var(--aksen); display: block; margin: 0 auto .4rem; background: var(--bg); }
+.ig-tim { display: inline-block; font-size: .9rem; font-weight: 700; color: var(--aksen); text-decoration: none; margin-top: -.3rem; }
+.ig-tim:hover { text-decoration: underline; }
 .lencana { font-size: .8rem; border: 1px solid var(--aksen); color: var(--aksen); padding: 2px 10px; border-radius: 99px; }
 .lencana.kosong { border-color: var(--garis); color: var(--redup); }
 
