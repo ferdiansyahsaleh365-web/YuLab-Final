@@ -43,10 +43,10 @@ for _baris in konfigurasi.laporan_awal():
 #   foto : nama file gambar di folder frontend/static/img/tim/  (mis. "ferdi.jpg")
 #          Kosongkan ("") bila belum ada foto, maka tampil huruf inisial nama.
 TIM = [
-    {"nama": "Yusuf Syahputra Siregar", "peran": "Ketua & Pengembangan Ide", "foto": "ucup.jpeg"},
-    {"nama": "Ferdiansyah Saleh", "peran": "Backend", "foto": "ferdii.jpeg"},
-    {"nama": "Muhammad Rama Fadillah", "peran": "Frontend", "foto": "rama.jpeg"},
-    {"nama": "Jost Arsen Halawa", "peran": "Spesialis Linux", "foto": "jost.jpeg"},
+    {"nama": "Yusuf Syahputra Siregar", "peran": "Pengembangan Ide", "foto": "ucup.jpg", "ig": "https://www.instagram.com/xymikey_12/"},
+    {"nama": "Ferdiansyah Saleh", "peran": "Back End", "foto": "ferdii.jpg", "ig": "https://www.instagram.com/perediee/"},
+    {"nama": "Muhammad Rama Fadillah", "peran": "Front End", "foto": "rama.jpg", "ig": "https://www.instagram.com/mramaf7/"},
+    {"nama": "Jost Arsen Halawa", "peran": "Spesialis Linux", "foto": "jost.jpg", "ig": "https://www.instagram.com/josep_hal_23/"},
 ]
 
 # Daftar tools di menu Tools (nama + penjelasan singkat fungsinya).
