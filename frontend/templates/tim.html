@@ -15,6 +15,7 @@
       {% else %}<span class="inisial">{{ a.nama[0] }}</span>{% endif %}
       <h3>{{ a.nama }}</h3>
       <p>{{ a.peran }}</p>
+      {% if a.ig %}{% set u = a.ig.split('?')[0].rstrip('/').split('/')[-1].lstrip('@') %}<a class="ig-tim" href="https://www.instagram.com/{{ u }}/" target="_blank" rel="noopener noreferrer">@{{ u }}</a>{% endif %}
     </div>
     {% endfor %}
   </div>
