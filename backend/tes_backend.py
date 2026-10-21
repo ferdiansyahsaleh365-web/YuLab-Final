@@ -51,6 +51,24 @@ for u in ["/", "/tools", "/tools/virustotal", "/tools/whois", "/tools/analisis-p
 cek("bab = 7 dan tiap bab 10 soal", len(ide.BAB) == 7 and all(len(b["kuis"]) == 10 for b in ide.BAB))
 cek("anggota tim = 4", ambil("/tim")[1].count('class="kartu diam"') == 4)
 cek("menu Tools ada, CLI Tool tidak", ">Tools</a>" in ambil("/")[1] and "CLI Tool</a>" not in ambil("/")[1])
+
+# logo Jalur YL dan favicon
+_b = ambil("/")[1]
+cek("logo: SVG Jalur YL di menu dan footer, logo lama tidak dipakai", _b.count('class="logo-yulab"') == 2 and "yulab.png" not in _b and 'aria-label="YuLab"' in _b)
+cek("logo: halaman Tim memuat logo besar", ambil("/tim")[1].count('class="logo-yulab"') == 3)
+cek("logo: favicon SVG, PNG, dan apple-touch-icon ditautkan", 'rel="icon" href="/static/img/logo/yulab-ikon.svg"' in _b and "favicon-32.png" in _b and 'rel="apple-touch-icon"' in _b)
+_r = c.get("/favicon.ico")
+cek("logo: /favicon.ico terkirim sebagai ikon", _r.status_code == 200 and _r.mimetype == "image/vnd.microsoft.icon" and _r.data[:4] == b"\x00\x00\x01\x00")
+_r.close()
+_berkas_logo = ["yulab-ikon.svg", "favicon-32.png", "apple-touch-icon.png", "yulab-latar-gelap.svg", "yulab-latar-terang.svg",
+                "yulab-hitam.svg", "yulab-putih.svg", "yulab-simbol.svg", "yulab-ikon-1024.png", "yulab-latar-gelap.png"]
+_ok = True
+for _f in _berkas_logo:
+    _r = c.get(f"/static/img/logo/{_f}"); _ok = _ok and _r.status_code == 200; _r.close()
+cek("logo: semua file logo di static/img/logo bisa diunduh", _ok)
+from frontend.alat import buat_logo
+cek("logo: buat_logo.py menghasilkan SVG yang sama dengan file di folder", all(
+    open(os.path.join(buat_logo.KELUAR, n), encoding="utf-8").read() == isi for n, isi in buat_logo.FILE.items()))
 for b in ide.BAB:
     st, h = ambil(f"/materi/{b['id']}")
     cek(f"materi {b['id']} memuat gambar", st == 200 and h.count("<svg") >= 1)

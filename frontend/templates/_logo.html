@@ -1,0 +1,16 @@
+{# Logo YuLab "Jalur YL" (Tim Front End).
+   Satu SVG untuk menu, footer, dan halaman Tim. Warnanya diatur CSS (.logo-yulab di style.css),
+   jadi otomatis ikut tema gelap/terang. File logo untuk podcast, laporan, dan poster ada di
+   static/img/logo/ dan dibuat oleh frontend/alat/buat_logo.py. #}
+<svg class="logo-yulab" viewBox="16 14 366 90" role="img" aria-label="YuLab">
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path class="aksen" d="M28 26 L52 54 L76 26 M52 54 V92 H88" stroke="#2dd4bf" stroke-width="10"/>
+    <g transform="translate(154 29) scale(0.62)" stroke-width="16">
+      <path class="yu" d="M8 8 L34 50 L60 8 M34 50 V92 M88 44 V68 A24 24 0 0 0 136 68 V44 M136 68 V92" stroke="#f2f7f6"/>
+      <path class="aksen" d="M168 8 V92 H212 M280 44 V92 M308 8 V92" stroke="#2dd4bf"/>
+      <circle class="aksen" cx="256" cy="68" r="24" stroke="#2dd4bf"/>
+      <circle class="aksen" cx="332" cy="68" r="24" stroke="#2dd4bf"/>
+    </g>
+  </g>
+  <g class="titik" fill="#2dd4bf"><circle cx="28" cy="26" r="10"/><circle cx="76" cy="26" r="10"/><circle cx="92" cy="92" r="10"/></g>
+</svg>

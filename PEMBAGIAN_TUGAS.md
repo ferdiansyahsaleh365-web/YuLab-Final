@@ -5,7 +5,7 @@ Folder dipisah menurut 4 peran supaya tiap anggota tahu persis file mana yang me
 | Peran | Folder | Isi | Keterkaitan mata kuliah |
 |---|---|---|---|
 | Pengembangan Ide | `ide/` | Materi per bab (`materi/`), kuis 10 soal per bab dan soal kuis awal (`kuis/`), teka-teki game (`game/`), profil kepribadian, karakter, dokumen analisis (`dokumen/`) | Dasar Keamanan Siber |
-| Front End | `frontend/` | Halaman HTML (`templates/`), CSS (`static/css/`), logo (`static/img/`), **gambar diagram** (`static/gambar/`), pembuat gambar (`alat/`) | Algoritma dan Pemrograman (antarmuka) |
+| Front End | `frontend/` | Halaman HTML (`templates/`), CSS (`static/css/`), logo (`templates/_logo.html`, `static/img/logo/`), **gambar diagram** (`static/gambar/`), pembuat gambar (`alat/`) | Algoritma dan Pemrograman (antarmuka) |
 | Back End | `backend/` | Server Flask (`app.py`), algoritma skor (`analisis.py`), kuis awal dan jalur belajar (`diagnostik.py`), mesin game (`game.py`), VirusTotal dan WHOIS (`tools_api.py`), pembaca API key (`konfigurasi.py`), pembatas pemakaian (`pembatas.py`), tes (`tes_backend.py`) | Algoritma dan Pemrograman |
 | Spesialis Linux | `linux/` dan `config/` | Log berizin terbatas (`logger.py`), papan skor game (`papan_skor.py`), terminal mini (`terminal.py`), skrip (`skrip/`), file API key (`config/`) | Linux Fundamental |
 
@@ -24,6 +24,7 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 - Mengelola tampilan, tema gelap/terang, dan responsif di HP.
 - Interaksi di `frontend/static/js/yulab.js`: latihan baca alamat di beranda, progres kuis dan lompat ke soal kosong, filter jawaban salah, daftar isi materi yang mengikuti posisi baca, cincin skor dan akordeon di halaman hasil. Semua halaman tetap bisa dipakai tanpa JavaScript.
 - Membuat dan memperbarui gambar diagram: `python3 frontend/alat/buat_gambar.py`.
+- Menjaga logo YuLab "Jalur YL": versi website di `templates/_logo.html`, file untuk podcast/laporan/poster di `static/img/logo/` (dibuat dengan `python3 frontend/alat/buat_logo.py`).
 - Semua file gambar ada di satu folder: `frontend/static/gambar/`.
 - Halaman game: bingkai peramban tiruan, catatan penyelidikan, vonis, skor akhir, dan papan skor mode layar stand (`game*.html`).
 

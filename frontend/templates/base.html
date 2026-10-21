@@ -12,6 +12,10 @@
       document.documentElement.classList.add("js");
     })();
   </script>
+  <link rel="icon" href="{{ url_for('static', filename='img/logo/yulab-ikon.svg') }}" type="image/svg+xml">
+  <link rel="icon" href="{{ url_for('static', filename='img/logo/favicon-32.png') }}" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/logo/apple-touch-icon.png') }}">
+  <meta name="theme-color" content="#081416">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <script src="{{ url_for('static', filename='js/yulab.js') }}" defer></script>
   {% block kepala %}{% endblock %}
@@ -19,9 +23,7 @@
 <body>
   {% block progres %}{% endblock %}
   <header class="nav">
-    <a class="brand" href="{{ url_for('beranda') }}">
-      <span class="chip chip-yulab"><img src="{{ url_for('static', filename='img/yulab.png') }}" alt="YuLab"></span>
-    </a>
+    <a class="brand" href="{{ url_for('beranda') }}">{% include "_logo.html" %}</a>
     {% set ep = request.endpoint or '' %}
     <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="nav-menu">
       <span class="garis-menu" aria-hidden="true"></span>
@@ -77,7 +79,7 @@
   <footer>
     <span>Project Terintegrasi RKS, Politeknik Negeri Batam</span>
     <span class="logos">
-      <span class="chip chip-yulab"><img src="{{ url_for('static', filename='img/yulab.png') }}" alt="YuLab"></span>
+      {% include "_logo.html" %}
       <span class="chip chip-poli"><img src="{{ url_for('static', filename='img/polibatam.png') }}" alt="Polibatam"></span>
     </span>
   </footer>

@@ -18,10 +18,13 @@ yulab-pbl/
 │   ├── templates/            halaman HTML
 │   ├── static/css/           style.css (warna, tata letak, tema gelap dan terang)
 │   ├── static/js/yulab.js    interaksi: tema, menu, latihan baca alamat, progres kuis, daftar isi, hasil
-│   ├── static/img/           logo YuLab dan Polibatam
+│   ├── templates/_logo.html  logo YuLab "Jalur YL" untuk menu, footer, dan Tim (warnanya ikut tema)
+│   ├── static/img/logo/      file logo untuk podcast, laporan, poster (SVG, PNG) dan favicon
+│   ├── static/img/           logo Polibatam dan foto tim
 │   ├── static/gambar/        14 gambar diagram materi (SVG)
 │   ├── static/uploads/       foto karakter pengguna
-│   └── alat/buat_gambar.py   pembuat gambar diagram
+│   ├── alat/buat_gambar.py   pembuat gambar diagram
+│   └── alat/buat_logo.py     pembuat file SVG logo YuLab
 ├── backend/                  BACK END
 │   ├── app.py                server dan rute
 │   ├── analisis.py           algoritma skor URL dan pesan
@@ -63,6 +66,23 @@ Terinspirasi CTF (event bergaya Vinco dan TryHackMe), tetapi dari sisi bertahan:
 Skor tiap teka-teki = poin dasar (Mudah 100, Menengah 200, Sulit 300) dikurangi biaya petunjuk (minimal tersisa 20%), ditambah bonus kecepatan (+20% bila dijawab dalam 45 detik, +10% dalam 90 detik). Jawaban diperiksa di server; kunci jawaban dan flag tidak pernah dikirim ke browser sebelum pemain menjawab.
 
 Semua merek, nama, dan domain di game ini fiktif, URL hanya tampil sebagai teks (bukan tautan), dan isian form di website tiruan hanya gambar, jadi pemain tidak bisa mengetik data apa pun. Menambah teka-teki: lihat `ide/dokumen/panduan-konten.md`.
+
+## Logo YuLab "Jalur YL"
+Huruf Y dan L dibentuk dari satu garis sirkuit. Tiga titiknya adalah simpul jalur belajar YuLab: kuis awal, belajar, kuis ulang.
+- Warna: teal `#2dd4bf` di latar gelap, teal tua `#0d8075` di latar terang, hitam kehijauan `#081416`, putih `#f2f7f6`.
+- Di website: `frontend/templates/_logo.html`, warnanya diatur `.logo-yulab` di `style.css`. Favicon di `static/img/logo/` dan `/favicon.ico`.
+- File untuk keperluan lain ada di `frontend/static/img/logo/`:
+
+| File | Dipakai untuk |
+|---|---|
+| `yulab-latar-gelap.svg/.png` | logo di latar gelap (slide gelap, video, podcast) |
+| `yulab-latar-terang.svg/.png` | logo di latar terang (laporan, poster) |
+| `yulab-hitam` / `yulab-putih` | satu warna: stiker, kaos, cap, cetak hitam putih |
+| `yulab-simbol.svg`, `yulab-simbol-512.png` | simbol saja, untuk ruang sempit |
+| `yulab-ikon.svg`, `yulab-ikon-1024.png` | ikon aplikasi, foto profil media sosial, dasar sampul podcast |
+| `favicon-32.png`, `favicon.ico`, `apple-touch-icon.png` | ikon tab browser dan layar utama HP |
+
+Mengubah logo: edit `frontend/alat/buat_logo.py`, jalankan `python3 frontend/alat/buat_logo.py`, lalu ekspor ulang PNG dari SVG-nya. Kalau bentuknya berubah, samakan juga `_logo.html`.
 
 ## Menjalankan (Linux)
 ```bash

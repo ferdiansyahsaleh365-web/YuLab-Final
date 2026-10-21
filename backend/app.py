@@ -8,7 +8,7 @@ import secrets
 import time
 
 from markupsafe import Markup
-from flask import Flask, render_template, request, session, redirect, url_for, abort, flash
+from flask import Flask, render_template, request, session, redirect, url_for, abort, flash, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import ide
@@ -548,6 +548,13 @@ def tentang():
 @app.route("/tim")
 def tim():
     return render_template("tim.html", tim=TIM)
+
+
+@app.route("/favicon.ico")
+def favicon():
+    # Browser selalu meminta /favicon.ico di akar website, jadi file logonya dikirim dari sini.
+    return send_from_directory(os.path.join(app.static_folder, "img", "logo"), "favicon.ico",
+                               mimetype="image/vnd.microsoft.icon", max_age=86400)
 
 
 @app.errorhandler(413)
