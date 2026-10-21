@@ -1,18 +1,24 @@
 {% extends "base.html" %}
 {% block title %}Tools{% endblock %}
 {% block isi %}
+{% set ikon = {
+  'virustotal': '<path d="M20 4l14 5v10c0 9-6 16-14 19C12 35 6 28 6 19V9z"/><path d="M14 20l4 4 8-9"/>',
+  'whois': '<circle cx="20" cy="20" r="15"/><path d="M5 20h30M20 5c-5 4-7 9-7 15s2 11 7 15M20 5c5 4 7 9 7 15s-2 11-7 15"/>',
+  'pesan': '<path d="M6 9h28v18H16l-7 6v-6H6z"/><path d="M14 16h12M14 21h7"/>'
+} %}
 <div class="sempit">
   <h1>Tools</h1>
-  <p class="redup">Tiga alat bantu untuk memeriksa tautan, domain, dan pesan yang mencurigakan. Tidak perlu akun atau API key: tempel link atau pesannya, hasilnya langsung tampil. Gunakan data yang memang ingin kamu periksa, bukan data pribadi.</p>
-  <div class="grid">
+  <p class="pembuka">Tiga alat bantu untuk memeriksa tautan, domain, dan pesan yang mencurigakan. Tidak perlu akun atau API key: tempel link atau pesannya, hasilnya langsung tampil.</p>
+  <div class="daftar-tools">
     {% for t in tools %}
     <a class="kartu" href="{{ url_for(t.rute) }}">
+      <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ ikon[t.id]|safe }}</svg>
       <h3>{{ t.nama }}</h3>
       <p>{{ t.desk }}</p>
       {% if t.layanan and not t.ada %}<span class="lencana kosong">Belum aktif</span>{% else %}<span class="lencana">Siap dipakai</span>{% endif %}
     </a>
     {% endfor %}
   </div>
-  <p class="redup">Untuk demo Linux (log, grep, hash, izin file), buka <a href="{{ url_for('cli') }}">terminal mini</a>.</p>
+  <p class="meta">Gunakan data yang memang ingin kamu periksa, bukan data pribadi. Untuk demo Linux (log, grep, hash, izin file), buka <a href="{{ url_for('cli') }}">terminal mini</a>.</p>
 </div>
 {% endblock %}

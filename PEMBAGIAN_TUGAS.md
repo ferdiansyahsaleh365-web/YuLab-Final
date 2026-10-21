@@ -22,6 +22,7 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 
 **Front End**
 - Mengelola tampilan, tema gelap/terang, dan responsif di HP.
+- Interaksi di `frontend/static/js/yulab.js`: latihan baca alamat di beranda, progres kuis dan lompat ke soal kosong, filter jawaban salah, daftar isi materi yang mengikuti posisi baca, cincin skor dan akordeon di halaman hasil. Semua halaman tetap bisa dipakai tanpa JavaScript.
 - Membuat dan memperbarui gambar diagram: `python3 frontend/alat/buat_gambar.py`.
 - Semua file gambar ada di satu folder: `frontend/static/gambar/`.
 - Halaman game: bingkai peramban tiruan, catatan penyelidikan, vonis, skor akhir, dan papan skor mode layar stand (`game*.html`).

@@ -5,20 +5,34 @@
   <h1>{{ judul }}</h1>
 
   {% if awal %}
-  <p class="redup">Jawab dulu, belajar belakangan. Ada {{ soal|length }} soal bernalar dari semua bab, sekitar 5 menit. Dari jawabanmu, YuLab menunjukkan letak kesalahan dan materi yang paling kamu butuhkan. Tidak ada nilai buruk di sini.</p>
+  <p class="pembuka">Jawab dulu, belajar belakangan. Ada {{ soal|length }} soal bernalar dari semua bab, sekitar 5 menit. Dari jawabanmu, YuLab menunjukkan letak kesalahan dan materi yang paling kamu butuhkan. Tidak ada nilai buruk di sini.</p>
   {% elif hasil %}
+  {% set persen_ini = benar * 100 // (soal|length) %}
   <section class="hasil">
     <p class="skor">{{ benar }}/{{ soal|length }}</p>
     {% if banding %}
     <p>Skor awalmu di bab ini <strong>{{ banding.awal }}%</strong>, sekarang <strong>{{ banding.sekarang }}%</strong>
       {% if banding.selisih > 0 %}(naik {{ banding.selisih }} poin){% elif banding.selisih < 0 %}(turun {{ -banding.selisih }} poin){% else %}(sama){% endif %}.</p>
     {% endif %}
-    <p>{% if benar * 100 // (soal|length) >= 70 %}Bagus. Kamu siap lanjut.{% else %}Belum optimal. Baca penjelasan di bawah, lalu ulangi soal supaya lebih kuat.{% endif %}</p>
+    <p>{% if persen_ini >= 70 %}Bagus. Kamu siap lanjut.{% else %}Belum optimal. Baca penjelasan di bawah, lalu ulangi soal supaya lebih kuat.{% endif %}</p>
+    <a href="#langkah">Ke langkah berikutnya</a>
   </section>
+  {% if benar < soal|length %}
+  <label class="saring-hasil"><input type="checkbox" data-saring="#jawaban-kuis"> Tampilkan hanya jawaban yang salah</label>
+  {% endif %}
+  {% else %}
+  <p class="pembuka">{{ soal|length }} soal. Pilih jawaban yang paling masuk akal, penjelasannya muncul setelah kamu mengirim.</p>
   {% endif %}
 
-  <form method="post" action="{{ aksi }}">
+  <form method="post" action="{{ aksi }}" id="jawaban-kuis" {% if not hasil %}data-kuis{% endif %} class="{% if awal %}form-kuis-awal{% endif %}">
     <input type="hidden" name="_t" value="{{ csrf }}">
+    {% if not hasil %}
+    <div class="kuis-progres" aria-live="polite">
+      <span><span data-terjawab>0</span> dari {{ soal|length }} terjawab</span>
+      <span class="isi" aria-hidden="true"><i></i></span>
+      <span class="redup" data-sisa></span>
+    </div>
+    {% endif %}
     {% if awal %}
     <div class="kotak">
       <label for="panggilan"><strong>Nama panggilan</strong> (opsional, bukan nama lengkap)</label>
@@ -28,7 +42,7 @@
     {% for s in soal %}
     {% set i = loop.index0 %}
     <fieldset class="soal {% if hasil %}{{ 'benar' if hasil[i].ok else 'salah' }}{% endif %}">
-      <legend>{{ loop.index }}. {{ s.tanya }}</legend>
+      <legend><span class="nomor">{{ loop.index }}</span>{{ s.tanya }}</legend>
       {% for o in s.opsi %}
       <label class="opsi">
         <input type="radio" name="q{{ i }}" value="{{ loop.index0 }}" required
@@ -51,7 +65,7 @@
 
   {% if hasil %}
   {% set lulus = (benar * 100 // (soal|length)) >= 70 %}
-  <section class="lanjut" aria-label="Langkah berikutnya">
+  <section class="lanjut" id="langkah" aria-label="Langkah berikutnya">
     <p class="redup">Pilih langkah berikutnya.{% if not lulus %} Skormu masih di bawah 70%, jadi mengulang soal disarankan.{% endif %}</p>
     <div class="aksi">
       <a class="btn {% if lulus %}ghost{% endif %}" href="{{ aksi }}">Ulangi Soal</a>

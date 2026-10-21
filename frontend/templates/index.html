@@ -1,34 +1,104 @@
 {% extends "base.html" %}
 {% block isi %}
 <section class="hero">
-  <h1>Seberapa waspada kamu? Coba dulu, belajar sesuai kekuranganmu.</h1>
-  <p>Mulai dari kuis bernalar singkat. YuLab menunjukkan letak kesalahanmu, lalu menyarankan materi yang paling kamu butuhkan, dengan tools (VirusTotal, WHOIS, analisis pesan) yang bisa kamu coba sendiri.</p>
-  <div class="aksi">
-    {% if punya_hasil %}<a class="btn" href="{{ url_for('hasil') }}">Lihat hasil dan jalur belajarku</a>
-    <a class="btn ghost" href="{{ url_for('kuis_awal') }}">Ulangi kuis awal</a>
-    {% else %}<a class="btn" href="{{ url_for('kuis_awal') }}">Mulai kuis awal</a>{% endif %}
-    <a class="btn ghost" href="{{ url_for('game_awal') }}">Main Detektif Website</a>
-    <a class="btn ghost" href="{{ url_for('tools') }}">Tools</a>
+  <div class="hero-muncul">
+    <h1><span>Penipu jarang membobol sistem.</span> <span>Mereka membujukmu.</span></h1>
+    <p class="pembuka">Uji kewaspadaanmu lewat kuis singkat, pelajari materi sesuai kekuranganmu, lalu latih matamu di game menebak website palsu.</p>
+    <div class="aksi">
+      {% if punya_hasil %}<a class="btn" href="{{ url_for('hasil') }}">Lihat hasil dan jalur belajarku</a>
+      {% else %}<a class="btn" href="{{ url_for('kuis_awal') }}">Mulai kuis awal</a>{% endif %}
+      <a class="btn ghost" href="{{ url_for('game_awal') }}">Main Detektif Website</a>
+    </div>
+    <p class="meta">{% if punya_hasil %}Kuis awal bisa diulang kapan saja untuk melihat perubahanmu.{% else %}21 soal, sekitar 5 menit, tanpa daftar akun.{% endif %}</p>
+  </div>
+
+  {# Latihan singkat membaca URL. Pesan tiap bagian ditulis di atribut data-* supaya mudah diedit. #}
+  <div class="periksa-link hero-muncul kedua" data-periksa>
+    <h2>Coba dulu: siapa pemilik link ini?</h2>
+    <p class="meta">Ketuk bagian alamat yang menentukan pemiliknya.</p>
+    <div class="url-uji" role="group" aria-label="Bagian-bagian alamat link">
+      <span class="gembok-kecil" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/></svg></span>
+      <button class="bagian" type="button" data-bagian="protokol" aria-pressed="false"
+              data-judul="Belum tepat." data-pesan="https:// hanya berarti koneksinya terenkripsi. Penipu juga bisa memakainya.">https://</button>
+      <button class="bagian" type="button" data-bagian="subdomain" aria-pressed="false"
+              data-judul="Belum tepat." data-pesan="Ini subdomain. Siapa pun bisa menulis nama bank di bagian ini.">bankmajubersama.com.</button>
+      <button class="bagian" type="button" data-bagian="domain" aria-pressed="false"
+              data-judul="Tepat, ini domain sebenarnya." data-pesan="promo-login.xyz bukan milik Bank Maju Bersama (bank fiktif). Baca alamat dari kanan, sebelum garis miring pertama.">promo-login.xyz</button>
+      <button class="bagian" type="button" data-bagian="path" aria-pressed="false"
+              data-judul="Belum tepat." data-pesan="Ini hanya halaman di dalam situs. Pemiliknya ditentukan bagian lain.">/bayar</button>
+    </div>
+    <p class="umpan" aria-live="polite">Pilih salah satu bagian alamat di atas.</p>
+    <p class="jawaban-statis">Jawaban: promo-login.xyz. Domain sebenarnya dibaca dari kanan, sebelum garis miring pertama.</p>
+    <a class="tautan-lanjut" href="{{ url_for('game_awal') }}">Latih lagi di Detektif Website</a>
+  </div>
+</section>
+
+<section aria-labelledby="judul-jalur">
+  <h2 id="judul-jalur">Cara belajar di YuLab</h2>
+  {% set tautan_langkah = [
+    url_for('kuis_awal'),
+    url_for('hasil') if punya_hasil else url_for('kuis_awal'),
+    url_for('hasil') ~ '#jalur' if punya_hasil else '#materi',
+    url_for('kuis', bab_id=bab_berikut) if bab_berikut else (url_for('hasil') if punya_hasil else url_for('kuis_awal'))
+  ] %}
+  {% set isi_langkah = [
+    ("Kuis awal", "21 soal bernalar dari semua bab."),
+    ("Lihat letak kesalahan", "Skor tiap bab dan alasan tiap jawaban."),
+    ("Pelajari yang perlu", "Materi diurutkan dari bab terlemah."),
+    ("Kuis ulang", "Bandingkan skormu sebelum dan sesudah belajar.")
+  ] %}
+  <ol class="jalur-langkah">
+    {% for judul, ket in isi_langkah %}
+    {% set i = loop.index0 %}
+    <li{% if i < langkah %} class="selesai"{% elif i == langkah %} class="sekarang"{% endif %}>
+      <span class="simpul" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <a href="{{ tautan_langkah[i] }}">{{ judul }}</a>{% if i < langkah %}<span class="sr-only"> (sudah)</span>{% elif i == langkah %}<span class="sr-only"> (langkah berikutnya)</span>{% endif %}
+      <p>{{ ket }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section aria-label="Game dan Tools">
+  <div class="pintu">
+    <a class="kartu" href="{{ url_for('game_awal') }}">
+      <svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="8" width="44" height="36" rx="6"/><path d="M4 17h44"/><circle cx="10" cy="12.5" r="1.2" fill="currentColor"/><circle cx="14.5" cy="12.5" r="1.2" fill="currentColor"/>
+        <circle cx="24" cy="30" r="7"/><path d="M29 35l6 6"/>
+      </svg>
+      <h3>Detektif Website</h3>
+      <p>Periksa website tiruan, buka petunjuk, lalu putuskan: aman, phishing, atau penipuan.</p>
+    </a>
+    <a class="kartu" href="{{ url_for('tools') }}">
+      <svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M26 5l17 6v12c0 11-7.4 19.6-17 23-9.6-3.4-17-12-17-23V11z"/><path d="M18 26l6 6 10-11"/>
+      </svg>
+      <h3>Tools</h3>
+      <p>Cek link di VirusTotal dan WHOIS, atau analisis pesan yang mencurigakan.</p>
+    </a>
   </div>
 </section>
 
 <section id="materi">
   <h2>Semua materi</h2>
-  <p class="redup">{% if punya_hasil %}Bab yang kamu lemahkan ditandai. Urutan belajar yang disarankan ada di halaman hasil.{% else %}Belum mau kuis? Materi tetap bisa dibuka bebas, urutannya tidak wajib.{% endif %}</p>
-  <div class="grid">
+  <p class="redup">{% if punya_hasil %}Status tiap bab berasal dari kuis awalmu. Urutan belajar yang disarankan ada di halaman hasil.{% else %}Belum mau kuis? Materi tetap bisa dibuka bebas, urutannya tidak wajib.{% endif %}</p>
+  <ol class="daftar-bab">
     {% for b in bab_list %}
-    <a class="kartu" href="{{ url_for('materi', bab_id=b.id) }}">
-      <h3>{{ b.judul }}</h3>
-      <p>{{ b.ringkas }}</p>
-      <p class="meta">{{ b.sub|length }} sub-bab &middot; {{ b.kuis|length }} soal kuis</p>
-      {% if status_bab.get(b.id) %}<span class="status s-{{ status_bab[b.id] }}">{{ status_bab[b.id]|capitalize }}</span>{% endif %}
-      {% if skor.get(b.id) %}
-        <span class="lencana">Kuis: {{ skor[b.id].benar }}/{{ skor[b.id].total }}</span>
-      {% else %}
-        <span class="lencana kosong">Belum kuis</span>
-      {% endif %}
-    </a>
+    <li>
+      <a class="kartu" href="{{ url_for('materi', bab_id=b.id) }}">
+        <span class="no" aria-hidden="true">{{ loop.index }}</span>
+        <h3>{{ b.judul }}</h3>
+        <p>{{ b.ringkas }}</p>
+        <span class="ket">
+          <span>{{ b.sub|length }} sub-bab, {{ b.kuis|length }} soal</span>
+          {% if status_bab.get(b.id) %}<span class="status s-{{ status_bab[b.id] }}">{{ status_bab[b.id]|capitalize }}</span>{% endif %}
+          {% if skor.get(b.id) %}{% set p = 100 * skor[b.id].benar // skor[b.id].total %}
+          <span><span class="mini-bar" aria-hidden="true"><i style="width: {{ p }}%"></i></span> Kuis {{ skor[b.id].benar }}/{{ skor[b.id].total }}</span>
+          {% endif %}
+        </span>
+      </a>
+    </li>
     {% endfor %}
-  </div>
+  </ol>
 </section>
 {% endblock %}

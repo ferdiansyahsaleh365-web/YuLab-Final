@@ -9,7 +9,7 @@
     <span>Teka-teki {{ state.ke + 1 }} dari {{ state.urutan|length }}</span>
     <span>Skor {{ state.skor }}</span>
     <span class="nyawa" aria-label="Nyawa {{ state.nyawa }} dari {{ nyawa_awal }}">
-      {% for i in range(nyawa_awal) %}<span class="hati{% if i >= state.nyawa %} kosong{% endif %}" aria-hidden="true">{% if i < state.nyawa %}&#9829;{% else %}&#9825;{% endif %}</span>{% endfor %}
+      {% for i in range(nyawa_awal) %}<span class="hati{% if i >= state.nyawa %} kosong{% endif %}{% if hasil and not hasil.tepat and i == state.nyawa %} baru-hilang{% endif %}" aria-hidden="true">{% if i < state.nyawa %}&#9829;{% else %}&#9825;{% endif %}</span>{% endfor %}
     </span>
   </div>
 

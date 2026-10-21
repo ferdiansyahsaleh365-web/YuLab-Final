@@ -16,7 +16,8 @@ yulab-pbl/
 │   └── dokumen/              analisis keamanan, panduan konten
 ├── frontend/                 FRONT END
 │   ├── templates/            halaman HTML
-│   ├── static/css/           style.css
+│   ├── static/css/           style.css (warna, tata letak, tema gelap dan terang)
+│   ├── static/js/yulab.js    interaksi: tema, menu, latihan baca alamat, progres kuis, daftar isi, hasil
 │   ├── static/img/           logo YuLab dan Polibatam
 │   ├── static/gambar/        14 gambar diagram materi (SVG)
 │   ├── static/uploads/       foto karakter pengguna

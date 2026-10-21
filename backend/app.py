@@ -171,9 +171,22 @@ def _status_bab():
     return {bid: diagnostik.status(p) for bid, p in kini.items()}
 
 
+def _langkah_belajar():
+    """Posisi pengunjung di jalur belajar beranda (0 sampai 4) dan bab kuis ulang berikutnya."""
+    diag = session.get("diag")
+    if not diag:
+        return 0, None
+    belum, _, _ = diagnostik.jalur_belajar(diag, session.get("skor", {}))
+    if not belum:
+        return 4, None
+    return (3 if session.get("skor") else 2), belum[0]["id"]
+
+
 @app.route("/")
 def beranda():
-    return render_template("index.html", bab_list=ide.BAB, skor=session.get("skor", {}), status_bab=_status_bab())
+    langkah, bab_berikut = _langkah_belajar()
+    return render_template("index.html", bab_list=ide.BAB, skor=session.get("skor", {}), status_bab=_status_bab(),
+                           langkah=langkah, bab_berikut=bab_berikut)
 
 
 @app.route("/materi/<bab_id>")

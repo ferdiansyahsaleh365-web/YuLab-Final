@@ -270,6 +270,36 @@ cek("halaman: pengunjung lain (IP lain) tetap dilayani", "RENDAH" in vt2("contoh
 log_dibatasi = open(logger.LOG_FILE, encoding="utf-8").read()
 cek("log mencatat 'dibatasi' tanpa target", "| dibatasi" in log_dibatasi and "contoh.org" not in log_dibatasi)
 
+# ===== Tampilan interaktif =====
+import re as _r2
+t = app.test_client(); t.get("/")
+with t.session_transaction() as s_: tt = s_["csrf"]
+h = t.get("/").get_data(as_text=True)
+cek("beranda: latihan baca alamat dengan 4 bagian dan jawaban cadangan tanpa JS", "data-periksa" in h and h.count('class="bagian"') == 4
+    and 'data-bagian="domain"' in h and "jawaban-statis" in h)
+cek("beranda: jalur belajar, langkah pertama aktif sebelum kuis", "jalur-langkah" in h and h.count('class="simpul"') == 4 and '<li class="sekarang">' in h and 'class="selesai"' not in h)
+cek("JavaScript dan CSS terpasang", t.get("/static/js/yulab.js").status_code == 200 and b"aturKuis" in t.get("/static/js/yulab.js").data
+    and 'js/yulab.js' in h and t.get("/static/css/style.css").status_code == 200)
+cek("tombol tema memakai ikon SVG, bukan emoji", 'id="tema"' in h and "ikon-matahari" in h)
+hk = t.get("/kuis/qr").get_data(as_text=True)
+cek("kuis: progres jawaban dan form siap diperiksa JS (required tetap ada)", "data-kuis" in hk and "kuis-progres" in hk and len(_r2.findall(r'type="radio"[^>]*\brequired', hk)) == 40)
+bab_qr = next(b for b in ide.BAB if b["id"] == "qr")
+hk = t.post("/kuis/qr", data={**{f"q{k}": (q["benar"] + 1) % 4 for k, q in enumerate(bab_qr["kuis"])}, "_t": tt}).get_data(as_text=True)
+cek("kuis selesai: tanpa progres, ada filter jawaban salah", "data-kuis" not in hk and "kuis-progres" not in hk and "data-saring" in hk)
+hm = t.get("/materi/qr").get_data(as_text=True)
+cek("materi: daftar isi samping, versi HP, dan progres baca", 'class="samping"' in hm and "toc-hp" in hm and "progres-baca" in hm and hm.count('href="#sub') >= 8)
+t.post("/kuis-awal", data={**{f"q{k}": (q["benar"] + 1) % len(q["opsi"]) for k, q in enumerate(ide.DIAGNOSTIK)}, "_t": tt})
+hh = t.get("/hasil").get_data(as_text=True)
+cek("hasil: cincin skor, akordeon pertama terbuka, tombol buka semua, skala 1-5", 'class="cincin"' in hh and '<details class="salah-item" open>' in hh
+    and "data-akordeon" in hh and hh.count('name="kejelasan"') == 5)
+h = t.get("/").get_data(as_text=True)
+cek("beranda setelah kuis awal dan satu kuis bab: tiga langkah selesai, kuis ulang aktif", h.count('<li class="selesai">') == 3 and '<li class="sekarang">' in h)
+t2 = app.test_client(); t2.get("/")
+with t2.session_transaction() as s_: tt2 = s_["csrf"]
+t2.post("/kuis-awal", data={**{f"q{k}": (q["benar"] + 1) % len(q["opsi"]) for k, q in enumerate(ide.DIAGNOSTIK)}, "_t": tt2})
+h = t2.get("/").get_data(as_text=True)
+cek("beranda tepat setelah kuis awal: dua langkah selesai, langkah ketiga aktif", h.count('<li class="selesai">') == 2 and '<li class="sekarang">' in h)
+
 # ===== Game "Detektif Website" =====
 import re as _re, stat as _stat, subprocess as _sp
 from ide.game import TEKA_TEKI, KEPUTUSAN, LEVEL
