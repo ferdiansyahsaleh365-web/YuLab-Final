@@ -5,6 +5,11 @@
   <h1>Detektif Website</h1>
   <p class="pembuka">Periksa website tiruan, buka petunjuk kalau ragu, lalu putuskan apakah situs itu aman, phishing, atau penipuan. Keputusan yang tepat memberimu flag <code>YULAB{...}</code>.</p>
 
+  <a class="kotak fw-ajakan" href="{{ url_for('fw_gerbang') }}">
+    <strong>Game lain: Human Firewall Challenge</strong>
+    <span class="redup">Buka gerbang, pilih tokoh dengan kemampuan berbeda, lewati level password, MFA, dan privasi, lalu kalahkan bos deepfake.</span>
+  </a>
+
   {% if aktif %}
   <div class="kotak">
     <strong>Permainanmu belum selesai.</strong>

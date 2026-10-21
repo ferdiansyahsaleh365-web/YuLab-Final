@@ -12,7 +12,7 @@ from flask import Flask, render_template, request, session, redirect, url_for, a
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import ide
-from backend import analisis as skor_pesan, diagnostik, game, konfigurasi, pembatas, tools_api
+from backend import analisis as skor_pesan, diagnostik, firewall, game, konfigurasi, pembatas, tools_api
 from ide.game import KEPUTUSAN, LEVEL
 from linux import logger, papan_skor, terminal
 
@@ -538,6 +538,137 @@ def game_papan():
 def game_papan_skor():
     """Papan skor. Tambahkan ?layar=1 untuk layar stand: tulisan besar dan muat ulang otomatis."""
     return render_template("game_papan.html", baris=papan_skor.teratas(10), layar=request.args.get("layar") == "1")
+
+
+# ---------- Game Human Firewall Challenge ----------
+# Logika ada di backend/firewall.py, isi level dan tokoh di ide/game/firewall.py.
+# Session: "fw" = progres {id_level: skor terbaik}, "fwm" = level yang sedang dimainkan.
+
+def _progres_fw():
+    return dict(session.get("fw", {}))
+
+
+def _anggota_bos(t):
+    """Anggota tim yang wajahnya dipakai penipu di level bos (foto dari halaman Tim)."""
+    if t is None or "anggota" not in t:
+        return None
+    a = TIM[t["anggota"] % len(TIM)]
+    foto = url_for("static", filename="img/tim/" + a["foto"]) if a["foto"] else ""
+    return {"nama": a["nama"], "panggilan": a["nama"].split()[0], "foto": foto}
+
+
+@app.route("/firewall")
+def fw_gerbang():
+    return render_template("fw_gerbang.html", sedang=session.get("fwm"), progres=_progres_fw())
+
+
+@app.route("/firewall/peta")
+def fw_peta():
+    progres = _progres_fw()
+    return render_template("fw_peta.html", simpul=firewall.peta(progres), progres=progres,
+                           total=firewall.total_progres(progres), tamat=firewall.tamat(progres),
+                           level_fw={lv["id"]: lv for lv in firewall.LEVEL}, sedang=session.get("fwm"))
+
+
+@app.route("/firewall/tokoh/<level_id>")
+def fw_tokoh(level_id):
+    lv = firewall.cari_level(level_id)
+    if not lv:
+        abort(404)
+    if not firewall.terbuka(_progres_fw(), level_id):
+        flash("Level itu masih terkunci. Selesaikan level sebelumnya dulu.")
+        return redirect(url_for("fw_peta"))
+    jatah = {tk: firewall.jatah_kemampuan(tk, level_id) for tk in firewall.TOKOH}
+    return render_template("fw_tokoh.html", lv=lv, tokoh=firewall.TOKOH, jatah=jatah)
+
+
+@app.route("/firewall/mulai", methods=["POST"])
+def fw_mulai():
+    state = firewall.mulai(request.form.get("level", ""), request.form.get("tokoh", ""), _progres_fw())
+    if not state:
+        flash("Pilih tokoh dan level yang sudah terbuka.")
+        return redirect(url_for("fw_peta"))
+    session["fwm"] = state
+    logger.tulis_log(pseudonim(), "fw-mulai", f"level={state['lv']} tokoh={state['tk']}")
+    return redirect(url_for("fw_main"))
+
+
+@app.route("/firewall/main")
+def fw_main():
+    state = session.get("fwm")
+    if not state:
+        return redirect(url_for("fw_peta"))
+    if state["fase"] == "selesai":
+        return redirect(url_for("fw_hasil"))
+    lv = firewall.cari_level(state["lv"])
+    t = firewall.tantangan_sekarang(state)
+    return render_template("fw_main.html", state=state, lv=lv, t=t, tk=firewall.TOKOH[state["tk"]],
+                           hasil=state["terakhir"], bisa_pakai=firewall.bisa_pakai_kemampuan(state),
+                           lanjut_ada=firewall.masih_lanjut(state), nyawa_awal=firewall.NYAWA_AWAL,
+                           anggota=_anggota_bos(t), materi=_materi_teka(t) if state["terakhir"] else [],
+                           posisi=state["ke"] + 1, jumlah=len(state["urutan"]))
+
+
+@app.route("/firewall/kemampuan", methods=["POST"])
+def fw_kemampuan():
+    state = session.get("fwm")
+    efek = firewall.pakai_kemampuan(state) if state else None
+    if efek:
+        session["fwm"] = state
+        logger.tulis_log(pseudonim(), "fw-kemampuan", f"level={state['lv']} tokoh={state['tk']} efek={efek}")
+    return redirect(url_for("fw_main") + ("#hasil" if efek == "lapor" else "#tantangan"))
+
+
+@app.route("/firewall/jawab", methods=["POST"])
+def fw_jawab():
+    state = session.get("fwm")
+    pilihan = request.form.get("pilihan", "")
+    if state and pilihan.isdigit():
+        hasil = firewall.jawab(state, int(pilihan))
+        if hasil:
+            session["fwm"] = state
+            logger.tulis_log(pseudonim(), "fw-jawab", f"level={state['lv']} no={hasil['no']} tepat={int(hasil['tepat'])} "
+                             f"perisai={int(hasil['perisai'])}")
+    return redirect(url_for("fw_main") + "#hasil")
+
+
+@app.route("/firewall/lanjut", methods=["POST"])
+def fw_lanjut():
+    state = session.get("fwm")
+    if state and firewall.lanjut(state):
+        session["fwm"] = state
+        if state["fase"] == "selesai":
+            progres = _progres_fw()
+            firewall.simpan_progres(progres, state)
+            session["fw"] = progres
+            logger.tulis_log(pseudonim(), "fw-selesai", f"level={state['lv']} lulus={int(firewall.lulus(state))} "
+                             f"skor={firewall.skor_akhir(state)}")
+            return redirect(url_for("fw_hasil"))
+    return redirect(url_for("fw_main") + "#tantangan")
+
+
+@app.route("/firewall/hasil")
+def fw_hasil():
+    state = session.get("fwm")
+    if not state:
+        return redirect(url_for("fw_peta"))
+    if state["fase"] != "selesai":
+        return redirect(url_for("fw_main"))
+    progres = _progres_fw()
+    berikut = firewall.level_berikutnya(state["lv"])
+    return render_template("fw_hasil.html", r=firewall.rekap(state), state=state, tk=firewall.TOKOH[state["tk"]],
+                           berikut=firewall.cari_level(berikut) if berikut else None, progres=progres,
+                           total=firewall.total_progres(progres), tamat=firewall.tamat(progres),
+                           semua_flag=[lv["flag"] for lv in firewall.LEVEL if lv["id"] in progres])
+
+
+@app.route("/firewall/reset", methods=["POST"])
+def fw_reset():
+    """Untuk stand: hapus progres game ini saja supaya pengunjung berikutnya mulai dari level pertama."""
+    session.pop("fw", None)
+    session.pop("fwm", None)
+    logger.tulis_log(pseudonim(), "fw-reset", "")
+    return redirect(url_for("fw_gerbang"))
 
 
 @app.route("/tentang")

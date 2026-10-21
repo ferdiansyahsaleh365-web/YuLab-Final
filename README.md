@@ -12,6 +12,7 @@ yulab-pbl/
 │   ├── materi/               satu file per bab (sub-bab, poin, gambar)
 │   ├── kuis/                 satu file per bab (10 soal), akhir.py, diagnostik.py (21 soal kuis awal + label kesalahan)
 │   ├── game/teka_teki.py     7 teka-teki website tiruan untuk game Detektif Website
+│   ├── game/firewall.py      4 level, 4 tokoh, dan 13 tantangan game Human Firewall Challenge
 │   ├── profil.py, karakter.py
 │   └── dokumen/              analisis keamanan, panduan konten
 ├── frontend/                 FRONT END
@@ -30,6 +31,7 @@ yulab-pbl/
 │   ├── analisis.py           algoritma skor URL dan pesan
 │   ├── diagnostik.py         skor per bab, status, jalur belajar, perkembangan
 │   ├── game.py               mesin game: petunjuk berbiaya, cek jawaban, poin, nyawa, flag
+│   ├── firewall.py           mesin Human Firewall: level terkunci, kemampuan tokoh, nyawa, bos
 │   ├── tools_api.py          VirusTotal dan WHOIS
 │   ├── konfigurasi.py        membaca API key dari file
 │   └── tes_backend.py        tes otomatis
@@ -66,6 +68,19 @@ Terinspirasi CTF (event bergaya Vinco dan TryHackMe), tetapi dari sisi bertahan:
 Skor tiap teka-teki = poin dasar (Mudah 100, Menengah 200, Sulit 300) dikurangi biaya petunjuk (minimal tersisa 20%), ditambah bonus kecepatan (+20% bila dijawab dalam 45 detik, +10% dalam 90 detik). Jawaban diperiksa di server; kunci jawaban dan flag tidak pernah dikirim ke browser sebelum pemain menjawab.
 
 Semua merek, nama, dan domain di game ini fiktif, URL hanya tampil sebagai teks (bukan tautan), dan isian form di website tiruan hanya gambar, jadi pemain tidak bisa mengetik data apa pun. Menambah teka-teki: lihat `ide/dokumen/panduan-konten.md`.
+
+## Game Human Firewall Challenge (`/firewall`)
+Game kebiasaan aman sehari-hari, dari sisi bertahan. Alurnya: **buka gerbang** (animasi pintu) → **peta level** → **pilih tokoh** → hadapi tantangan → hasil level.
+1. Peta berisi 4 level yang terbuka berurutan: Gerbang Password (Mudah), Lapisan Kedua: OTP dan MFA (Menengah), Jejak Digital: privasi dan melapor (Sulit), lalu **Bos: Deepfake YuLab** (Final).
+2. Sebelum tiap level, pemain memilih satu dari 4 tokoh. Kemampuannya bisa dipakai sekali per level, atau dua kali di level unggulannya:
+   - **Penjaga Kunci**: menyaring satu pilihan yang salah (unggul di Gerbang Password).
+   - **Perisai MFA**: otomatis menahan satu jawaban keliru sehingga nyawa tidak berkurang (unggul di Lapisan Kedua).
+   - **Mata Elang**: menyorot tanda bahaya tantangan (unggul di Jejak Digital).
+   - **Sang Pelapor**: melaporkan satu serangan sehingga dilewati dengan setengah poin (unggul di level bos).
+3. Tiap tantangan punya 4 pilihan tindakan. Pilihan keliru mengurangi satu dari 3 nyawa. Lulus dengan nyawa tersisa memberi flag `YULAB{...}`, bonus 50 poin per nyawa, dan membuka level berikutnya.
+4. Di level bos, penipu memakai **foto anggota tim** (dari daftar `TIM` di `backend/app.py`) untuk menunjukkan cara kerja deepfake. Serangan yang lolos datang lagi di akhir, jadi bos baru kalah kalau keempat topengnya terbongkar. Setelah semua level selesai, pemain mendapat lencana **Human Firewall**.
+
+Kunci jawaban hanya ada di server (`ide/game/firewall.py`); session hanya menyimpan nomor tantangan, nyawa, dan skor. Tombol **Hapus progres untuk pengunjung berikutnya** di peta mengosongkan progres game ini untuk stand. Foto tim di level bos dipakai dengan izin anggota; semua pesan, nomor, dan link di game ini fiktif.
 
 ## Logo YuLab "Jalur YL"
 Huruf Y dan L dibentuk dari satu garis sirkuit. Tiga titiknya adalah simpul jalur belajar YuLab: kuis awal, belajar, kuis ulang.

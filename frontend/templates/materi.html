@@ -59,6 +59,13 @@
       <a class="btn ghost" href="{{ url_for('tools') }}">Buka Tools</a>
     </div>
     {% endif %}
+    {% if bab.id == 'firewall' %}
+    <div class="kotak">
+      <strong>Uji kebiasaanmu di game Human Firewall Challenge</strong>
+      <p class="redup">Buka gerbangnya, pilih tokoh, lewati level password, MFA, dan privasi, lalu kalahkan bos deepfake.</p>
+      <a class="btn ghost" href="{{ url_for('fw_gerbang') }}">Main Human Firewall Challenge</a>
+    </div>
+    {% endif %}
 
     <div class="kotak" id="kuis">
       <h2>Sudah selesai membaca?</h2>

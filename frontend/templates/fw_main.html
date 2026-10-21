@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% import "_fw_ikon.html" as fwi %}
+{% block title %}{{ lv.nama }}: {{ t.judul }}{% endblock %}
+{% block isi %}
+{% set label_tantangan = 'Serangan' if lv.bos else 'Tantangan' %}
+<div class="game fw-main{% if lv.bos %} fw-bos{% endif %}">
+  <div class="hud" role="status" aria-label="Status permainan">
+    <span>{{ lv.nama }}</span>
+    <span>{{ label_tantangan }} {{ posisi }} dari {{ jumlah }}</span>
+    <span>Skor {{ state.skor }}</span>
+    <span class="nyawa" aria-label="Nyawa {{ state.nyawa }} dari {{ nyawa_awal }}">
+      {% for i in range(nyawa_awal) %}<span class="hati{% if i >= state.nyawa %} kosong{% endif %}{% if hasil and not hasil.tepat and not hasil.perisai and i == state.nyawa %} baru-hilang{% endif %}" aria-hidden="true">{% if i < state.nyawa %}&#9829;{% else %}&#9825;{% endif %}</span>{% endfor %}
+    </span>
+  </div>
+
+  {% if lv.bos and anggota %}
+  {% set total_topeng = lv.tantangan|length %}
+  {% set sisa_topeng = total_topeng - state.tumbang|length %}
+  <section class="bos-panel" aria-label="Bos terakhir">
+    <div class="bos-wajah{% if hasil %} terbongkar{% endif %}"{% if anggota.foto %} style="--foto: url('{{ anggota.foto }}')"{% endif %}>
+      {% if anggota.foto %}<img src="{{ anggota.foto }}" alt="Wajah {{ anggota.nama }} yang dipalsukan penipu">{% else %}<span class="inisial">{{ anggota.nama[0] }}</span>{% endif %}
+      <span class="cap-palsu" aria-hidden="true">Deepfake</span>
+    </div>
+    <div class="bos-info">
+      <p class="fw-eyebrow">Bos terakhir</p>
+      <h2>Deepfake YuLab</h2>
+      <p>Sedang menyamar sebagai <strong>{{ anggota.nama }}</strong>.</p>
+      <div class="bar-topeng" role="img" aria-label="Topeng bos tersisa {{ sisa_topeng }} dari {{ total_topeng }}">
+        {% for i in range(total_topeng) %}<i{% if i in state.tumbang %} class="pecah"{% endif %}></i>{% endfor %}
+      </div>
+      <p class="meta">Topeng tersisa {{ sisa_topeng }} dari {{ total_topeng }}. Serangan yang lolos akan datang lagi.</p>
+    </div>
+  </section>
+  {% endif %}
+
+  <div class="arena">
+    <section class="fw-tantangan" id="tantangan" aria-labelledby="judul-tantangan">
+      <h1 id="judul-tantangan">{{ t.judul }}</h1>
+      <p>{{ t.situasi }}</p>
+      {% if t.pesan %}
+      <div class="chat">
+        <span class="chat-dari">{{ t.pesan.dari }}</span>
+        <p>{{ t.pesan.isi }}</p>
+      </div>
+      {% endif %}
+      {% if state.sorot %}
+      <p class="sorotan"><strong>Mata Elang:</strong> {{ t.sorotan }}</p>
+      {% endif %}
+
+      {% if not hasil %}
+      <div class="strip-kemampuan tk-{{ state.tk }}">
+        <span class="potret kecil">{{ fwi.tokoh(state.tk) }}</span>
+        <span class="strip-teks"><strong>{{ tk.kemampuan }}</strong> <span class="meta">sisa {{ state.sisa }}</span></span>
+        {% if bisa_pakai %}
+        <form method="post" action="{{ url_for('fw_kemampuan') }}">
+          <input type="hidden" name="_t" value="{{ csrf }}">
+          <button class="btn ghost kecil" type="submit">{% if state.tk == 'pelapor' %}Laporkan{% else %}Pakai{% endif %}</button>
+        </form>
+        {% elif state.tk == 'perisai' %}
+        <span class="meta">{% if state.sisa > 0 %}Aktif otomatis{% else %}Sudah terpakai{% endif %}</span>
+        {% elif state.sisa <= 0 %}
+        <span class="meta">Habis</span>
+        {% else %}
+        <span class="meta">Sudah dipakai</span>
+        {% endif %}
+      </div>
+      <h2 class="sr-only">Apa yang kamu lakukan?</h2>
+      <form method="post" action="{{ url_for('fw_jawab') }}" class="fw-pilihan">
+        <input type="hidden" name="_t" value="{{ csrf }}">
+        {% for p in t.pilihan %}
+        {% set i = loop.index0 %}
+        <button class="btn-pilihan{% if i == state.hapus %} disaring{% endif %}" type="submit" name="pilihan" value="{{ i }}"{% if i == state.hapus %} disabled{% endif %}>
+          <span class="huruf-pilihan" aria-hidden="true">{{ "ABCD"[i] }}</span>
+          <span>{{ p }}{% if i == state.hapus %} <span class="label-hasil">Disaring Penjaga Kunci</span>{% endif %}</span>
+        </button>
+        {% endfor %}
+      </form>
+      {% else %}
+      <ul class="fw-pilihan hasil-pilihan">
+        {% for p in t.pilihan %}
+        {% set i = loop.index0 %}
+        <li class="{% if i == t.benar %}tepat{% elif i == hasil.pilihan %}keliru{% endif %}">
+          <span class="huruf-pilihan" aria-hidden="true">{{ "ABCD"[i] }}</span>
+          <span>{{ p }}{% if i == t.benar %} <span class="label-hasil">Tindakan tepat</span>{% elif i == hasil.pilihan %} <span class="label-hasil">Pilihanmu</span>{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+
+      <div id="hasil" class="vonis {{ 'tepat' if hasil.tepat else 'keliru' }}" aria-live="polite">
+        <h2>
+          {%- if hasil.lapor %}Dilaporkan. Serangan dilewati dengan {{ hasil.poin }} poin{% if lv.bos %} dan topengnya terbongkar{% endif %}.
+          {%- elif hasil.tepat %}Tepat! +{{ hasil.poin }} poin{% if lv.bos %}, satu topeng terbongkar{% endif %}.
+          {%- elif hasil.perisai %}Belum tepat, tapi Perisai MFA menahan serangan ini. Nyawamu aman.
+          {%- else %}Belum tepat. Satu nyawa berkurang.{% endif -%}
+        </h2>
+        {% if lv.bos and not hasil.tepat %}<p><strong>Serangan ini akan datang lagi di akhir level.</strong></p>{% endif %}
+        <p>{{ t.penjelasan }}</p>
+        {% if not state.sorot %}<p class="sorotan"><strong>Tanda bahayanya:</strong> {{ t.sorotan }}</p>{% endif %}
+        {% if materi %}
+        <p class="redup">Pelajari lagi:
+          {% for m in materi %}<a href="{{ m.url }}">{{ m.judul }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+        </p>
+        {% endif %}
+        <form method="post" action="{{ url_for('fw_lanjut') }}">
+          <input type="hidden" name="_t" value="{{ csrf }}">
+          <button class="btn" type="submit">{% if lanjut_ada %}{{ label_tantangan }} berikutnya{% elif state.nyawa <= 0 %}Nyawa habis, lihat hasil{% else %}Lihat hasil level{% endif %}</button>
+        </form>
+      </div>
+      {% endif %}
+    </section>
+
+    <aside class="catatan fw-kemampuan tk-{{ state.tk }}" aria-label="Tokoh dan kemampuan">
+      <div class="tokoh-aktif">
+        <span class="potret">{{ fwi.tokoh(state.tk) }}</span>
+        <span><strong>{{ tk.nama }}</strong><span class="meta">{{ tk.peran }}</span></span>
+      </div>
+      <h2>{{ tk.kemampuan }}</h2>
+      <p>{{ tk.desk }}</p>
+      <p class="sisa-kemampuan">Sisa pemakaian di level ini: <strong>{{ state.sisa }}</strong>{% if state.sisa > 0 and state.tk != 'perisai' %} · tombolnya ada di atas pilihan jawaban{% endif %}</p>
+      <h3>Level ini</h3>
+      <p>{{ lv.desk }}</p>
+      <p><a href="{{ url_for('fw_peta') }}">Kembali ke peta</a></p>
+      {% if lv.bos %}<p class="meta">Simulasi: foto anggota tim YuLab dipakai dengan izin. Semua pesan, nomor, dan link fiktif.</p>{% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

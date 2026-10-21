@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "_fw_ikon.html" as fwi %}
+{% block title %}Hasil {{ r.level.nama }}{% endblock %}
+{% block isi %}
+<div class="sempit">
+  <p class="fw-eyebrow">{{ r.level.tingkat }} · {{ r.level.nama }}</p>
+  {% if r.lulus and r.level.bos %}
+  <h1>Bos kalah! Semua topeng terbongkar.</h1>
+  <p class="pembuka">Semua serangan tadi memakai wajah dan nama tim kami, tetapi kamu selalu memeriksa lewat jalur lain. Itulah human firewall.</p>
+  {% elif r.lulus %}
+  <h1>Level lulus!</h1>
+  <p class="pembuka">Kamu menyelesaikan {{ r.level.nama }} dengan {{ r.nyawa }} nyawa tersisa.{% if berikut %} Level {{ berikut.nama }} sekarang terbuka.{% endif %}</p>
+  {% else %}
+  <h1>Nyawa habis.</h1>
+  <p class="pembuka">Baca lagi penjelasan tiap tantangan, lalu coba sekali lagi. Kamu juga bisa memilih tokoh lain.</p>
+  {% endif %}
+
+  <section class="hasil">
+    <table class="rincian-poin">
+      <tr><td>Poin dari tindakan yang tepat</td><td>{{ r.skor }}</td></tr>
+      <tr><td>Bonus nyawa ({{ r.nyawa }} &times; 50)</td><td>+{{ r.bonus }}</td></tr>
+      <tr class="jumlah"><td>Skor level (maksimal {{ r.maks }})</td><td>{{ r.total }}</td></tr>
+    </table>
+    {% if r.flag %}<p class="flag-dapat">Flag kamu <code>{{ r.flag }}</code></p>{% endif %}
+  </section>
+
+  {% if tamat and r.level.bos and r.lulus %}
+  <section class="lencana-fw" aria-label="Lencana Human Firewall">
+    {{ fwi.simbol() }}
+    <div>
+      <p class="fw-eyebrow">Lencana YuLab</p>
+      <h2>Human Firewall</h2>
+      <p>{% if panggilan %}<strong>{{ panggilan }}</strong> menyelesaikan{% else %}Kamu menyelesaikan{% endif %} keempat level dengan skor total <strong>{{ total }}</strong>.</p>
+      <ul class="koleksi-flag">{% for f in semua_flag %}<li><code>{{ f }}</code></li>{% endfor %}</ul>
+    </div>
+  </section>
+  {% endif %}
+
+  <h2>Rincian</h2>
+  <ul class="daftar-ringan">
+    {% for b in r.baris %}
+    <li>{{ b.judul }} <span class="status {% if b.kode in (1, 2) %}s-cukup{% elif b.kode == 3 %}s-sedang{% else %}s-lemah{% endif %}">{{ b.hasil }}</span></li>
+    {% endfor %}
+  </ul>
+  <p class="meta">Tokoh: {{ tk.nama }} ({{ tk.kemampuan }}).</p>
+
+  <div class="aksi">
+    {% if r.lulus and berikut %}<a class="btn" href="{{ url_for('fw_tokoh', level_id=berikut.id) }}">Lanjut ke {{ berikut.nama }}</a>{% endif %}
+    {% if not r.lulus %}<a class="btn" href="{{ url_for('fw_tokoh', level_id=r.level.id) }}">Coba lagi</a>{% endif %}
+    <a class="btn ghost" href="{{ url_for('fw_peta') }}">Kembali ke peta</a>
+  </div>
+  {% if tamat %}
+  <p class="redup">Mau latihan lain? Coba <a href="{{ url_for('game_awal') }}">Detektif Website</a> untuk menilai website palsu, atau baca materi <a href="{{ url_for('materi', bab_id='firewall') }}">Human Firewall Challenge</a>.</p>
+  {% endif %}
+</div>
+{% endblock %}

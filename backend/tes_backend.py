@@ -420,6 +420,120 @@ atas = papan_skor.teratas(10)
 cek("papan skor: urut dari skor tertinggi", [r_["skor"] for r_ in atas] == sorted([r_["skor"] for r_ in atas], reverse=True) and atas[0]["peringkat"] == 1)
 _sk = _sp.run(["bash", SKRIP_ANALISIS, logger.LOG_FILE], capture_output=True, text=True).stdout
 cek("analisis-stand.sh: bagian game ikut dihitung", "Permainan selesai        : 1" in _sk and "Teka-teki paling sering keliru" in _sk)
+# ===== Game Human Firewall Challenge =====
+import random as _acak
+from backend import firewall as fw
+from ide.game.firewall import LEVEL as FW_LEVEL, TOKOH as FW_TOKOH
+cek("firewall isi: 4 level, 4 tokoh, tiap tantangan 4 pilihan dan jawaban sah",
+    len(FW_LEVEL) == 4 and len(FW_TOKOH) == 4 and FW_LEVEL[-1].get("bos")
+    and all(len(t["pilihan"]) == 4 and 0 <= t["benar"] < 4 and t["sorotan"] and t["penjelasan"] for lv in FW_LEVEL for t in lv["tantangan"]))
+cek("firewall isi: tiap tokoh unggul di level yang berbeda", sorted(t["unggul"] for t in FW_TOKOH.values()) == sorted(fw.URUTAN))
+cek("firewall isi: tautan materi menunjuk sub-bab yang ada",
+    all(0 <= s < len(next(b for b in ide.BAB if b["id"] == bab)["sub"]) for lv in FW_LEVEL for t in lv["tantangan"] for bab, s in t["materi"]))
+cek("firewall isi: jawaban tepat tidak selalu di posisi yang sama", len({t["benar"] for lv in FW_LEVEL for t in lv["tantangan"]}) == 4)
+cek("firewall: hanya level pertama terbuka di awal", fw.terbuka({}, "gerbang") and not fw.terbuka({}, "lapis") and not fw.terbuka({}, "bos"))
+cek("firewall: level terkunci, level atau tokoh asing tidak bisa dimulai",
+    fw.mulai("lapis", "kunci", {}) is None and fw.mulai("x", "kunci", {}) is None and fw.mulai("gerbang", "x", {}) is None)
+st = fw.mulai("gerbang", "kunci", {})
+cek("firewall: kemampuan 2 kali di level unggulan, 1 kali di level lain", st["sisa"] == 2 and fw.jatah_kemampuan("kunci", "lapis") == 1)
+t0 = fw.tantangan_sekarang(st)
+cek("firewall kunci: menyaring satu pilihan yang salah, sekali per tantangan",
+    fw.pakai_kemampuan(st, _acak.Random(1)) == "saring" and st["hapus"] != t0["benar"] and fw.pakai_kemampuan(st) is None and st["sisa"] == 1)
+cek("firewall: pilihan yang disaring atau di luar jangkauan ditolak",
+    fw.jawab(st, st["hapus"]) is None and fw.jawab(st, 9) is None and fw.jawab(st, -1) is None and st["fase"] == "main")
+h_ = fw.jawab(st, t0["benar"])
+cek("firewall: jawaban tepat +100 di level Mudah, tidak bisa menjawab dua kali", h_["tepat"] and st["skor"] == 100 and fw.jawab(st, t0["benar"]) is None)
+fw.lanjut(st)
+salah = [i for i in range(4) if i != fw.tantangan_sekarang(st)["benar"]][0]
+fw.jawab(st, salah)
+cek("firewall: jawaban keliru mengurangi nyawa", st["nyawa"] == 2 and st["skor"] == 100)
+fw.lanjut(st); fw.jawab(st, fw.tantangan_sekarang(st)["benar"]); fw.lanjut(st)
+progres_ = {}
+cek("firewall: lulus dengan nyawa tersisa walau ada yang keliru, bonus 50 per nyawa",
+    st["fase"] == "selesai" and fw.lulus(st) and st["bonus"] == 100 and fw.skor_akhir(st) == 300 and fw.simpan_progres(progres_, st)
+    and fw.terbuka(progres_, "lapis") and not fw.terbuka(progres_, "jejak"))
+sp = fw.mulai("lapis", "perisai", progres_)
+fw.jawab(sp, [i for i in range(4) if i != fw.tantangan_sekarang(sp)["benar"]][0])
+cek("firewall perisai: jawaban keliru pertama ditahan, nyawa utuh", sp["terakhir"]["perisai"] and sp["nyawa"] == 3 and sp["sisa"] == 1)
+cek("firewall perisai: tidak punya tombol kemampuan", not fw.bisa_pakai_kemampuan(sp) and fw.pakai_kemampuan(sp) is None)
+se = fw.mulai("gerbang", "elang", {})
+cek("firewall mata elang: menyorot tanda bahaya", fw.pakai_kemampuan(se) == "sorot" and se["sorot"] and fw.pakai_kemampuan(se) is None)
+sl = fw.mulai("gerbang", "pelapor", {})
+cek("firewall pelapor: melewati serangan dengan setengah poin", fw.pakai_kemampuan(sl) == "lapor" and sl["skor"] == 50 and sl["fase"] == "hasil" and sl["nyawa"] == 3)
+sb = fw.mulai("bos", "kunci", {"gerbang": 1, "lapis": 1, "jejak": 1})
+tb = fw.tantangan_sekarang(sb)
+fw.jawab(sb, [i for i in range(4) if i != tb["benar"]][0])
+cek("firewall bos: serangan yang lolos datang lagi di akhir", sb["urutan"] == [0, 1, 2, 3, 0] and sb["nyawa"] == 2)
+for _ in range(4):
+    fw.lanjut(sb); fw.jawab(sb, fw.tantangan_sekarang(sb)["benar"])
+fw.lanjut(sb)
+cek("firewall bos: kalah setelah semua topeng terbongkar", sb["fase"] == "selesai" and fw.lulus(sb) and len(sb["tumbang"]) == 4)
+sh = fw.mulai("gerbang", "kunci", {})
+for _ in range(3):
+    fw.jawab(sh, [i for i in range(4) if i != fw.tantangan_sekarang(sh)["benar"]][0]); fw.lanjut(sh)
+cek("firewall: nyawa habis berarti gagal, tanpa flag dan progres", sh["fase"] == "selesai" and not fw.lulus(sh) and sh["bonus"] == 0
+    and fw.rekap(sh)["flag"] is None and not fw.simpan_progres({}, sh))
+
+f = app.test_client(); f.get("/")
+with f.session_transaction() as s_: tf = s_["csrf"]
+h = f.get("/firewall").get_data(as_text=True)
+cek("firewall halaman: gerbang berupa tautan biasa ke peta (tetap jalan tanpa JS)", 'data-gerbang' in h and 'href="/firewall/peta"' in h and "gerbang-daun kiri" in h)
+h = f.get("/firewall/peta").get_data(as_text=True)
+cek("firewall halaman: peta 4 simpul, hanya level pertama yang bisa diklik", h.count('class="simpul s') == 4 and h.count('href="/firewall/tokoh/') == 1
+    and h.count('class="ruas"') == 3)
+cek("firewall halaman: level terkunci diarahkan kembali ke peta", f.get("/firewall/tokoh/bos").headers.get("Location", "").endswith("/firewall/peta")
+    and f.get("/firewall/tokoh/tidak-ada").status_code == 404)
+h = f.get("/firewall/tokoh/gerbang").get_data(as_text=True)
+cek("firewall halaman: pilih 4 tokoh, tokoh unggulan level ini terpilih", h.count('name="tokoh"') == 4 and 'value="kunci" required checked' in h)
+cek("firewall: POST tanpa token ditolak", f.post("/firewall/mulai", data={"level": "gerbang", "tokoh": "kunci"}).status_code == 400
+    and f.post("/firewall/jawab", data={"pilihan": "0"}).status_code == 400)
+cek("firewall: memulai level terkunci lewat POST ditolak", f.post("/firewall/mulai", data={"_t": tf, "level": "bos", "tokoh": "kunci"}).headers["Location"].endswith("/firewall/peta"))
+f.post("/firewall/mulai", data={"_t": tf, "level": "gerbang", "tokoh": "elang"})
+h = f.get("/firewall/main").get_data(as_text=True)
+t1 = FW_LEVEL[0]["tantangan"][0]
+cek("firewall main: tantangan tampil, kunci jawaban dan sorotan belum terlihat", t1["judul"] in h and h.count('class="btn-pilihan') == 4 and "Tindakan tepat" not in h
+    and t1["sorotan"][:40] not in h and t1["penjelasan"][:40] not in h)
+with f.session_transaction() as s_: isi_fw = repr(s_.get("fwm"))
+cek("firewall: session tidak berisi kunci jawaban atau flag", "YULAB{" not in isi_fw and "benar" not in isi_fw and t1["pilihan"][t1["benar"]] not in isi_fw)
+f.post("/firewall/kemampuan", data={"_t": tf})
+cek("firewall main: Mata Elang menampilkan sorotan", t1["sorotan"] in f.get("/firewall/main").get_data(as_text=True))
+f.post("/firewall/jawab", data={"_t": tf, "pilihan": str(t1["benar"])})
+h = f.get("/firewall/main").get_data(as_text=True)
+cek("firewall main: setelah menjawab ada penjelasan, tindakan tepat, dan tautan materi", t1["penjelasan"][:40] in h and "Tindakan tepat" in h and "/materi/firewall#sub2" in h)
+for _ in range(2):
+    f.post("/firewall/lanjut", data={"_t": tf})
+    with f.session_transaction() as s_: st_ = s_["fwm"]
+    f.post("/firewall/jawab", data={"_t": tf, "pilihan": str(fw.tantangan_sekarang(st_)["benar"])})
+r_ = f.post("/firewall/lanjut", data={"_t": tf})
+h = f.get("/firewall/hasil").get_data(as_text=True)
+cek("firewall hasil: level lulus, flag, dan level berikutnya terbuka", r_.headers["Location"].endswith("/firewall/hasil") and "Level lulus!" in h
+    and FW_LEVEL[0]["flag"] in h and 'href="/firewall/tokoh/lapis"' in h)
+cek("firewall peta: level kedua terbuka dan ruas pertama menyala", 'class="ruas menyala"' in f.get("/firewall/peta").get_data(as_text=True)
+    and f.get("/firewall/tokoh/lapis").status_code == 200)
+with f.session_transaction() as s_: s_["fw"] = {"gerbang": 300, "lapis": 400, "jejak": 500}
+f.post("/firewall/mulai", data={"_t": tf, "level": "bos", "tokoh": "pelapor"})
+h = f.get("/firewall/main").get_data(as_text=True)
+from backend.app import TIM as _TIM
+cek("firewall bos: panel bos memakai foto anggota tim dan bar topeng", "bos-panel" in h and "/static/img/tim/" + _TIM[0]["foto"] in h
+    and 'aria-label="Topeng bos tersisa 4 dari 4"' in h and "Deepfake YuLab" in h)
+for _ in range(4):
+    with f.session_transaction() as s_: st_ = s_["fwm"]
+    if st_["fase"] == "main":
+        f.post("/firewall/jawab", data={"_t": tf, "pilihan": str(fw.tantangan_sekarang(st_)["benar"])})
+    f.post("/firewall/lanjut", data={"_t": tf})
+h = f.get("/firewall/hasil").get_data(as_text=True)
+cek("firewall tamat: bos kalah, lencana Human Firewall dengan 4 flag", "Bos kalah!" in h and "Human Firewall</h2>" in h and h.count("<code>YULAB{") >= 5)
+log_fw = open(logger.LOG_FILE, encoding="utf-8").read()
+cek("log firewall: mulai, kemampuan, jawab, selesai tercatat", all(f"| {a} |" in log_fw for a in ("fw-mulai", "fw-kemampuan", "fw-jawab", "fw-selesai")))
+_sk = _sp.run(["bash", SKRIP_ANALISIS, logger.LOG_FILE], capture_output=True, text=True).stdout
+cek("analisis-stand.sh: bagian Human Firewall ikut dihitung", "Bos deepfake dikalahkan  : 1" in _sk and "elang" in _sk)
+f.post("/firewall/reset", data={"_t": tf})
+cek("firewall reset: progres dihapus, kembali ke level pertama", 'href="/firewall/tokoh/' in f.get("/firewall/peta").get_data(as_text=True)
+    and f.get("/firewall/tokoh/lapis").status_code == 302)
+cek("firewall: menu Game aktif di halaman firewall, kartu di beranda dan halaman game",
+    'href="/game" aria-current="page"' in f.get("/firewall").get_data(as_text=True) and 'href="/firewall"' in f.get("/").get_data(as_text=True)
+    and 'href="/firewall"' in f.get("/game").get_data(as_text=True) and 'href="/firewall"' in f.get("/materi/firewall").get_data(as_text=True))
+
 g.post("/mulai-ulang", data={"_t": tg})
 cek("mulai ulang: permainan dihapus, papan skor tetap", g.get("/game/main").status_code == 302 and len(papan_skor.teratas(10)) == 4)
 

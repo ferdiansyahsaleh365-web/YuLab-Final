@@ -17,6 +17,7 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 - Menulis dan memperbarui materi, kuis, dan profil.
 - Menyusun soal kuis awal beserta label kesalahan dan sub-bab yang disarankan (`ide/kuis/diagnostik.py`).
 - Menulis teka-teki game Detektif Website: situasi, website tiruan, petunjuk, jawaban, flag, indikator (`ide/game/teka_teki.py`). Semua merek dan domain harus fiktif.
+- Menulis level, tokoh, dan tantangan game Human Firewall Challenge, termasuk skenario bos deepfake (`ide/game/firewall.py`). Minta izin anggota sebelum fotonya dipakai di level bos.
 - Menyusun analisis keamanan untuk laporan (`ide/dokumen/analisis-keamanan.md`).
 - Merancang skenario user testing dan menganalisis hasilnya.
 
@@ -28,11 +29,13 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 - Animasi pembuka logo: `templates/_pembuka.html`, CSS bagian 12, dan `aturPembuka()` di `yulab.js`.
 - Semua file gambar ada di satu folder: `frontend/static/gambar/`.
 - Halaman game: bingkai peramban tiruan, catatan penyelidikan, vonis, skor akhir, dan papan skor mode layar stand (`game*.html`).
+- Halaman Human Firewall: animasi pintu gerbang, peta level bergaris sirkuit, kartu tokoh, panel bos dengan efek glitch, dan lencana (`fw_*.html`, CSS bagian 13).
 
 **Back End**
 - Rute halaman, penilaian kuis, tombol Ulangi Soal / Materi Selanjutnya / Selesai.
 - Alur kuis awal: skor per bab, status lemah/sedang/cukup, urutan jalur belajar, dan perbandingan skor awal dengan kuis ulang (`diagnostik.py`).
 - Mesin game: biaya petunjuk, pemeriksaan jawaban di server, poin dan bonus kecepatan, nyawa, flag, rute halaman game (`game.py`, `app.py`).
+- Mesin Human Firewall: level yang terbuka berurutan, kemampuan tokoh, nyawa dan perisai, serangan bos yang datang lagi, progres (`firewall.py`).
 - Algoritma skor (`analisis.py`) dan penghubung API (`tools_api.py`).
 - Pembatas pemakaian Tools (`pembatas.py`) supaya kuota key milik pengelola tidak habis.
 - Menjalankan tes: `python3 backend/tes_backend.py`.
@@ -40,6 +43,6 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 **Spesialis Linux**
 - Izin file: `config/apikey.env` (600), `linux/logs/` (700 dan 600).
 - Skrip: `setup.sh`, `atur-apikey.sh`, `cek-integritas.sh`, `demo-linux.sh`, `analisis-stand.sh`.
-- Mencatat hasil kuis awal, kuis ulang, dan penilaian secara anonim di log, lalu menganalisisnya setelah stand: `bash linux/skrip/analisis-stand.sh` (grep, awk, sort, uniq).
+- Mencatat hasil kuis awal, kuis ulang, penilaian, dan kedua game secara anonim di log, lalu menganalisisnya setelah stand: `bash linux/skrip/analisis-stand.sh` (grep, awk, sort, uniq). Bagian Human Firewall menghitung level lulus, bos yang dikalahkan, dan tokoh favorit.
 - Papan skor game: file CSV berizin 600 dengan penguncian `flock` (`linux/papan_skor.py`), serta skrip lihat, cadang, dan reset (`bash linux/skrip/papan-skor.sh`).
 - Menyiapkan demo Linux untuk presentasi: `bash linux/skrip/demo-linux.sh`.

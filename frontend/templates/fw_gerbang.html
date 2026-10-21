@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_fw_ikon.html" as fwi %}
+{% block title %}Human Firewall Challenge{% endblock %}
+{% block isi %}
+<div class="fw-gerbang">
+  <div class="fw-intro">
+    <p class="fw-eyebrow">Game · Human Firewall Challenge</p>
+    <h1>Kamu adalah pertahanan terakhir.</h1>
+    <p class="pembuka">Penyerang tidak selalu membobol sistem. Sering kali mereka cukup membujuk satu orang untuk membukakan pintu. Lewati tiga level kebiasaan aman, lalu hadapi bos terakhir: penipu yang memakai wajah tim YuLab.</p>
+    <ul class="fw-fakta">
+      <li><strong>4</strong> level</li>
+      <li><strong>4</strong> tokoh dengan kemampuan berbeda</li>
+      <li>sekitar <strong>5</strong> menit</li>
+    </ul>
+    {% if progres %}<p class="meta">Progresmu tersimpan: {{ progres|length }} dari 4 level sudah lulus.</p>{% endif %}
+  </div>
+
+  <a class="gerbang" href="{{ url_for('fw_peta') }}" data-gerbang>
+    <span class="gerbang-pintu" aria-hidden="true">
+      <span class="gerbang-cahaya"></span>
+      <span class="gerbang-daun kiri">{{ fwi.simbol() }}<i class="gagang"></i></span>
+      <span class="gerbang-daun kanan">{{ fwi.simbol() }}<i class="gagang"></i></span>
+    </span>
+    <span class="gerbang-label">{% if progres or sedang %}Masuk lagi ke peta level{% else %}Buka gerbang{% endif %}</span>
+  </a>
+</div>
+{% endblock %}

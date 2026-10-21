@@ -57,5 +57,14 @@ awk -F ' [|] ' '$3 == "game-jawab" && $4 ~ /tepat=0/ && match($4, /id=[^ ]+/) {
     print substr($4, RSTART + 3, RLENGTH - 3)
   }' "$LOG" | sort | uniq -c | sort -rn | head -n 3 | awk '{printf "  %-16s %d kali\n", $2, $1}'
 echo
+echo "--- Game Human Firewall Challenge ---"
+echo "Level dimulai            : $(grep -cF '| fw-mulai |' "$LOG")"
+echo "Level lulus              : $(grep -F '| fw-selesai |' "$LOG" | grep -cF 'lulus=1')"
+echo "Bos deepfake dikalahkan  : $(grep -F '| fw-selesai |' "$LOG" | grep -F 'level=bos' | grep -cF 'lulus=1')"
+echo "Tokoh yang paling sering dipilih:"
+awk -F ' [|] ' '$3 == "fw-mulai" && match($4, /tokoh=[a-z]+/) {
+    print substr($4, RSTART + 6, RLENGTH - 6)
+  }' "$LOG" | sort | uniq -c | sort -rn | awk '{printf "  %-16s %d kali\n", $2, $1}'
+echo
 echo "--- Penyalahgunaan Tools ---"
 echo "Permintaan ditahan pembatas: $(grep -cF '| dibatasi' "$LOG")"

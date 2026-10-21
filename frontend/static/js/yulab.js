@@ -230,8 +230,27 @@
     }
   }
 
+  // ---------- 9. Human Firewall: pintu gerbang terbuka dulu, baru pindah ke peta level ----------
+  function aturGerbang() {
+    $$("[data-gerbang]").forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        // tanpa animasi kalau pengguna memilih kurangi gerak, atau membuka di tab baru
+        if (kurangiGerak || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        if (a.classList.contains("terbuka")) return;
+        a.classList.add("terbuka");
+        setTimeout(function () { window.location.href = a.href; }, 700);
+      });
+    });
+    // kembali dengan tombol Back: pintu tertutup lagi
+    window.addEventListener("pageshow", function () {
+      $$("[data-gerbang].terbuka").forEach(function (a) { a.classList.remove("terbuka"); });
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     aturPembuka();
+    aturGerbang();
     aturTema();
     aturMenu();
     aturToast();

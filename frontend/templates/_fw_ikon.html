@@ -1,0 +1,27 @@
+{# Ikon game Human Firewall Challenge (Tim Front End). Pakai: {% import "_fw_ikon.html" as fwi %} lalu {{ fwi.tokoh('kunci') }} #}
+{% macro tokoh(id) -%}
+<svg class="ikon-tokoh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  {%- if id == 'kunci' %}<circle cx="8" cy="15" r="4.2"/><path d="M11.1 12.1 20 3.2M16.5 6.7l2.6 2.6M13.9 9.3l2 2"/>
+  {%- elif id == 'perisai' %}<path d="M12 3l8 3v6c0 5-3.4 8.4-8 9.4C7.4 20.4 4 17 4 12V6z"/><path d="M8.6 12.2l2.4 2.4 4.6-4.9"/>
+  {%- elif id == 'elang' %}<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3.2"/>
+  {%- else %}<path d="M5 21V4"/><path d="M5 4h11.5l-2.3 4.2 2.3 4.3H5"/>
+  {%- endif %}
+</svg>
+{%- endmacro %}
+
+{% macro gembok() -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+{%- endmacro %}
+
+{% macro centang() -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+{%- endmacro %}
+
+{% macro topeng() -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5c2.6 1 5.3 1.5 8 1.5s5.4-.5 8-1.5v6c0 5-3.6 8.5-8 8.5s-8-3.5-8-8.5z"/><path d="M8 11.5h2.5M13.5 11.5H16M9 15.5c1.9 1 4.1 1 6 0"/></svg>
+{%- endmacro %}
+
+{# Simbol Jalur YL untuk daun pintu gerbang (warna dari CSS) #}
+{% macro simbol() -%}
+<svg class="gerbang-simbol" viewBox="16 14 88 90" aria-hidden="true"><path d="M28 26 L52 54 L76 26 M52 54 V92 H88" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="26" r="10"/><circle cx="76" cy="26" r="10"/><circle cx="92" cy="92" r="10"/></svg>
+{%- endmacro %}
