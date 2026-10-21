@@ -1,6 +1,6 @@
 # YuLab: Cybersecurity for Humans
 
-Website belajar keamanan siber (Flask). 7 bab materi bertahap dengan gambar diagram, kuis logika 10 soal per bab, kuis awal (diagnostik) yang menunjukkan letak kesalahan lalu menyarankan materi, serta Tools (VirusTotal, WHOIS, Analisis Pesan Scam).
+Website belajar keamanan siber (Flask). 7 bab materi bertahap dengan gambar diagram, kuis logika 10 soal per bab, kuis awal (diagnostik) yang menunjukkan letak kesalahan lalu menyarankan materi, game teka-teki **Detektif Website**, serta Tools (VirusTotal, WHOIS, Analisis Pesan Scam).
 Pembagian folder dan tugas anggota: lihat `PEMBAGIAN_TUGAS.md`.
 
 ## Struktur
@@ -11,6 +11,7 @@ yulab-pbl/
 ├── ide/                      PENGEMBANGAN IDE
 │   ├── materi/               satu file per bab (sub-bab, poin, gambar)
 │   ├── kuis/                 satu file per bab (10 soal), akhir.py, diagnostik.py (21 soal kuis awal + label kesalahan)
+│   ├── game/teka_teki.py     7 teka-teki website tiruan untuk game Detektif Website
 │   ├── profil.py, karakter.py
 │   └── dokumen/              analisis keamanan, panduan konten
 ├── frontend/                 FRONT END
@@ -24,14 +25,17 @@ yulab-pbl/
 │   ├── app.py                server dan rute
 │   ├── analisis.py           algoritma skor URL dan pesan
 │   ├── diagnostik.py         skor per bab, status, jalur belajar, perkembangan
+│   ├── game.py               mesin game: petunjuk berbiaya, cek jawaban, poin, nyawa, flag
 │   ├── tools_api.py          VirusTotal dan WHOIS
 │   ├── konfigurasi.py        membaca API key dari file
 │   └── tes_backend.py        tes otomatis
 ├── linux/                    SPESIALIS LINUX
 │   ├── logger.py             log aktivitas (izin 600), hash, cek izin
 │   ├── terminal.py           terminal mini
-│   ├── skrip/                setup.sh, atur-apikey.sh, cek-integritas.sh, demo-linux.sh, analisis-stand.sh
-│   └── logs/                 aktivitas.log (dibuat otomatis)
+│   ├── papan_skor.py         papan skor game (CSV berizin 600, dikunci dengan flock)
+│   ├── skrip/                setup.sh, atur-apikey.sh, cek-integritas.sh, demo-linux.sh, analisis-stand.sh, papan-skor.sh
+│   ├── logs/                 aktivitas.log (dibuat otomatis)
+│   └── data/                 papan-skor.csv dan cadangannya (dibuat otomatis, tidak ikut Git)
 └── config/
     ├── apikey.contoh.env     contoh (aman dibagikan)
     └── apikey.env            file key asli (dibuat sendiri, jangan dibagikan)
@@ -46,6 +50,18 @@ yulab-pbl/
 6. Untuk stand: tombol **Mulai ulang** di halaman hasil menghapus data sesi pengunjung, dan **penilaian kejelasan 1 sampai 5** dicatat sebagai angka saja.
 
 Menambah atau mengubah soal kuis awal: edit `ide/kuis/diagnostik.py` (label kesalahan dan sub-bab yang disarankan per soal).
+
+## Game Detektif Website (`/game`)
+Terinspirasi CTF (event bergaya Vinco dan TryHackMe), tetapi dari sisi bertahan: pemain tidak menyerang apa pun, melainkan menyelidiki **website tiruan** lalu memutuskan apakah situs itu **Aman**, **Phishing**, atau **Penipuan**.
+1. Pilih level awal (Mudah 7 teka-teki, Menengah 5, Sulit 3). Permainan berjalan dari level itu sampai Sulit.
+2. Baca situasinya dan periksa website tiruan, terutama alamat di bilah atas.
+3. Buka petunjuk tambahan kalau ragu (hasil WHOIS, reputasi, sertifikat, sumber halaman, semuanya simulasi). Tiap petunjuk punya biaya poin.
+4. Pilih keputusan. Tepat: dapat flag `YULAB{...}` dan poin. Keliru: penjelasan tanda yang terlewat, tautan ke materi, dan satu dari tiga nyawa hilang.
+5. Skor akhir bisa dimasukkan ke papan skor (`/game/papan-skor`, tambahkan `?layar=1` untuk layar stand yang muat ulang otomatis).
+
+Skor tiap teka-teki = poin dasar (Mudah 100, Menengah 200, Sulit 300) dikurangi biaya petunjuk (minimal tersisa 20%), ditambah bonus kecepatan (+20% bila dijawab dalam 45 detik, +10% dalam 90 detik). Jawaban diperiksa di server; kunci jawaban dan flag tidak pernah dikirim ke browser sebelum pemain menjawab.
+
+Semua merek, nama, dan domain di game ini fiktif, URL hanya tampil sebagai teks (bukan tautan), dan isian form di website tiruan hanya gambar, jadi pemain tidak bisa mengetik data apa pun. Menambah teka-teki: lihat `ide/dokumen/panduan-konten.md`.
 
 ## Menjalankan (Linux)
 ```bash
@@ -104,3 +120,13 @@ Log aktivitas anonim (`linux/logs/aktivitas.log`) hanya berisi ID acak, aksi, da
 bash linux/skrip/analisis-stand.sh
 ```
 Skrip memakai `grep`, `awk`, `sort`, dan `uniq` untuk menghitung jumlah pengunjung, rata-rata skor awal dan waktu, bab yang paling sering lemah, rata-rata peningkatan setelah belajar, rata-rata penilaian kejelasan, dan jumlah permintaan yang ditahan pembatas.
+
+## Papan skor game (Spesialis Linux)
+Papan skor disimpan di `linux/data/papan-skor.csv` (folder 700, file 600). Yang disimpan hanya tanggal, nama tampilan pilihan pemain (atau `Anonim-xxxx`), skor, jumlah tepat, jumlah teka-teki, dan level awal.
+```bash
+bash linux/skrip/papan-skor.sh            # 10 skor tertinggi (tail, sort, awk)
+bash linux/skrip/papan-skor.sh top 20
+bash linux/skrip/papan-skor.sh cadang     # cadangan tar.gz bertanggal + file sha256
+bash linux/skrip/papan-skor.sh reset      # cadangkan lalu kosongkan, misalnya sebelum stand dimulai
+```
+Di server, jalankan sebagai user aplikasi supaya pemilik file tetap benar, contoh `sudo -u yulab bash /opt/yulab/app/linux/skrip/papan-skor.sh reset`. Skrip memakai `flock` pada file kunci yang sama dengan aplikasi, jadi aman dijalankan saat server hidup.

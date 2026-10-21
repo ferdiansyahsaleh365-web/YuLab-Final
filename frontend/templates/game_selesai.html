@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Skor akhir Detektif Website{% endblock %}
+{% block isi %}
+<div class="sempit">
+  <h1>{% if rekap.kalah %}Nyawa habis{% else %}Semua teka-teki selesai{% endif %}</h1>
+
+  <section class="hasil">
+    <p class="redup">Skor akhir</p>
+    <p class="skor">{{ rekap.skor }}</p>
+    <p>{{ rekap.benar }} dari {{ rekap.dimainkan }} keputusan tepat, mulai dari level {{ rekap.level }}.
+      {% if rekap.kalah and rekap.dimainkan < rekap.total %}{{ rekap.total - rekap.dimainkan }} teka-teki belum sempat dimainkan.{% endif %}</p>
+  </section>
+
+  <h2>Flag yang kamu kumpulkan</h2>
+  {% if flag %}
+  <ul class="koleksi-flag">{% for f in flag %}<li><code>{{ f }}</code></li>{% endfor %}</ul>
+  {% else %}
+  <p>Belum ada flag kali ini. Baca penjelasan tiap teka-teki, lalu coba lagi.</p>
+  {% endif %}
+
+  <h2>Rincian</h2>
+  <div class="gulir-tabel">
+  <table class="tabel">
+    <thead><tr><th>Teka-teki</th><th>Level</th><th>Jawaban</th><th>Hasil</th><th>Petunjuk</th><th>Waktu</th><th>Poin</th></tr></thead>
+    <tbody>
+      {% for b in rekap.baris %}
+      <tr>
+        <td>{{ b.judul }}</td><td>{{ b.level }}</td><td>{{ b.jawaban }}</td>
+        <td>{% if b.tepat %}<span class="status s-cukup">Tepat</span>{% else %}<span class="status s-lemah">Keliru</span>{% endif %}</td>
+        <td>{{ b.petunjuk }}</td><td>{{ b.detik }} dtk</td><td>{{ b.poin }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  <h2 id="papan">Papan skor</h2>
+  {% if state.dikirim %}
+  <p>Skormu masuk papan skor sebagai <strong>{{ state.nama_papan }}</strong> di peringkat {{ state.peringkat }}.</p>
+  {% else %}
+  <form method="post" action="{{ url_for('game_papan') }}" class="form">
+    <input type="hidden" name="_t" value="{{ csrf }}">
+    <label for="nama">Nama di papan skor (opsional, cukup nama panggilan)</label>
+    <input id="nama" name="nama" maxlength="20" value="{{ panggilan }}" autocomplete="off" placeholder="Kosongkan untuk tampil sebagai Anonim">
+    <p class="redup">Nama ini bisa dilihat pengunjung lain. Jangan pakai nama lengkap atau data pribadi.</p>
+    <button class="btn" type="submit">Masukkan skor ke papan skor</button>
+  </form>
+  {% endif %}
+
+  <div class="aksi">
+    <a class="btn {% if not state.dikirim %}ghost{% endif %}" href="{{ url_for('game_awal') }}">Main lagi</a>
+    <a class="btn ghost" href="{{ url_for('game_papan_skor') }}">Lihat papan skor</a>
+    {% if punya_hasil %}<a class="btn ghost" href="{{ url_for('hasil') }}">Kembali ke hasil kuis</a>
+    {% else %}<a class="btn ghost" href="{{ url_for('kuis_awal') }}">Coba kuis awal</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

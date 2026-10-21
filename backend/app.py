@@ -12,8 +12,9 @@ from flask import Flask, render_template, request, session, redirect, url_for, a
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import ide
-from backend import analisis as skor_pesan, diagnostik, konfigurasi, pembatas, tools_api
-from linux import logger, terminal
+from backend import analisis as skor_pesan, diagnostik, game, konfigurasi, pembatas, tools_api
+from ide.game import KEPUTUSAN, LEVEL
+from linux import logger, papan_skor, terminal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 app = Flask(__name__,
@@ -416,6 +417,114 @@ def cli_run():
     isi = request.get_json(silent=True) or {}
     baris = str(isi.get("perintah", ""))[:500]
     return {"output": terminal.jalankan(baris, pseudonim())}
+
+
+# ---------- Game "Detektif Website" ----------
+# Logika ada di backend/game.py, isi teka-teki di ide/game/teka_teki.py, papan skor di linux/papan_skor.py.
+
+def _materi_teka(teka):
+    """Tautan sub-bab materi yang terkait teka-teki (tampil setelah menjawab)."""
+    hasil = []
+    for bab_id, sub in teka["materi"]:
+        bab = cari_bab(bab_id)
+        hasil.append({"url": url_for("materi", bab_id=bab_id) + f"#sub{sub + 1}", "judul": bab["sub"][sub]["judul"]})
+    return hasil
+
+
+@app.route("/game")
+def game_awal():
+    state = session.get("game")
+    aktif = bool(state) and state["fase"] != "selesai"
+    return render_template("game.html", level=game.ringkasan_level(), keputusan=KEPUTUSAN, aktif=aktif,
+                           state=state, info_level=LEVEL)
+
+
+@app.route("/game/mulai", methods=["POST"])
+def game_mulai():
+    state = game.mulai(request.form.get("level", ""))
+    if not state:
+        flash("Pilih level dulu sebelum mulai.")
+        return redirect(url_for("game_awal"))
+    session["game"] = state
+    logger.tulis_log(pseudonim(), "game-mulai", f"level={state['level']} teka={len(state['urutan'])}")
+    return redirect(url_for("game_main"))
+
+
+@app.route("/game/main")
+def game_main():
+    state = session.get("game")
+    if not state:
+        return redirect(url_for("game_awal"))
+    if state["fase"] == "selesai":
+        return redirect(url_for("game_selesai"))
+    teka = game.teka_sekarang(state)
+    return render_template("game_main.html", state=state, teka=teka, level=LEVEL[teka["level"]],
+                           keputusan=KEPUTUSAN, hasil=state["terakhir"], materi=_materi_teka(teka),
+                           biaya=game.biaya_dibuka(state), lanjut_ada=game.masih_lanjut(state),
+                           nyawa_awal=game.NYAWA_AWAL)
+
+
+@app.route("/game/petunjuk", methods=["POST"])
+def game_petunjuk():
+    state = session.get("game")
+    nomor = request.form.get("nomor", "")
+    if state and nomor.isdigit() and game.buka_petunjuk(state, int(nomor)):
+        session["game"] = state
+    return redirect(url_for("game_main") + "#petunjuk")
+
+
+@app.route("/game/jawab", methods=["POST"])
+def game_jawab():
+    state = session.get("game")
+    if state:
+        hasil = game.jawab(state, request.form.get("keputusan", ""))
+        if hasil:
+            session["game"] = state
+            logger.tulis_log(pseudonim(), "game-jawab", f"id={hasil['id']} tepat={int(hasil['tepat'])} poin={hasil['poin']} "
+                                                       f"petunjuk={len(state['buka'])} detik={hasil['detik']}")
+    return redirect(url_for("game_main") + "#vonis")
+
+
+@app.route("/game/lanjut", methods=["POST"])
+def game_lanjut():
+    state = session.get("game")
+    if state and game.lanjut(state):
+        session["game"] = state
+        if state["fase"] == "selesai":
+            rek = game.rekap(state)
+            logger.tulis_log(pseudonim(), "game-selesai", f"level={state['level']} skor={rek['skor']} "
+                                                         f"benar={rek['benar']}/{rek['total']} nyawa={rek['nyawa']}")
+            return redirect(url_for("game_selesai"))
+    return redirect(url_for("game_main"))
+
+
+@app.route("/game/selesai")
+def game_selesai():
+    state = session.get("game")
+    if not state:
+        return redirect(url_for("game_awal"))
+    if state["fase"] != "selesai":
+        return redirect(url_for("game_main"))
+    return render_template("game_selesai.html", state=state, rekap=game.rekap(state), flag=game.flag_didapat(state))
+
+
+@app.route("/game/papan", methods=["POST"])
+def game_papan():
+    """Masukkan skor game yang sudah selesai ke papan skor (sekali per permainan)."""
+    state = session.get("game")
+    if state and state["fase"] == "selesai" and not state["dikirim"]:
+        rek = game.rekap(state)
+        nama, peringkat = papan_skor.tambah(request.form.get("nama", ""), rek["skor"], rek["benar"], rek["total"], state["level"])
+        state.update(dikirim=True, nama_papan=nama, peringkat=peringkat)
+        session["game"] = state
+        logger.tulis_log(pseudonim(), "game-papan", f"skor={rek['skor']} peringkat={peringkat}")  # nama tidak dicatat
+    return redirect(url_for("game_selesai") + "#papan")
+
+
+@app.route("/game/papan-skor")
+def game_papan_skor():
+    """Papan skor. Tambahkan ?layar=1 untuk layar stand: tulisan besar dan muat ulang otomatis."""
+    return render_template("game_papan.html", baris=papan_skor.teratas(10), layar=request.args.get("layar") == "1")
 
 
 @app.route("/tentang")

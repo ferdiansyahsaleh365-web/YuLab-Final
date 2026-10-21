@@ -27,3 +27,12 @@ Buka `ide/kuis/diagnostik.py`. Kuis awal berisi 21 soal, 3 per bab: sebagian dia
 - `sub`: nomor sub-bab (mulai dari 0) yang disarankan dibaca bila soal itu salah.
 Status bab ditentukan di `backend/diagnostik.py`: di bawah 50% lemah, 50 sampai 69% sedang, 70% ke atas cukup.
 Jalankan `python3 backend/tes_backend.py` setelah mengubah soal untuk memastikan semua nomor sub-bab valid.
+
+## Menambah teka-teki game Detektif Website
+Buka `ide/game/teka_teki.py`, salin satu teka-teki, lalu ubah isinya. Keterangan tiap kolom ada di bagian atas file itu.
+- Pakai merek, nama orang, nomor, dan domain **fiktif**. Cek dulu di mesin pencari bahwa namanya tidak dipakai lembaga sungguhan.
+- `tema` halaman menentukan warna website tiruan: `toko`, `operator`, `kampus`, `bank`, `karier`, atau `unduhan`.
+- `isian` hanya label kotak tiruan, bukan input. Jangan menambahkan tautan atau HTML di teks.
+- Sertakan teka-teki berjawaban `aman` supaya pemain tidak terbiasa mencurigai semua situs.
+- `materi` berisi pasangan (id bab, nomor sub-bab mulai dari 0) yang tampil sebagai "Pelajari lagi" setelah menjawab.
+Jalankan `python3 backend/tes_backend.py` setelahnya. Tes memeriksa flag unik, format URL, petunjuk berbiaya, dan nomor sub-bab yang valid.

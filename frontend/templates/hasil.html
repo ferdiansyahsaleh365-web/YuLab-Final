@@ -103,6 +103,12 @@
   {% endif %}
 
   <div class="kotak">
+    <strong>Uji kemampuanmu menilai website</strong>
+    <p class="redup">Di game Detektif Website kamu memeriksa website tiruan lalu memutuskan apakah situs itu aman, phishing, atau penipuan.</p>
+    <a class="btn ghost" href="{{ url_for('game_awal') }}">Main Detektif Website</a>
+  </div>
+
+  <div class="kotak">
     <strong>Untuk pengunjung berikutnya</strong>
     <p class="redup">Tekan tombol ini kalau perangkatnya dipakai bergantian. Semua data sesimu di perangkat ini dihapus.</p>
     <form method="post" action="{{ url_for('mulai_ulang') }}">

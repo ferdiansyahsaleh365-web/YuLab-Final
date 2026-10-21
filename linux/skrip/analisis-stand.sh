@@ -47,5 +47,15 @@ echo "--- Penilaian kejelasan (1 sampai 5) ---"
 echo "Jumlah penilaian         : $(ambil_angka penilaian kejelasan | wc -l)"
 echo "Rata-rata kejelasan      : $(ambil_angka penilaian kejelasan | rata)"
 echo
+echo "--- Game Detektif Website ---"
+echo "Permainan dimulai        : $(grep -cF '| game-mulai |' "$LOG")"
+echo "Permainan selesai        : $(grep -cF '| game-selesai |' "$LOG")"
+echo "Rata-rata skor akhir     : $(ambil_angka game-selesai skor | rata)"
+echo "Rata-rata petunjuk dibuka: $(ambil_angka game-jawab petunjuk | rata) per teka-teki"
+echo "Teka-teki paling sering keliru:"
+awk -F ' [|] ' '$3 == "game-jawab" && $4 ~ /tepat=0/ && match($4, /id=[^ ]+/) {
+    print substr($4, RSTART + 3, RLENGTH - 3)
+  }' "$LOG" | sort | uniq -c | sort -rn | head -n 3 | awk '{printf "  %-16s %d kali\n", $2, $1}'
+echo
 echo "--- Penyalahgunaan Tools ---"
 echo "Permintaan ditahan pembatas: $(grep -cF '| dibatasi' "$LOG")"

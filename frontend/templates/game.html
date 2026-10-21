@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Detektif Website{% endblock %}
+{% block isi %}
+<div class="sempit">
+  <h1>Detektif Website</h1>
+  <p class="pembuka">Periksa website tiruan, buka petunjuk kalau ragu, lalu putuskan apakah situs itu aman, phishing, atau penipuan. Keputusan yang tepat memberimu flag <code>YULAB{...}</code>.</p>
+
+  {% if aktif %}
+  <div class="kotak">
+    <strong>Permainanmu belum selesai.</strong>
+    <p class="redup">Level {{ info_level[state.level].nama }}, teka-teki {{ state.ke + 1 }} dari {{ state.urutan|length }}, skor {{ state.skor }}.</p>
+    <a class="btn" href="{{ url_for('game_main') }}">Lanjutkan permainan</a>
+  </div>
+  {% endif %}
+
+  <h2>Cara bermain</h2>
+  <ol class="langkah">
+    <li>Baca situasinya: dari mana kamu sampai ke halaman itu.</li>
+    <li>Periksa website tiruan, terutama alamat di bilah atas.</li>
+    <li>Buka petunjuk tambahan kalau ragu. Tiap petunjuk mengurangi poin.</li>
+    <li>Pilih keputusanmu. Keputusan yang keliru mengurangi satu dari tiga nyawa.</li>
+  </ol>
+
+  <h2>Tiga keputusan</h2>
+  <dl class="arti-keputusan">
+    {% for k, v in keputusan.items() %}
+    <div class="p-{{ k }}"><dt>{{ v.nama }}</dt><dd>{{ v.arti }}</dd></div>
+    {% endfor %}
+  </dl>
+
+  <h2>Mulai dari level mana?</h2>
+  <form method="post" action="{{ url_for('game_mulai') }}">
+    <input type="hidden" name="_t" value="{{ csrf }}">
+    <fieldset class="pilih-level">
+      <legend class="redup">Permainan berjalan dari level yang kamu pilih sampai level Sulit.</legend>
+      {% for lv in level %}
+      <label class="opsi-level">
+        <input type="radio" name="level" value="{{ lv.id }}" {% if loop.first %}checked{% endif %}>
+        <span class="isi-level">
+          <strong>{{ lv.nama }}</strong>
+          <span>{{ lv.desk }}</span>
+          <span class="meta">{{ lv.jumlah }} teka-teki, skor maksimal {{ lv.maks }}</span>
+        </span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <div class="aksi">
+      <button class="btn" type="submit">{% if aktif %}Mulai permainan baru{% else %}Mulai main{% endif %}</button>
+      <a class="btn ghost" href="{{ url_for('game_papan_skor') }}">Lihat papan skor</a>
+    </div>
+  </form>
+
+  <p class="redup">Skor tiap teka-teki adalah poin dasar (Mudah 100, Menengah 200, Sulit 300) dikurangi biaya petunjuk yang dibuka, ditambah bonus kalau kamu menjawab dalam 45 detik (+20%) atau 90 detik (+10%). Semua merek, nama, dan alamat di game ini fiktif, dan isian di website tiruan tidak bisa diketik.</p>
+</div>
+{% endblock %}

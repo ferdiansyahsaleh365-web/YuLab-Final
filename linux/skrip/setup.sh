@@ -6,7 +6,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
 
-mkdir -p linux/logs config frontend/static/uploads
+mkdir -p linux/logs linux/data config frontend/static/uploads
+[ -f linux/data/papan-skor.csv ] || printf 'tanggal,nama,skor,benar,total,level\n' > linux/data/papan-skor.csv
+chmod 700 linux/data                 # papan skor game: hanya pemilik
+chmod 600 linux/data/papan-skor.csv
 touch linux/logs/aktivitas.log
 chmod 700 linux/logs                 # hanya pemilik yang boleh masuk folder log
 chmod 600 linux/logs/aktivitas.log   # hanya pemilik yang boleh baca/tulis log
@@ -20,5 +23,5 @@ chmod 600 config/apikey.env          # file berisi rahasia
 
 chmod 750 linux/skrip/*.sh
 echo "[OK] Setup selesai. Izin saat ini:"
-ls -ld config linux/logs
-ls -l config/apikey.env linux/logs/aktivitas.log
+ls -ld config linux/logs linux/data
+ls -l config/apikey.env linux/logs/aktivitas.log linux/data/papan-skor.csv

@@ -18,5 +18,8 @@ jalan sh -c 'grep -E "virustotal|whois" linux/logs/aktivitas.log | tail -n 3'
 echo; echo "=== 4. Integritas dengan sha256sum ==="
 jalan sha256sum linux/logs/aktivitas.log
 jalan bash linux/skrip/cek-integritas.sh
-echo; echo "=== 5. Pastikan API key tidak bocor ke log ==="
+echo; echo "=== 5. Papan skor game: izin, sort, dan cadangan ==="
+jalan stat -c '%A %U:%G %n' linux/data linux/data/papan-skor.csv
+jalan bash linux/skrip/papan-skor.sh top 5
+echo; echo "=== 6. Pastikan API key tidak bocor ke log ==="
 jalan sh -c 'grep -ci "apikey\|api_key" linux/logs/aktivitas.log'

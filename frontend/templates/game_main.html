@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Detektif Website: {{ teka.judul }}{% endblock %}
+{% block isi %}
+{% set h = teka.halaman %}
+{% set aman_https = teka.url.startswith('https://') %}
+<div class="game">
+  <div class="hud" role="status" aria-label="Status permainan">
+    <span>Level {{ level.nama }}</span>
+    <span>Teka-teki {{ state.ke + 1 }} dari {{ state.urutan|length }}</span>
+    <span>Skor {{ state.skor }}</span>
+    <span class="nyawa" aria-label="Nyawa {{ state.nyawa }} dari {{ nyawa_awal }}">
+      {% for i in range(nyawa_awal) %}<span class="hati{% if i >= state.nyawa %} kosong{% endif %}" aria-hidden="true">{% if i < state.nyawa %}&#9829;{% else %}&#9825;{% endif %}</span>{% endfor %}
+    </span>
+  </div>
+
+  {% if hasil %}
+  {% set benar_nama = keputusan[teka.jawaban].nama %}
+  <section id="vonis" class="vonis {{ 'tepat' if hasil.tepat else 'keliru' }}" aria-live="polite">
+    {% if hasil.tepat %}
+    <h1>Tepat, ini {{ benar_nama|lower }}.</h1>
+    <p class="flag-dapat">Flag kamu <code>{{ teka.flag }}</code></p>
+    <table class="rincian-poin">
+      <tr><td>Poin dasar level {{ level.nama }}</td><td>{{ hasil.dasar }}</td></tr>
+      <tr><td>Biaya petunjuk</td><td>{% if hasil.biaya %}&minus;{{ hasil.biaya }}{% else %}0{% endif %}</td></tr>
+      <tr><td>Bonus kecepatan (dijawab dalam {{ hasil.detik }} detik)</td><td>+{{ hasil.bonus }}</td></tr>
+      <tr class="jumlah"><td>Poin teka-teki ini</td><td>{{ hasil.poin }}</td></tr>
+    </table>
+    {% else %}
+    <h1>Belum tepat. Ini {{ benar_nama|lower }}, bukan {{ keputusan[hasil.pilihan].nama|lower }}.</h1>
+    <p>Satu nyawa berkurang. Sisa nyawa: {{ state.nyawa }} dari {{ nyawa_awal }}.</p>
+    {% endif %}
+
+    <h2>Tanda yang perlu dikenali</h2>
+    <ul>{% for t in teka.indikator %}<li>{{ t }}</li>{% endfor %}</ul>
+    <p>{{ teka.penjelasan }}</p>
+    <p class="redup">Pelajari lagi:
+      {% for m in materi %}<a href="{{ m.url }}">{{ m.judul }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+    </p>
+
+    <form method="post" action="{{ url_for('game_lanjut') }}">
+      <input type="hidden" name="_t" value="{{ csrf }}">
+      <button class="btn" type="submit">{% if lanjut_ada %}Teka-teki berikutnya{% elif state.nyawa <= 0 %}Nyawa habis, lihat skor akhir{% else %}Lihat skor akhir{% endif %}</button>
+    </form>
+  </section>
+  {% endif %}
+
+  <div class="arena">
+    <section class="peramban" aria-label="Website tiruan untuk diperiksa">
+      <div class="bilah">
+        <span class="titik-jendela" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div class="alamat">
+          {% if aman_https %}
+          <svg class="gembok" viewBox="0 0 16 16" aria-label="Koneksi HTTPS" role="img"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/></svg>
+          {% else %}
+          <span class="tidak-aman">Tidak aman</span>
+          {% endif %}
+          <span class="url">{{ teka.url }}</span>
+        </div>
+      </div>
+      <p class="pita">Simulasi YuLab. Bukan website asli, isian dan tombolnya tidak berfungsi.</p>
+      <div class="situs tema-{{ h.tema }}">
+        <div class="situs-kepala">
+          <strong>{{ h.merek }}</strong>
+          {% if h.lencana %}<span class="situs-lencana">{{ h.lencana }}</span>{% endif %}
+        </div>
+        <div class="situs-isi">
+          <h2>{{ h.judul }}</h2>
+          {% for p in h.teks %}<p>{{ p }}</p>{% endfor %}
+          {% if h.daftar %}<ul>{% for d in h.daftar %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}
+          {% for label in h.isian %}
+          <div class="isian-tiruan"><span>{{ label }}</span><span class="kotak-tiruan" aria-hidden="true"></span></div>
+          {% endfor %}
+          <span class="tombol-tiruan">{{ h.tombol }}</span>
+        </div>
+        <div class="situs-kaki">{{ h.kaki }}</div>
+      </div>
+    </section>
+
+    <aside class="catatan" aria-label="Catatan penyelidikan">
+      <h2>Situasi</h2>
+      <p>{{ teka.situasi }}</p>
+      <h3>Petunjuk awal</h3>
+      <p>{{ teka.petunjuk_awal }}</p>
+
+      <h3 id="petunjuk">Petunjuk tambahan{% if biaya %} <span class="meta">(terpakai {{ biaya }} poin)</span>{% endif %}</h3>
+      <ul class="daftar-petunjuk">
+        {% for p in teka.petunjuk %}
+        {% set dibuka = loop.index0 in state.buka %}
+        {% if dibuka or hasil %}
+        <li class="terbuka{% if not dibuka %} terlewat{% endif %}">
+          <strong>{{ p.nama }}</strong>
+          <span class="meta">{% if dibuka %}&minus;{{ p.biaya }} poin{% else %}tidak kamu buka{% endif %}</span>
+          <p>{{ p.isi }}</p>
+        </li>
+        {% else %}
+        <li>
+          <form method="post" action="{{ url_for('game_petunjuk') }}">
+            <input type="hidden" name="_t" value="{{ csrf }}">
+            <input type="hidden" name="nomor" value="{{ loop.index0 }}">
+            <button class="btn-petunjuk" type="submit">{{ p.nama }} <span class="meta">&minus;{{ p.biaya }} poin</span></button>
+          </form>
+        </li>
+        {% endif %}
+        {% endfor %}
+      </ul>
+
+      {% if not hasil %}
+      <h3>Keputusanmu</h3>
+      <form method="post" action="{{ url_for('game_jawab') }}" class="putuskan">
+        <input type="hidden" name="_t" value="{{ csrf }}">
+        {% for k, v in keputusan.items() %}
+        <button class="btn-putusan p-{{ k }}" type="submit" name="keputusan" value="{{ k }}">
+          <strong>{{ v.nama }}</strong><span>{{ v.arti }}</span>
+        </button>
+        {% endfor %}
+      </form>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}
