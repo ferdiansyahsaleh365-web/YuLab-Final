@@ -15,6 +15,7 @@
      9. Tools, terminal, tim, tentang
     10. Game Detektif Website
     11. Gerak (hanya bila pengguna tidak memilih kurangi gerak)
+    12. Animasi pembuka logo (sekali per sesi)
    ===================================================================== */
 
 /* ---------- 1. Token ---------- */
@@ -619,7 +620,7 @@ details.salah-item .isi-salah p { margin: .45rem 0; }
 @media (max-width: 600px) { .titik-jendela { display: none; } .nyawa { margin-left: 0; } }
 @media (max-width: 360px) {
   .chip img { height: 24px; }
-  .nav .logo-yulab { height: 22px; }
+  .nav .logo-yulab { height: 24px; } /* sekitar 98 px lebar: batas minimal logo lengkap 96 px */
   .grid.kecil, .grid.tim { grid-template-columns: repeat(2, 1fr); }
 }
 
@@ -652,3 +653,49 @@ details.salah-item .isi-salah p { margin: .45rem 0; }
 }
 .diagram .alir { stroke-dasharray: 7 6; }
 .kotak[id] { scroll-margin-top: 90px; }
+
+/* ---------- 12. Animasi pembuka (templates/_pembuka.html) ----------
+   Urutan (detik): garis simbol tergambar 0,1 sampai 0,65 dan tiga simpul muncul mengikutinya,
+   huruf Y-u-L-a-b tergambar mulai 0,5, semboyan muncul 0,95, lalu layar memudar 1,4 sampai 1,8.
+   Class pembuka-aktif hanya dipasang kalau gerak diizinkan, jadi tidak perlu media query lagi.
+   Akhir animasinya visibility: hidden, jadi layar tidak mungkin tertinggal menutupi halaman. */
+.pembuka-aktif .layar-pembuka[hidden] {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 1.1rem;
+  background: var(--bg); cursor: pointer;
+  animation: pembuka-hilang .4s ease-in 1.4s forwards;
+}
+.pembuka-aktif.pembuka-lewat .layar-pembuka[hidden] { animation: pembuka-hilang .2s ease-in forwards; }
+.layar-pembuka-logo { width: min(72vw, 440px); height: auto; aspect-ratio: 366 / 90; overflow: visible; }
+.layar-pembuka .aksen { stroke: var(--aksen); }
+.layar-pembuka .yu { stroke: var(--logo-yu); }
+.layar-pembuka .titik { fill: var(--aksen); }
+/* garis digambar: panjang garis dianggap 1 (pathLength), lalu jarak putus-putusnya digeser dari 1 ke 0 */
+.layar-pembuka .jejak, .layar-pembuka .huruf {
+  stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0;
+  animation: gambar-garis .55s cubic-bezier(.6, 0, .3, 1) .1s forwards;
+}
+.layar-pembuka .huruf { animation-duration: .36s; }
+.layar-pembuka .h1 { animation-delay: .5s; }
+.layar-pembuka .h2 { animation-delay: .58s; }
+.layar-pembuka .h3 { animation-delay: .66s; }
+.layar-pembuka .h4 { animation-delay: .74s; }
+.layar-pembuka .h5 { animation-delay: .82s; }
+.layar-pembuka .titik circle { transform-box: fill-box; transform-origin: center; transform: scale(0); animation: simpul-muncul .35s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+/* .titik ikut ditulis supaya lebih kuat (specificity) dari aturan ".titik circle" di atas */
+.layar-pembuka .titik .t1 { animation-delay: .05s; }
+.layar-pembuka .titik .t2 { animation-delay: .35s; }
+.layar-pembuka .titik .t3 { animation-delay: .62s; }
+.layar-pembuka-teks {
+  margin: 0; color: var(--redup); font-size: .85rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase;
+  opacity: 0; animation: teks-muncul .35s ease-out .95s forwards;
+}
+@keyframes gambar-garis { from { stroke-dashoffset: 1; opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes simpul-muncul { 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes teks-muncul { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes pembuka-hilang { to { opacity: 0; visibility: hidden; } }
+/* isi beranda baru bergerak masuk setelah layar pembuka memudar */
+.pembuka-aktif .hero-muncul { animation-delay: 1.55s; }
+.pembuka-aktif .hero-muncul.kedua { animation-delay: 1.67s; }
+.pembuka-lewat .hero-muncul { animation-delay: .1s; }
+.pembuka-lewat .hero-muncul.kedua { animation-delay: .2s; }
+@media print { .layar-pembuka { display: none !important; } }

@@ -152,6 +152,7 @@ cek("kuis ulang: bandingkan skor awal 0% dengan sekarang 100%", "0%" in h and "1
 cek("kuis ulang: lanjut ke prioritas berikutnya (QR)", "Materi Selanjutnya: QR Code Safety Advisor" in h and "Ulangi Soal" in h and "Selesai</a>" in h)
 h = c2.get("/hasil").get_data(as_text=True)
 cek("hasil: perkembangan tercatat, belum semua tuntas", "Perkembanganmu" in h and "Semua bab yang tadinya lemah" not in h and "Sudah tuntas setelah belajar" in h)
+cek("hasil: tombol Mulai ulang memutar ulang animasi pembuka untuk pengunjung berikutnya", "data-pembuka-ulang" in h)
 h = ulang("qr", benar=False)
 cek("kuis ulang salah semua: tetap di jalur, ada saran ulang", "turun" in h or "sama" in h or "naik" not in h)
 cek("bab belum 70% muncul lagi sebagai belum tuntas", "belum mencapai 70%" in c2.get("/hasil").get_data(as_text=True))
@@ -299,6 +300,11 @@ cek("beranda: jalur belajar, langkah pertama aktif sebelum kuis", "jalur-langkah
 cek("JavaScript dan CSS terpasang", t.get("/static/js/yulab.js").status_code == 200 and b"aturKuis" in t.get("/static/js/yulab.js").data
     and 'js/yulab.js' in h and t.get("/static/css/style.css").status_code == 200)
 cek("tombol tema memakai ikon SVG, bukan emoji", 'id="tema"' in h and "ikon-matahari" in h)
+cek("pembuka: satu layar animasi logo, tersembunyi tanpa JS dan tidak dibaca pembaca layar",
+    h.count('class="layar-pembuka"') == 1 and '<div class="layar-pembuka" aria-hidden="true" hidden>' in h and h.count('pathLength="1"') == 6)
+cek("pembuka: sekali per sesi dan menghormati kurangi gerak", 'sessionStorage.getItem("pembuka")' in h and "prefers-reduced-motion: reduce" in h)
+cek("pembuka: bisa dilewati dan dibuang dari halaman", b"aturPembuka" in t.get("/static/js/yulab.js").data and b"pembuka-lewat" in t.get("/static/css/style.css").data)
+cek("pembuka: ada juga di halaman lain", 'class="layar-pembuka"' in t.get("/kuis-awal").get_data(as_text=True))
 hk = t.get("/kuis/qr").get_data(as_text=True)
 cek("kuis: progres jawaban dan form siap diperiksa JS (required tetap ada)", "data-kuis" in hk and "kuis-progres" in hk and len(_r2.findall(r'type="radio"[^>]*\brequired', hk)) == 40)
 bab_qr = next(b for b in ide.BAB if b["id"] == "qr")

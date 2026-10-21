@@ -10,6 +10,14 @@
       try { t = localStorage.getItem("tema") || "dark"; } catch (e) {}
       document.documentElement.dataset.theme = t;
       document.documentElement.classList.add("js");
+      // animasi pembuka: sekali per sesi browser, tidak tampil kalau pengguna memilih kurangi gerak
+      try {
+        var gerak = !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        if (gerak && !sessionStorage.getItem("pembuka")) {
+          sessionStorage.setItem("pembuka", "1");
+          document.documentElement.classList.add("pembuka-aktif");
+        }
+      } catch (e) { /* sessionStorage diblokir: lewati animasi */ }
     })();
   </script>
   <link rel="icon" href="{{ url_for('static', filename='img/logo/yulab-ikon.svg') }}" type="image/svg+xml">
@@ -21,6 +29,7 @@
   {% block kepala %}{% endblock %}
 </head>
 <body>
+  {% include "_pembuka.html" %}
   {% block progres %}{% endblock %}
   <header class="nav">
     <a class="brand" href="{{ url_for('beranda') }}">{% include "_logo.html" %}</a>

@@ -1,0 +1,21 @@
+{# Animasi pembuka (Tim Front End): garis logo Jalur YL "menyala", tiga simpul muncul, tulisan YuLab tergambar,
+   lalu layar memudar. Hanya tampil kalau <html> punya class pembuka-aktif, yang dipasang skrip di base.html:
+   sekali per sesi browser, tidak tampil kalau JavaScript mati atau pengguna memilih kurangi gerak.
+   Klik, ketuk, atau tekan tombol apa saja untuk melewati. Teknik menggambar garis: pathLength="1" lalu
+   stroke-dashoffset dianimasikan dari 1 ke 0 (lihat bagian 12 di style.css). #}
+<div class="layar-pembuka" aria-hidden="true" hidden>
+  <svg class="layar-pembuka-logo" viewBox="16 14 366 90">
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path class="aksen jejak" pathLength="1" stroke-width="10" d="M28 26 L52 54 L76 26 M52 54 V92 H88"/>
+      <g transform="translate(154 29) scale(0.62)" stroke-width="16">
+        <path class="yu huruf h1" pathLength="1" d="M8 8 L34 50 L60 8 M34 50 V92"/>
+        <path class="yu huruf h2" pathLength="1" d="M88 44 V68 A24 24 0 0 0 136 68 V44 M136 68 V92"/>
+        <path class="aksen huruf h3" pathLength="1" d="M168 8 V92 H212"/>
+        <path class="aksen huruf h4" pathLength="1" d="M256 44 A24 24 0 1 0 256 92 A24 24 0 1 0 256 44 M280 44 V92"/>
+        <path class="aksen huruf h5" pathLength="1" d="M308 8 V92 M332 44 A24 24 0 1 1 332 92 A24 24 0 1 1 332 44"/>
+      </g>
+    </g>
+    <g class="titik"><circle class="t1" cx="28" cy="26" r="10"/><circle class="t2" cx="76" cy="26" r="10"/><circle class="t3" cx="92" cy="92" r="10"/></g>
+  </svg>
+  <p class="layar-pembuka-teks">Cybersecurity for Humans</p>
+</div>

@@ -71,6 +71,7 @@ Semua merek, nama, dan domain di game ini fiktif, URL hanya tampil sebagai teks 
 Huruf Y dan L dibentuk dari satu garis sirkuit. Tiga titiknya adalah simpul jalur belajar YuLab: kuis awal, belajar, kuis ulang.
 - Warna: teal `#2dd4bf` di latar gelap, teal tua `#0d8075` di latar terang, hitam kehijauan `#081416`, putih `#f2f7f6`.
 - Di website: `frontend/templates/_logo.html`, warnanya diatur `.logo-yulab` di `style.css`. Favicon di `static/img/logo/` dan `/favicon.ico`.
+- Animasi pembuka (`frontend/templates/_pembuka.html`, bagian 12 di `style.css`): garis logo menyala, tiga simpul muncul, tulisan YuLab tergambar, lalu memudar dalam kurang dari 2 detik. Hanya sekali per sesi browser, bisa dilewati dengan klik atau tombol apa saja, dan tidak tampil kalau JavaScript mati atau pengguna memilih kurangi gerak. Tombol **Mulai ulang** di halaman hasil memutarnya lagi untuk pengunjung stand berikutnya.
 - File untuk keperluan lain ada di `frontend/static/img/logo/`:
 
 | File | Dipakai untuk |

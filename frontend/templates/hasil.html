@@ -138,7 +138,7 @@
     <div class="kotak tenang">
       <strong>Untuk pengunjung berikutnya</strong>
       <p class="redup">Tekan tombol ini kalau perangkatnya dipakai bergantian. Semua data sesimu di perangkat ini dihapus.</p>
-      <form method="post" action="{{ url_for('mulai_ulang') }}">
+      <form method="post" action="{{ url_for('mulai_ulang') }}" data-pembuka-ulang>
         <input type="hidden" name="_t" value="{{ csrf }}">
         <button class="btn ghost kecil" type="submit">Mulai ulang dari awal</button>
       </form>

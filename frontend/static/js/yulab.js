@@ -13,6 +13,27 @@
     el.scrollIntoView({ behavior: kurangiGerak ? "auto" : "smooth", block: "start" });
   }
 
+  // ---------- 0. Animasi pembuka: bisa dilewati, lalu dibuang dari halaman ----------
+  function aturPembuka() {
+    var akar = document.documentElement;
+    // tombol "Mulai ulang" di stand: pengunjung berikutnya melihat animasi pembuka lagi
+    $$("form[data-pembuka-ulang]").forEach(function (f) {
+      f.addEventListener("submit", function () { try { sessionStorage.removeItem("pembuka"); } catch (e) { /* abaikan */ } });
+    });
+    var layar = $(".layar-pembuka");
+    if (!layar) return;
+    if (!akar.classList.contains("pembuka-aktif")) { layar.remove(); return; }
+    function lewati() { akar.classList.add("pembuka-lewat"); }
+    function buang() {
+      if (layar.parentNode) layar.remove();
+      document.removeEventListener("keydown", lewati);
+    }
+    layar.addEventListener("click", lewati);
+    document.addEventListener("keydown", lewati);
+    layar.addEventListener("animationend", function (e) { if (e.target === layar) buang(); });
+    setTimeout(buang, 2500); // cadangan kalau animationend tidak sempat tertangkap
+  }
+
   // ---------- 1. Tema gelap / terang ----------
   function aturTema() {
     var tombol = $("#tema");
@@ -210,6 +231,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    aturPembuka();
     aturTema();
     aturMenu();
     aturToast();
