@@ -5,13 +5,14 @@
 import os
 import re
 import secrets
+import time
 
 from markupsafe import Markup
 from flask import Flask, render_template, request, session, redirect, url_for, abort, flash
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import ide
-from backend import analisis as skor_pesan, konfigurasi, pembatas, tools_api
+from backend import analisis as skor_pesan, diagnostik, konfigurasi, pembatas, tools_api
 from linux import logger, terminal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -87,12 +88,6 @@ def gambar(nama):
         return ""
 
 
-def kuis_terbuka():
-    """Kuis akhir terbuka kalau kuis keempat bab sudah dikerjakan."""
-    skor = session.get("skor", {})
-    return all(b["id"] in skor for b in ide.BAB)
-
-
 def cari_bab(bab_id):
     for bab in ide.BAB:
         if bab["id"] == bab_id:
@@ -114,7 +109,7 @@ def nilai(daftar_soal, form, awalan):
 
 
 def analisis(persen_bab, total):
-    """Buat analisis kepribadian dari skor kuis akhir."""
+    """Buat analisis kepribadian dari skor kuis awal (bab dengan skor terendah menentukan tipenya)."""
     if total == 100:
         return {"judul": "Human Firewall Sejati",
                 "desk": "Semua jawabanmu tepat. Kamu tenang, teliti, dan tidak mudah dibujuk.",
@@ -143,7 +138,7 @@ def data_umum():
                 avatar = {"emoji": c["emoji"], "foto": None}
     session.setdefault("csrf", secrets.token_hex(16))
     return {"csrf": session["csrf"], "avatar": avatar, "daftar_karakter": ide.KARAKTER, "pilihan_karakter": k,
-            "kuis_terbuka": kuis_terbuka()}
+            "punya_hasil": "diag" in session, "panggilan": session.get("panggilan", "")}
 
 
 @app.before_request
@@ -166,9 +161,18 @@ def header_aman(resp):
 
 # ---------- Halaman ----------
 
+def _status_bab():
+    """Status tiap bab (lemah/sedang/cukup) dari kuis awal, kosong kalau pengunjung belum mengerjakannya."""
+    diag = session.get("diag")
+    if not diag:
+        return {}
+    kini = diagnostik.persen_sekarang(diag, session.get("skor", {}))
+    return {bid: diagnostik.status(p) for bid, p in kini.items()}
+
+
 @app.route("/")
 def beranda():
-    return render_template("index.html", bab_list=ide.BAB, skor=session.get("skor", {}))
+    return render_template("index.html", bab_list=ide.BAB, skor=session.get("skor", {}), status_bab=_status_bab())
 
 
 @app.route("/materi/<bab_id>")
@@ -177,60 +181,132 @@ def materi(bab_id):
     idx = ide.BAB.index(bab)
     sebelum = ide.BAB[idx - 1] if idx > 0 else None
     sesudah = ide.BAB[idx + 1] if idx < len(ide.BAB) - 1 else None
+    diag = session.get("diag")
+    prioritas = disarankan = status_bab = None
+    if diag:
+        belum, tuntas, cukup = diagnostik.jalur_belajar(diag, session.get("skor", {}))
+        prioritas = next((b["prioritas"] for b in belum if b["id"] == bab_id), None)
+        status_bab = _status_bab().get(bab_id)
+        disarankan = diagnostik.sub_disarankan(diag, bab_id)
     return render_template("materi.html", bab=bab, sebelum=sebelum, sesudah=sesudah,
-                           nomor=idx + 1, total=len(ide.BAB))
+                           nomor=idx + 1, total=len(ide.BAB), prioritas=prioritas,
+                           disarankan=disarankan or set(), status_bab=status_bab, punya_hasil=bool(diag))
 
 
 @app.route("/kuis/<bab_id>", methods=["GET", "POST"])
 def kuis(bab_id):
+    """Kuis bab (10 soal). Setelah belajar, ini berfungsi sebagai kuis ulang dan dibandingkan dengan skor awal."""
     bab = cari_bab(bab_id)
+    diag = session.get("diag")
     hasil = None
     benar = 0
+    banding = None
     if request.method == "POST":
         hasil, benar = nilai(bab["kuis"], request.form, "q")
-        skor = session.get("skor", {})
-        skor[bab_id] = {"benar": benar, "total": len(bab["kuis"])}
-        session["skor"] = skor
-        logger.tulis_log(pseudonim(), "kuis-bab", f"{bab_id} {benar}/{len(bab['kuis'])}")
-    # tombol setelah kuis: "Materi Selanjutnya" (atau Kuis Akhir di bab terakhir) dan "Selesai"
-    idx = ide.BAB.index(bab)
-    if idx < len(ide.BAB) - 1:
-        nxt = ide.BAB[idx + 1]
-        lanjut = {"url": url_for("materi", bab_id=nxt["id"]), "label": "Materi Selanjutnya", "ket": nxt["judul"]}
+        persen_ulang = 100 * benar // len(bab["kuis"])
+        tersimpan = session.get("skor", {})
+        tersimpan[bab_id] = {"benar": benar, "total": len(bab["kuis"])}
+        session["skor"] = tersimpan
+        detail = f"bab={bab_id} skor={persen_ulang}"
+        if diag:
+            awal = diagnostik.persen_awal(diag)[bab_id]
+            banding = {"awal": awal, "sekarang": persen_ulang, "selisih": persen_ulang - awal}
+            detail += f" awal={awal} selisih={persen_ulang - awal}"
+        logger.tulis_log(pseudonim(), "kuis-bab", detail)
+
+    # tombol setelah kuis: Ulangi Soal, langkah berikutnya, dan Selesai
+    if diag:  # lanjut ke bab prioritas berikutnya yang belum tuntas
+        belum, _, _ = diagnostik.jalur_belajar(diag, session.get("skor", {}))
+        berikut = next((b for b in belum if b["id"] != bab_id and not b["sudah_kuis_ulang"]), None)
+        if berikut:
+            lanjut = {"url": url_for("materi", bab_id=berikut["id"]), "label": "Materi Selanjutnya", "ket": berikut["judul"]}
+        else:
+            lanjut = {"url": url_for("hasil"), "label": "Lihat Perkembanganku", "ket": ""}
     else:
-        lanjut = {"url": url_for("kuis_akhir"), "label": "Lanjut ke Kuis Akhir", "ket": ""}
+        idx = ide.BAB.index(bab)
+        if idx < len(ide.BAB) - 1:
+            nxt = ide.BAB[idx + 1]
+            lanjut = {"url": url_for("materi", bab_id=nxt["id"]), "label": "Materi Selanjutnya", "ket": nxt["judul"]}
+        else:
+            lanjut = {"url": url_for("kuis_awal"), "label": "Ikut Kuis Awal", "ket": ""}
     return render_template("kuis.html", judul="Kuis: " + bab["judul"], soal=bab["kuis"],
-                           aksi=url_for("kuis", bab_id=bab_id), hasil=hasil, benar=benar,
+                           aksi=url_for("kuis", bab_id=bab_id), hasil=hasil, benar=benar, banding=banding,
                            kembali=url_for("materi", bab_id=bab_id), lanjut=lanjut,
-                           selesai=url_for("beranda"))
+                           selesai=url_for("hasil") if diag else url_for("beranda"))
 
 
-@app.route("/kuis-akhir", methods=["GET", "POST"])
-def kuis_akhir():
-    if not kuis_terbuka():
-        selesai = session.get("skor", {})
-        sisa = [b for b in ide.BAB if b["id"] not in selesai]
-        return render_template("terkunci.html", sisa=sisa)
-    hasil = None
-    benar = 0
-    ana = None
+@app.route("/kuis-awal", methods=["GET", "POST"])
+def kuis_awal():
+    """Kuis diagnostik: 21 soal bernalar dari semua bab. Hasilnya menentukan materi yang disarankan."""
     if request.method == "POST":
-        hasil, benar = nilai(ide.KUIS_AKHIR, request.form, "q")
-        # hitung persentase per bab
-        per_bab = {}
-        for h in hasil:
-            b = h["soal"]["bab"]
-            per_bab.setdefault(b, []).append(h["ok"])
-        persen = {b: 100 * sum(v) // len(v) for b, v in per_bab.items()}
-        total = 100 * benar // len(ide.KUIS_AKHIR)
-        ana = analisis(persen, total)
-        ana["total"] = total
-        ana["bab"] = [{"judul": cari_bab(b)["judul"], "persen": p} for b, p in persen.items()]
-        logger.tulis_log(pseudonim(), "kuis-akhir", f"skor={total} profil={ana['judul'][:40]}")
-    return render_template("kuis.html", judul="Kuis Akhir", soal=ide.KUIS_AKHIR,
-                           aksi=url_for("kuis_akhir"), hasil=hasil, benar=benar,
-                           analisis=ana, kembali=url_for("beranda"), lanjut=None,
-                           selesai=url_for("beranda"))
+        diag = diagnostik.nilai_diagnostik(request.form)
+        session["diag"] = diag
+        # nama panggilan bebas dan opsional, hanya tampil di layar pengguna (tidak dicatat di log)
+        session["panggilan"] = re.sub(r"[^\w .\-]", "", request.form.get("panggilan", ""))[:20].strip()
+        mulai = session.pop("mulai", None)
+        durasi = int(min(max(time.time() - mulai, 0), 3600)) if mulai else 0
+        persen = diagnostik.persen_awal(diag)
+        lemah = ",".join(b for b, p in persen.items() if diagnostik.status(p) == "lemah") or "-"
+        sedang = ",".join(b for b, p in persen.items() if diagnostik.status(p) == "sedang") or "-"
+        logger.tulis_log(pseudonim(), "kuis-awal", f"skor={diag['total']} lemah={lemah} sedang={sedang} durasi={durasi}s")
+        return redirect(url_for("hasil"))
+    session["mulai"] = time.time()
+    return render_template("kuis.html", judul="Kuis Awal", soal=ide.DIAGNOSTIK, aksi=url_for("kuis_awal"),
+                           hasil=None, benar=0, banding=None, kembali=url_for("beranda"), lanjut=None,
+                           selesai=url_for("beranda"), awal=True)
+
+
+@app.route("/kuis-akhir")
+def kuis_akhir():
+    """Alamat lama: kuis akhir sudah digantikan kuis awal."""
+    return redirect(url_for("kuis_awal"))
+
+
+@app.route("/hasil")
+def hasil():
+    """Hasil kuis awal: skor, letak kesalahan, tipe kepribadian, dan jalur belajar sesuai kekurangan."""
+    diag = session.get("diag")
+    if not diag:
+        return redirect(url_for("kuis_awal"))
+    skor_bab = session.get("skor", {})
+    awal = diagnostik.persen_awal(diag)
+    ana = analisis(awal, diag["total"])
+    belum, tuntas, cukup = diagnostik.jalur_belajar(diag, skor_bab)
+    per_bab = [{"id": b["id"], "judul": b["judul"], "persen": awal[b["id"]],
+                "benar": diag["bab"][b["id"]][0], "total": diag["bab"][b["id"]][1],
+                "status": diagnostik.status(awal[b["id"]])} for b in ide.BAB]
+    banding = diagnostik.perkembangan(diag, skor_bab)
+    yang_dipelajari = [b for b in belum + tuntas]
+    selesai_semua = bool(yang_dipelajari) and not belum
+    rata_naik = round(sum(r["selisih"] for r in banding) / len(banding)) if banding else None
+    return render_template("hasil.html", diag=diag, ana=ana, per_bab=per_bab, salah=diagnostik.letak_kesalahan(diag),
+                           belum=belum, tuntas=tuntas, cukup=cukup, banding=banding, selesai_semua=selesai_semua,
+                           rata_naik=rata_naik, dinilai=session.get("dinilai", False), batas=diagnostik.BATAS_CUKUP)
+
+
+@app.route("/nilai", methods=["POST"])
+def nilai_kejelasan():
+    """Penilaian kejelasan penjelasan (1 sampai 5) dari pengunjung. Hanya angkanya yang dicatat."""
+    angka = request.form.get("kejelasan", "")
+    if angka in ("1", "2", "3", "4", "5") and not session.get("dinilai"):
+        session["dinilai"] = True
+        logger.tulis_log(pseudonim(), "penilaian", f"kejelasan={angka}")
+        flash("Terima kasih atas penilaianmu.")
+    return redirect(url_for("hasil"))
+
+
+@app.route("/mulai-ulang", methods=["POST"])
+def mulai_ulang():
+    """Untuk stand: hapus semua data sesi pengunjung ini supaya pengunjung berikutnya mulai dari awal."""
+    k = session.get("karakter")
+    if k and k.get("tipe") == "foto":
+        try:
+            os.remove(os.path.join(FOLDER_UPLOAD, k["nilai"]))
+        except OSError:
+            pass
+    logger.tulis_log(pseudonim(), "mulai-ulang", "")
+    session.clear()
+    return redirect(url_for("beranda"))
 
 
 def simpan_foto(berkas):

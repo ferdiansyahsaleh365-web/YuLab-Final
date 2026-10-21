@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Hasilku{% endblock %}
+{% block isi %}
+<div class="sempit">
+  <p class="meta">Hasil kuis awal{% if panggilan %} untuk {{ panggilan }}{% endif %}</p>
+  <h1>{{ ana.judul }}</h1>
+
+  <section class="hasil">
+    <p class="redup">Skor kuis awal ({{ diag.benar }} benar dari {{ diag.n }} soal)</p>
+    <p class="skor">{{ diag.total }}<span class="redup">/100</span></p>
+    <p>{{ ana.desk }}</p>
+    <p><strong>Saran:</strong> {{ ana.saran }}</p>
+    <h3>Skor tiap bab</h3>
+    <ul class="bar">
+      {% for b in per_bab %}
+      <li><span>{{ b.judul }} <span class="status s-{{ b.status }}">{{ b.status|capitalize }}</span></span><span class="isi"><i style="width: {{ b.persen }}%"></i></span><span>{{ b.persen }}%</span></li>
+      {% endfor %}
+    </ul>
+    <p class="redup">Batas: di bawah 50% lemah, 50 sampai 69% sedang, {{ batas }}% ke atas cukup.</p>
+  </section>
+
+  {% if selesai_semua %}
+  <section class="kotak ringkasan">
+    <strong>Semua bab yang tadinya lemah sudah mencapai {{ batas }}% ke atas.</strong>
+    <p>Rata-rata skormu naik {{ rata_naik }} poin dibanding kuis awal. Tipe keamananmu saat ini: <strong>{{ ana.judul }}</strong>. Kamu boleh membuka bab lain atau mengulang kuis awal untuk melihat perubahannya.</p>
+  </section>
+  {% endif %}
+
+  <h2>Jalur belajarmu</h2>
+  {% if belum %}
+  <p class="redup">Mulai dari bab dengan skor terendah. Setelah membaca materinya, kerjakan kuis ulang bab itu untuk melihat peningkatanmu.</p>
+  <ol class="jalur">
+    {% for b in belum %}
+    <li class="kartu diam-kiri">
+      <h3>Prioritas {{ b.prioritas }}: {{ b.judul }} <span class="status s-{{ b.status }}">{{ b.status|capitalize }}</span></h3>
+      <p class="meta">Skor awal {{ b.awal }}%{% if b.sudah_kuis_ulang %}, kuis ulang {{ b.sekarang }}% (belum mencapai {{ batas }}%){% endif %}</p>
+      {% if b.sub %}
+      <p>Baca dulu:</p>
+      <ul>{% for s in b.sub %}<li><a href="{{ url_for('materi', bab_id=s.bab) }}#sub{{ s.idx + 1 }}">{{ s.judul }}</a></li>{% endfor %}</ul>
+      {% endif %}
+      <div class="aksi">
+        <a class="btn" href="{{ url_for('materi', bab_id=b.id) }}">Buka materi</a>
+        <a class="btn ghost" href="{{ url_for('kuis', bab_id=b.id) }}">Kuis ulang bab ini</a>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% elif not tuntas %}
+  <p>Semua bab sudah cukup di kuis awal. Mantap. Kamu tetap boleh membaca materi mana pun.</p>
+  {% endif %}
+
+  {% if tuntas %}
+  <h3>Sudah tuntas setelah belajar</h3>
+  <ul>{% for b in tuntas %}<li><a href="{{ url_for('materi', bab_id=b.id) }}">{{ b.judul }}</a> <span class="status s-cukup">{{ b.awal }}% menjadi {{ b.sekarang }}%</span></li>{% endfor %}</ul>
+  {% endif %}
+  {% if cukup %}
+  <h3>Sudah cukup sejak awal (tidak diprioritaskan)</h3>
+  <ul>{% for b in cukup %}<li><a href="{{ url_for('materi', bab_id=b.id) }}">{{ b.judul }}</a> <span class="meta">{{ b.awal }}%</span></li>{% endfor %}</ul>
+  {% endif %}
+
+  {% if banding %}
+  <h2>Perkembanganmu</h2>
+  <table class="tabel">
+    <thead><tr><th>Bab</th><th>Skor awal</th><th>Kuis ulang</th><th>Selisih</th></tr></thead>
+    <tbody>
+      {% for r in banding %}
+      <tr><td>{{ r.judul }}</td><td>{{ r.awal }}%</td><td>{{ r.ulang }}%</td><td>{% if r.selisih > 0 %}+{% endif %}{{ r.selisih }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="redup">Soal kuis awal dan kuis ulang berbeda jumlahnya, jadi selisih ini perkiraan peningkatan, bukan angka eksak.</p>
+  {% endif %}
+
+  <h2>Letak kesalahanmu</h2>
+  {% if salah %}
+  <p class="redup">Bukan sekadar skor: ini kesalahan berpikir yang terlihat dari jawabanmu.</p>
+  {% for k in salah %}
+  <article class="salah-item">
+    <p class="meta">{{ k.kesalahan }}</p>
+    <p><strong>{{ k.tanya }}</strong></p>
+    <p>Jawabanmu: {% if k.jawabanmu %}{{ k.jawabanmu }}{% else %}<em>tidak dijawab</em>{% endif %}</p>
+    <p>Jawaban yang tepat: {{ k.jawaban_benar }}</p>
+    <p class="jelas">{{ k.jelas }}</p>
+    <a href="{{ url_for('materi', bab_id=k.materi.bab) }}#sub{{ k.materi.sub + 1 }}">Baca: {{ k.materi.judul_sub }}</a>
+  </article>
+  {% endfor %}
+  {% else %}
+  <p>Semua jawabanmu tepat. Tidak ada letak kesalahan yang perlu dibahas.</p>
+  {% endif %}
+
+  <h2>Seberapa jelas penjelasannya?</h2>
+  {% if dinilai %}
+  <p class="redup">Terima kasih, penilaianmu sudah tercatat.</p>
+  {% else %}
+  <form method="post" action="{{ url_for('nilai_kejelasan') }}" class="kejelasan">
+    <input type="hidden" name="_t" value="{{ csrf }}">
+    <p class="redup">1 = membingungkan, 5 = sangat jelas. Hanya angkanya yang dicatat, tanpa identitas.</p>
+    <div class="angka">
+      {% for n in range(1, 6) %}<label><input type="radio" name="kejelasan" value="{{ n }}" required> {{ n }}</label>{% endfor %}
+    </div>
+    <button class="btn ghost" type="submit">Kirim penilaian</button>
+  </form>
+  {% endif %}
+
+  <div class="kotak">
+    <strong>Untuk pengunjung berikutnya</strong>
+    <p class="redup">Tekan tombol ini kalau perangkatnya dipakai bergantian. Semua data sesimu di perangkat ini dihapus.</p>
+    <form method="post" action="{{ url_for('mulai_ulang') }}">
+      <input type="hidden" name="_t" value="{{ csrf }}">
+      <button class="btn ghost" type="submit">Mulai ulang dari awal</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

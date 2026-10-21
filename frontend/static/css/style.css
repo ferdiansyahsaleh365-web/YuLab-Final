@@ -234,3 +234,22 @@ figure.gambar figcaption { color: var(--redup); font-size: .9rem; text-align: ce
 .apikey ol { padding-left: 1.2rem; }
 .apikey li { margin: .3rem 0; }
 .lanjut .aksi { align-items: center; }
+
+/* kuis awal, hasil, dan jalur belajar */
+.status { display: inline-block; font-size: .7rem; font-weight: 700; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--garis); vertical-align: middle; }
+.s-lemah { color: var(--salah); border-color: var(--salah); }
+.s-sedang { color: #f59e0b; border-color: #f59e0b; }
+.s-cukup { color: var(--benar); border-color: var(--benar); }
+.saran-bab a { margin-left: .4rem; }
+.ringkasan { border-color: var(--benar); }
+.jalur { list-style: none; padding: 0 !important; display: grid; gap: 1rem; }
+.kartu.diam-kiri { text-align: left; }
+.kartu.diam-kiri h3 { margin-top: 0; }
+.salah-item { border: 1px solid var(--garis); border-left: 3px solid var(--salah); border-radius: 12px; padding: .8rem 1rem; margin: .8rem 0; background: var(--kartu); }
+.salah-item p { margin: .3rem 0; }
+.tabel { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tabel th, .tabel td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--garis); }
+.kejelasan .angka { display: flex; gap: 1rem; flex-wrap: wrap; margin: .6rem 0; }
+.kejelasan input { accent-color: var(--aksen); }
+.kotak input[type=text], .kotak input:not([type]) { width: 100%; max-width: 360px; margin-top: .4rem; background: var(--bg); color: var(--teks);
+  border: 1px solid var(--garis); border-radius: 10px; padding: .55rem .8rem; font: inherit; }

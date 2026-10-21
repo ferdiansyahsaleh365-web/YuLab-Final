@@ -1,6 +1,6 @@
 # YuLab: Cybersecurity for Humans
 
-Website belajar keamanan siber (Flask). 7 bab materi bertahap dengan gambar diagram, kuis logika 10 soal per bab, kuis akhir dengan analisis kepribadian, serta Tools (VirusTotal, WHOIS, Analisis Pesan Scam).
+Website belajar keamanan siber (Flask). 7 bab materi bertahap dengan gambar diagram, kuis logika 10 soal per bab, kuis awal (diagnostik) yang menunjukkan letak kesalahan lalu menyarankan materi, serta Tools (VirusTotal, WHOIS, Analisis Pesan Scam).
 Pembagian folder dan tugas anggota: lihat `PEMBAGIAN_TUGAS.md`.
 
 ## Struktur
@@ -10,7 +10,7 @@ yulab-pbl/
 ├── PEMBAGIAN_TUGAS.md        siapa mengerjakan folder mana
 ├── ide/                      PENGEMBANGAN IDE
 │   ├── materi/               satu file per bab (sub-bab, poin, gambar)
-│   ├── kuis/                 satu file per bab (10 soal) + akhir.py
+│   ├── kuis/                 satu file per bab (10 soal), akhir.py, diagnostik.py (21 soal kuis awal + label kesalahan)
 │   ├── profil.py, karakter.py
 │   └── dokumen/              analisis keamanan, panduan konten
 ├── frontend/                 FRONT END
@@ -23,18 +23,29 @@ yulab-pbl/
 ├── backend/                  BACK END
 │   ├── app.py                server dan rute
 │   ├── analisis.py           algoritma skor URL dan pesan
+│   ├── diagnostik.py         skor per bab, status, jalur belajar, perkembangan
 │   ├── tools_api.py          VirusTotal dan WHOIS
 │   ├── konfigurasi.py        membaca API key dari file
 │   └── tes_backend.py        tes otomatis
 ├── linux/                    SPESIALIS LINUX
 │   ├── logger.py             log aktivitas (izin 600), hash, cek izin
 │   ├── terminal.py           terminal mini
-│   ├── skrip/                setup.sh, atur-apikey.sh, cek-integritas.sh, demo-linux.sh
+│   ├── skrip/                setup.sh, atur-apikey.sh, cek-integritas.sh, demo-linux.sh, analisis-stand.sh
 │   └── logs/                 aktivitas.log (dibuat otomatis)
 └── config/
     ├── apikey.contoh.env     contoh (aman dibagikan)
     └── apikey.env            file key asli (dibuat sendiri, jangan dibagikan)
 ```
+
+## Alur belajar (saran dosen: kuis dulu, baru materi)
+1. **Kuis awal** (`/kuis-awal`): 21 soal bernalar, 3 per bab, sekitar 5 menit. Nama panggilan boleh diisi (opsional, tidak dicatat di log).
+2. **Hasil** (`/hasil`): skor total, skor tiap bab (di bawah 50% lemah, 50 sampai 69% sedang, 70% ke atas cukup), tipe kepribadian, dan **letak kesalahan** tiap soal yang salah beserta penjelasan.
+3. **Jalur belajar**: bab diurutkan dari skor terendah, lengkap dengan sub-bab yang disarankan. Materi tetap bisa dibuka bebas.
+4. **Kuis ulang**: kuis bab (10 soal) dibandingkan dengan skor awal. Bab yang belum 70% tetap muncul di jalur belajar sampai tuntas.
+5. **Perkembangan**: tabel skor awal, kuis ulang, dan selisihnya, plus ringkasan peningkatan.
+6. Untuk stand: tombol **Mulai ulang** di halaman hasil menghapus data sesi pengunjung, dan **penilaian kejelasan 1 sampai 5** dicatat sebagai angka saja.
+
+Menambah atau mengubah soal kuis awal: edit `ide/kuis/diagnostik.py` (label kesalahan dan sub-bab yang disarankan per soal).
 
 ## Menjalankan (Linux)
 ```bash
@@ -86,3 +97,10 @@ gunicorn --workers 2 --bind 127.0.0.1:8000 wsgi:app
 ```
 
 Untuk situs HTTPS, set environment variable `SECRET_KEY` yang panjang dan `SESSION_COOKIE_SECURE=true`.
+
+## Analisis hasil stand (Spesialis Linux)
+Log aktivitas anonim (`linux/logs/aktivitas.log`) hanya berisi ID acak, aksi, dan angka hasil. Setelah stand, jalankan:
+```bash
+bash linux/skrip/analisis-stand.sh
+```
+Skrip memakai `grep`, `awk`, `sort`, dan `uniq` untuk menghitung jumlah pengunjung, rata-rata skor awal dan waktu, bab yang paling sering lemah, rata-rata peningkatan setelah belajar, rata-rata penilaian kejelasan, dan jumlah permintaan yang ditahan pembatas.

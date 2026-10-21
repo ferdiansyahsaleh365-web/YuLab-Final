@@ -18,8 +18,8 @@
     </button>
     <nav id="nav-menu" aria-label="Menu utama">
       <a href="{{ url_for('beranda') }}#materi"{% if ep in ('beranda', 'materi', 'kuis') %} aria-current="page"{% endif %}>Materi</a>
-      {% if kuis_terbuka %}<a href="{{ url_for('kuis_akhir') }}"{% if ep == 'kuis_akhir' %} aria-current="page"{% endif %}>Kuis Akhir</a>
-      {% else %}<a class="terkunci" href="{{ url_for('kuis_akhir') }}" title="Selesaikan kuis semua bab dulu">Kuis Akhir (terkunci)</a>{% endif %}
+      <a href="{{ url_for('kuis_awal') }}"{% if ep == 'kuis_awal' %} aria-current="page"{% endif %}>Kuis Awal</a>
+      {% if punya_hasil %}<a href="{{ url_for('hasil') }}"{% if ep == 'hasil' %} aria-current="page"{% endif %}>Hasilku</a>{% endif %}
       <a href="{{ url_for('tools') }}"{% if ep == 'tools' or ep.startswith('tool_') %} aria-current="page"{% endif %}>Tools</a>
       <a href="{{ url_for('tentang') }}"{% if ep == 'tentang' %} aria-current="page"{% endif %}>Tentang</a>
       <a href="{{ url_for('tim') }}"{% if ep == 'tim' %} aria-current="page"{% endif %}>Tim Kami</a>

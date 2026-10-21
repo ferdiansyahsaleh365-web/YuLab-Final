@@ -1,5 +1,5 @@
 # ide/profil.py
-# Tipe kepribadian keamanan, dipilih dari bab dengan skor terendah di kuis akhir.
+# Tipe kepribadian keamanan, dipilih dari bab dengan skor terendah di kuis awal.
 PROFIL = {'scam': {'tipe': 'Si Gampang Tergiur',
           'desk': 'Kamu masih mudah tergoda iming-iming dan tekanan waktu. Penipu suka sasaran '
                   "seperti ini karena kata 'untung besar' cepat bikin semangat.",

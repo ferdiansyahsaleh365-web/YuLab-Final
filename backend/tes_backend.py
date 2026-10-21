@@ -50,11 +50,114 @@ for b in ide.BAB:
 for i, b in enumerate(ide.BAB):
     benar = {f"q{k}": s["benar"] for k, s in enumerate(b["kuis"])}
     h = c.post(f"/kuis/{b['id']}", data={**benar, "_t": tok}).get_data(as_text=True)
-    cek(f"kuis {b['id']}: tombol Ulangi Soal, Selesai, lanjut", "Ulangi Soal" in h and "Selesai</a>" in h and ("Materi Selanjutnya" in h or "Kuis Akhir" in h))
+    cek(f"kuis {b['id']}: tombol Ulangi Soal, Selesai, lanjut", "Ulangi Soal" in h and "Selesai</a>" in h and ("Materi Selanjutnya" in h or "Ikut Kuis Awal" in h))
 salah = {f"q{k}": (s["benar"] + 1) % 4 for k, s in enumerate(ide.BAB[0]["kuis"])}
 cek("skor rendah: saran mengulang", "disarankan" in c.post("/kuis/dasar", data={**salah, "_t": tok}).get_data(as_text=True))
-fa = {f"q{k}": s["benar"] for k, s in enumerate(ide.KUIS_AKHIR)}
-cek("kuis akhir selesai 100", "Human Firewall Sejati" in c.post("/kuis-akhir", data={**fa, "_t": tok}).get_data(as_text=True))
+
+# ===== Alur baru: kuis awal (diagnostik), hasil, materi personal, kuis ulang =====
+import re, subprocess
+from backend import diagnostik
+from linux import logger as _lg
+
+cek("kuis awal: 21 soal, 3 per bab", len(ide.DIAGNOSTIK) == 21 and all(sum(1 for q in ide.DIAGNOSTIK if q["bab"] == b["id"]) == 3 for b in ide.BAB))
+cek("kuis awal: tiap soal punya materi yang valid", all(
+    0 <= q["ke"][1] < len(next(b for b in ide.BAB if b["id"] == q["ke"][0])["sub"]) and q["kesalahan"] for q in ide.DIAGNOSTIK))
+cek("status: batas 50 dan 70", [diagnostik.status(x) for x in (0, 49, 50, 69, 70, 100)] == ["lemah", "lemah", "sedang", "sedang", "cukup", "cukup"])
+
+c2 = app.test_client()
+c2.get("/")
+with c2.session_transaction() as s2: t2 = s2["csrf"]
+cek("hasil sebelum kuis awal diarahkan ke kuis awal", c2.get("/hasil").status_code == 302 and "/kuis-awal" in c2.get("/hasil").headers["Location"])
+cek("alamat lama /kuis-akhir diarahkan", c2.get("/kuis-akhir").status_code == 302)
+h = c2.get("/").get_data(as_text=True)
+cek("menu: Kuis Awal ada, Kuis Akhir dan terkunci tidak ada", ">Kuis Awal<" in h and "Kuis Akhir" not in h and "terkunci" not in h and "Hasilku" not in h)
+cek("kuis awal: POST tanpa token ditolak", c2.post("/kuis-awal", data={}).status_code == 400)
+
+def jawab(salah_per_bab=None, kosong=()):
+    """Bangun jawaban kuis awal. salah_per_bab: {bab: jumlah soal yang dibuat salah}."""
+    f, sisa = {}, dict(salah_per_bab or {})
+    for i, q in enumerate(ide.DIAGNOSTIK):
+        if i in kosong:
+            continue
+        if sisa.get(q["bab"], 0) > 0:
+            sisa[q["bab"]] -= 1
+            f[f"q{i}"] = str((q["benar"] + 1) % len(q["opsi"]))
+        else:
+            f[f"q{i}"] = str(q["benar"])
+    return f
+
+# semua benar
+r = c2.post("/kuis-awal", data={**jawab(), "_t": t2, "panggilan": "Rubah"})
+h = c2.get("/hasil").get_data(as_text=True)
+cek("semua benar: skor 100, Human Firewall Sejati, tanpa letak kesalahan", r.status_code == 302 and "Human Firewall Sejati" in h and 'class="salah-item"' not in h and "Semua bab sudah cukup" in h)
+cek("nama panggilan tampil di hasil", "untuk Rubah" in h and ">Hasilku<" in c2.get("/").get_data(as_text=True))
+
+# campuran: imp 3 salah (0%), qr 2 salah (33%), dasar 1 salah (67%), sisanya benar
+r = c2.post("/kuis-awal", data={**jawab({"imp": 3, "qr": 2, "dasar": 1}), "_t": t2, "panggilan": "<b>Si</b> Rubah; DROP"})
+h = c2.get("/hasil").get_data(as_text=True)
+urut = re.findall(r"Prioritas (\d): ([^<]+?) <", h)
+cek("jalur belajar urut dari skor terendah", [(n, t.replace("&amp;", "&").split()[0]) for n, t in urut] == [("1", "Misinformation"), ("2", "QR"), ("3", "Dasar")])
+cek("status per bab: 2 lemah, 1 sedang, 4 cukup", h.count("s-lemah\">Lemah") >= 2 and h.count("s-sedang\">Sedang") >= 1 and h.count("s-cukup\">Cukup") >= 4)
+cek("letak kesalahan: 6 soal salah, tiap soal ada tautan materi", h.count('class="salah-item"') == 6 and len(re.findall(r'href="/materi/\w+#sub\d">Baca:', h)) == 6)
+cek("nama panggilan disaring (tanda < > ; dibuang)", "<b>" not in h and "bSib Rubah DROP" in h and ";" not in re.findall(r"untuk ([^<]+)<", h)[0])
+cek("bab cukup tidak diprioritaskan tapi tetap bisa dibuka", "Sudah cukup sejak awal" in h and "/materi/scam" in h)
+m = c2.get("/materi/imp").get_data(as_text=True)
+cek("materi: banner prioritas dan sub-bab Disarankan", "Prioritas 1 untukmu" in m and "Disarankan untukmu" in m)
+cek("materi bab cukup: tanpa tanda Disarankan", "Disarankan untukmu" not in c2.get("/materi/scam").get_data(as_text=True) and "sudah cukup kuat" in c2.get("/materi/scam").get_data(as_text=True))
+cek("materi tetap terbuka bebas (tidak ada kunci)", all(c2.get(f"/materi/{b['id']}").status_code == 200 for b in ide.BAB))
+
+# soal tidak dijawab dihitung salah
+c3 = app.test_client(); c3.get("/")
+with c3.session_transaction() as s3: t3 = s3["csrf"]
+c3.post("/kuis-awal", data={**jawab(kosong={0, 1}), "_t": t3})
+h3 = c3.get("/hasil").get_data(as_text=True)
+cek("soal kosong dihitung salah dan ditandai tidak dijawab", "tidak dijawab" in h3 and h3.count('class="salah-item"') == 2)
+with c3.session_transaction() as s3: dalam = len(app.session_interface.get_signing_serializer(app).dumps(dict(s3)))
+cek("data session kecil (di bawah 3 KB)", dalam < 3000)
+
+# kuis ulang: banding skor awal dan sekarang, lanjut ke prioritas berikutnya
+def ulang(bab_id, benar=True):
+    b = next(x for x in ide.BAB if x["id"] == bab_id)
+    f = {f"q{k}": str(q["benar"] if benar else (q["benar"] + 1) % len(q["opsi"])) for k, q in enumerate(b["kuis"])}
+    return c2.post(f"/kuis/{bab_id}", data={**f, "_t": t2}).get_data(as_text=True)
+h = ulang("imp")
+cek("kuis ulang: bandingkan skor awal 0% dengan sekarang 100%", "0%" in h and "100%" in h and "naik 100 poin" in h)
+cek("kuis ulang: lanjut ke prioritas berikutnya (QR)", "Materi Selanjutnya: QR Code Safety Advisor" in h and "Ulangi Soal" in h and "Selesai</a>" in h)
+h = c2.get("/hasil").get_data(as_text=True)
+cek("hasil: perkembangan tercatat, belum semua tuntas", "Perkembanganmu" in h and "Semua bab yang tadinya lemah" not in h and "Sudah tuntas setelah belajar" in h)
+h = ulang("qr", benar=False)
+cek("kuis ulang salah semua: tetap di jalur, ada saran ulang", "turun" in h or "sama" in h or "naik" not in h)
+cek("bab belum 70% muncul lagi sebagai belum tuntas", "belum mencapai 70%" in c2.get("/hasil").get_data(as_text=True))
+ulang("qr"); h = ulang("dasar")
+cek("kuis ulang terakhir: tombol Lihat Perkembanganku", "Lihat Perkembanganku" in h)
+h = c2.get("/hasil").get_data(as_text=True)
+cek("semua bab lemah sudah 70%: ringkasan peningkatan", "Semua bab yang tadinya lemah sudah mencapai 70%" in h and "Rata-rata skormu naik" in h)
+
+# penilaian kejelasan
+cek("penilaian tanpa token ditolak", c2.post("/nilai", data={"kejelasan": "5"}).status_code == 400)
+c2.post("/nilai", data={"_t": t2, "kejelasan": "9"})
+cek("penilaian tidak valid diabaikan", "Kirim penilaian" in c2.get("/hasil").get_data(as_text=True))
+c2.post("/nilai", data={"_t": t2, "kejelasan": "4"}); c2.post("/nilai", data={"_t": t2, "kejelasan": "1"})
+cek("penilaian valid dicatat sekali", "penilaianmu sudah tercatat" in c2.get("/hasil").get_data(as_text=True))
+
+# log anonim dan skrip analisis
+log = open(_lg.LOG_FILE, encoding="utf-8").read()
+cek("log: kuis-awal dengan skor, bab lemah, dan durasi", re.search(r"\| kuis-awal \| skor=\d+ lemah=\S+ sedang=\S+ durasi=\d+s", log) is not None)
+cek("log: kuis ulang mencatat awal dan selisih", "| kuis-bab | bab=imp skor=100 awal=0 selisih=100" in log)
+cek("log: penilaian hanya angka, tanpa nama panggilan", "kejelasan=4" in log and log.count("kejelasan=") == 1 and "Rubah" not in log and "DROP" not in log)
+ringkas = subprocess.run(["bash", "linux/skrip/analisis-stand.sh", _lg.LOG_FILE], capture_output=True, text=True).stdout
+cek("skrip analisis-stand.sh berjalan dan menghitung", "Kuis awal selesai        : 3" in ringkas and "Rata-rata kejelasan      : 4.0" in ringkas and "imp" in ringkas)
+
+# mulai ulang untuk pengunjung berikutnya (stand)
+png = b"\x89PNG\r\n\x1a\n" + b"0" * 40
+import io
+c2.post("/karakter", data={"_t": t2, "pilihan": "upload", "foto": (io.BytesIO(png), "a.png")}, content_type="multipart/form-data")
+with c2.session_transaction() as s2: nama_foto = s2["karakter"]["nilai"]
+cek("mulai ulang tanpa token ditolak", c2.post("/mulai-ulang", data={}).status_code == 400)
+c2.post("/mulai-ulang", data={"_t": t2})
+cek("mulai ulang: sesi bersih, hasil hilang, foto dihapus", c2.get("/hasil").status_code == 302 and "Hasilku" not in c2.get("/").get_data(as_text=True)
+    and not os.path.exists(os.path.join(app.static_folder, "uploads", nama_foto)))
+cek("log mencatat mulai-ulang", "| mulai-ulang |" in open(_lg.LOG_FILE, encoding="utf-8").read())
 
 # CSRF dan XSS
 cek("POST tools tanpa token ditolak", c.post("/tools/analisis-pesan", data={"pesan": "x"}).status_code == 400)

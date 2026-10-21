@@ -4,28 +4,27 @@
 <div class="sempit">
   <h1>{{ judul }}</h1>
 
-  {% if analisis %}
-  <section class="hasil">
-    <p class="redup">Skor kamu</p>
-    <p class="skor">{{ analisis.total }}</p>
-    <h2>{{ analisis.judul }}</h2>
-    <p>{{ analisis.desk }}</p>
-    <p><strong>Saran:</strong> {{ analisis.saran }}</p>
-    <ul class="bar">
-      {% for b in analisis.bab %}
-      <li><span>{{ b.judul }}</span><span class="isi"><i style="width: {{ b.persen }}%"></i></span><span>{{ b.persen }}%</span></li>
-      {% endfor %}
-    </ul>
-  </section>
+  {% if awal %}
+  <p class="redup">Jawab dulu, belajar belakangan. Ada {{ soal|length }} soal bernalar dari semua bab, sekitar 5 menit. Dari jawabanmu, YuLab menunjukkan letak kesalahan dan materi yang paling kamu butuhkan. Tidak ada nilai buruk di sini.</p>
   {% elif hasil %}
   <section class="hasil">
     <p class="skor">{{ benar }}/{{ soal|length }}</p>
-    <p>{% if benar * 100 // (soal|length) >= 70 %}Bagus. Kamu siap lanjut ke materi berikutnya.{% else %}Belum optimal. Baca penjelasan di bawah, lalu ulangi soal supaya lebih kuat.{% endif %}</p>
+    {% if banding %}
+    <p>Skor awalmu di bab ini <strong>{{ banding.awal }}%</strong>, sekarang <strong>{{ banding.sekarang }}%</strong>
+      {% if banding.selisih > 0 %}(naik {{ banding.selisih }} poin){% elif banding.selisih < 0 %}(turun {{ -banding.selisih }} poin){% else %}(sama){% endif %}.</p>
+    {% endif %}
+    <p>{% if benar * 100 // (soal|length) >= 70 %}Bagus. Kamu siap lanjut.{% else %}Belum optimal. Baca penjelasan di bawah, lalu ulangi soal supaya lebih kuat.{% endif %}</p>
   </section>
   {% endif %}
 
   <form method="post" action="{{ aksi }}">
     <input type="hidden" name="_t" value="{{ csrf }}">
+    {% if awal %}
+    <div class="kotak">
+      <label for="panggilan"><strong>Nama panggilan</strong> (opsional, bukan nama lengkap)</label>
+      <input id="panggilan" name="panggilan" maxlength="20" value="{{ panggilan }}" placeholder="contoh: Rubah" autocomplete="off">
+    </div>
+    {% endif %}
     {% for s in soal %}
     {% set i = loop.index0 %}
     <fieldset class="soal {% if hasil %}{{ 'benar' if hasil[i].ok else 'salah' }}{% endif %}">
@@ -44,16 +43,16 @@
     {% endfor %}
     {% if not hasil %}
     <div class="aksi">
-      <button class="btn" type="submit">Lihat hasil</button>
+      <button class="btn" type="submit">{% if awal %}Lihat skor dan jalur belajarku{% else %}Lihat hasil{% endif %}</button>
       <a class="btn ghost" href="{{ kembali }}">Kembali</a>
     </div>
     {% endif %}
   </form>
 
-  {% if hasil or analisis %}
+  {% if hasil %}
   {% set lulus = (benar * 100 // (soal|length)) >= 70 %}
   <section class="lanjut" aria-label="Langkah berikutnya">
-    <p class="redup">Pilih langkah berikutnya.{% if not lulus and not analisis %} Skormu masih di bawah 70%, jadi mengulang soal disarankan.{% endif %}</p>
+    <p class="redup">Pilih langkah berikutnya.{% if not lulus %} Skormu masih di bawah 70%, jadi mengulang soal disarankan.{% endif %}</p>
     <div class="aksi">
       <a class="btn {% if lulus %}ghost{% endif %}" href="{{ aksi }}">Ulangi Soal</a>
       {% if lanjut %}<a class="btn {% if not lulus %}ghost{% endif %}" href="{{ lanjut.url }}">{{ lanjut.label }}{% if lanjut.ket %}: {{ lanjut.ket }}{% endif %}</a>{% endif %}

@@ -6,17 +6,26 @@
   <h1>{{ bab.judul }}</h1>
   <p class="redup">{{ bab.ringkas }}</p>
 
+  {% if punya_hasil %}
+  <div class="kotak saran-bab">
+    {% if prioritas %}<strong>Prioritas {{ prioritas }} untukmu.</strong> Bab ini masih {{ status_bab }} di kuis awal. Sub-bab yang ditandai "Disarankan" terkait soal yang kamu jawab salah.
+    {% elif status_bab == 'cukup' %}<strong>Bab ini sudah cukup kuat.</strong> Boleh dibaca ulang, tetapi tidak diprioritaskan.
+    {% else %}<strong>Skormu di bab ini sudah naik ke atas batas cukup.</strong> Lihat perkembanganmu di halaman hasil.{% endif %}
+    <a href="{{ url_for('hasil') }}">Lihat hasilku</a>
+  </div>
+  {% endif %}
+
   <nav class="toc" aria-label="Daftar sub-bab">
     <strong>Isi bab ini</strong>
     <ol>
-      {% for s in bab.sub %}<li><a href="#sub{{ loop.index }}">{{ s.judul }}</a> <span class="tingkat t-{{ s.tingkat|lower }}">{{ s.tingkat }}</span></li>{% endfor %}
-      <li><a href="#kuis">Kuis bab</a></li>
+      {% for s in bab.sub %}<li><a href="#sub{{ loop.index }}">{{ s.judul }}</a> <span class="tingkat t-{{ s.tingkat|lower }}">{{ s.tingkat }}</span>{% if loop.index0 in disarankan %} <span class="status s-lemah">Disarankan</span>{% endif %}</li>{% endfor %}
+      <li><a href="#kuis">{% if punya_hasil %}Kuis ulang bab{% else %}Kuis bab{% endif %}</a></li>
     </ol>
   </nav>
 
   {% for s in bab.sub %}
   <section class="level" id="sub{{ loop.index }}">
-    <h2>{{ s.judul }} <span class="tingkat t-{{ s.tingkat|lower }}">{{ s.tingkat }}</span></h2>
+    <h2>{{ s.judul }} <span class="tingkat t-{{ s.tingkat|lower }}">{{ s.tingkat }}</span>{% if loop.index0 in disarankan %} <span class="status s-lemah">Disarankan untukmu</span>{% endif %}</h2>
     {% for p in s.isi %}<p>{{ p }}</p>{% endfor %}
     {% if s.gambar %}
     <figure class="gambar">
@@ -39,12 +48,12 @@
 
   <p class="redup">Mau pembahasan yang lebih lengkap? Cocokkan dengan materi Introduction to Cybersecurity di akun Netacad kamu.</p>
   <div class="aksi" id="kuis">
-    <a class="btn" href="{{ url_for('kuis', bab_id=bab.id) }}">Kerjakan kuis bab ini</a>
+    <a class="btn" href="{{ url_for('kuis', bab_id=bab.id) }}">{% if punya_hasil %}Kuis ulang bab ini{% else %}Kerjakan kuis bab ini{% endif %}</a>
   </div>
   <div class="pindah">
     {% if sebelum %}<a href="{{ url_for('materi', bab_id=sebelum.id) }}">Sebelumnya: {{ sebelum.judul }}</a>{% else %}<span></span>{% endif %}
     {% if sesudah %}<a href="{{ url_for('materi', bab_id=sesudah.id) }}">Berikutnya: {{ sesudah.judul }}</a>
-    {% else %}<a href="{{ url_for('kuis_akhir') }}">Kuis akhir</a>{% endif %}
+    {% else %}<a href="{{ url_for('kuis_awal') }}">Kuis awal</a>{% endif %}
   </div>
 </div>
 {% endblock %}
