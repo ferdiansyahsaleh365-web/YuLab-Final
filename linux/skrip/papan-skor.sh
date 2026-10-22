@@ -1,16 +1,24 @@
 #!/usr/bin/env bash
-# Kelola papan skor game Detektif Website (Tim Spesialis Linux).
-#   bash linux/skrip/papan-skor.sh            tampilkan 10 skor tertinggi
-#   bash linux/skrip/papan-skor.sh top 20     tampilkan 20 skor tertinggi
-#   bash linux/skrip/papan-skor.sh cadang     buat cadangan tar.gz bertanggal (izin 600) + sha256
-#   bash linux/skrip/papan-skor.sh reset      cadangkan dulu, lalu kosongkan papan skor (misalnya sebelum stand)
+# Kelola papan skor game (Tim Spesialis Linux). Ada dua papan: detektif (bawaan) dan firewall.
+#   bash linux/skrip/papan-skor.sh                     tampilkan 10 skor tertinggi Detektif Website
+#   bash linux/skrip/papan-skor.sh top 20              tampilkan 20 skor tertinggi
+#   bash linux/skrip/papan-skor.sh top 10 firewall     papan skor Human Firewall Challenge
+#   bash linux/skrip/papan-skor.sh cadang [firewall]   buat cadangan tar.gz bertanggal (izin 600) + sha256
+#   bash linux/skrip/papan-skor.sh reset [firewall]    cadangkan dulu, lalu kosongkan papan skor (misalnya sebelum stand)
+# Admin website juga bisa me-reset papan skor dari halaman /admin (cadangan tetap dibuat otomatis).
 # Di server, jalankan sebagai user aplikasi supaya izin file tetap benar, contoh:
 #   sudo -u yulab bash /opt/yulab/app/linux/skrip/papan-skor.sh reset
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 DATA="$ROOT/linux/data"
-FILE="$DATA/papan-skor.csv"
-KUNCI="$DATA/papan-skor.lock"
+case "${1:-top}" in top) JENIS="${3:-detektif}" ;; *) JENIS="${2:-detektif}" ;; esac
+case "$JENIS" in
+  detektif) NAMA="papan-skor" ;;
+  firewall) NAMA="papan-firewall" ;;
+  *) echo "Jenis papan harus detektif atau firewall." >&2; exit 1 ;;
+esac
+FILE="$DATA/$NAMA.csv"
+KUNCI="$DATA/$NAMA.lock"
 CADANGAN="$DATA/cadangan"
 KEPALA="tanggal,nama,skor,benar,total,level"
 export LC_ALL=C
@@ -40,8 +48,8 @@ cadang() {
   siapkan
   mkdir -p "$CADANGAN"
   chmod 700 "$CADANGAN"
-  local nama="papan-skor-$(date +%Y%m%d-%H%M%S).tar.gz"
-  tar -czf "$CADANGAN/$nama" -C "$DATA" papan-skor.csv
+  local nama="$NAMA-$(date +%Y%m%d-%H%M%S).tar.gz"
+  tar -czf "$CADANGAN/$nama" -C "$DATA" "$NAMA.csv"
   chmod 600 "$CADANGAN/$nama"
   (cd "$CADANGAN" && sha256sum "$nama" > "$nama.sha256" && chmod 600 "$nama.sha256")
   echo "[OK] Cadangan: linux/data/cadangan/$nama"
@@ -66,7 +74,7 @@ case "${1:-top}" in
     echo "[OK] Papan skor dikosongkan."
     ;;
   *)
-    echo "Pemakaian: bash linux/skrip/papan-skor.sh [top [n] | cadang | reset]" >&2
+    echo "Pemakaian: bash linux/skrip/papan-skor.sh [top [n] [firewall] | cadang [firewall] | reset [firewall]]" >&2
     exit 1
     ;;
 esac

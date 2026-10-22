@@ -29,20 +29,24 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 - Animasi pembuka logo: `templates/_pembuka.html`, CSS bagian 12, dan `aturPembuka()` di `yulab.js`.
 - Semua file gambar ada di satu folder: `frontend/static/gambar/`.
 - Halaman game: bingkai peramban tiruan, catatan penyelidikan, vonis, skor akhir, dan papan skor mode layar stand (`game*.html`).
-- Halaman Human Firewall: animasi pintu gerbang, peta level bergaris sirkuit, kartu tokoh, panel bos dengan efek glitch, dan lencana (`fw_*.html`, CSS bagian 13).
+- Halaman Human Firewall: animasi pintu gerbang, peta level bergaris sirkuit, kartu tokoh, dan lencana (`fw_*.html`, CSS bagian 13).
+- Game Human Firewall yang bergerak (`frontend/static/js/fw.js`, CSS bagian 14): suara Web Audio, timer cincin, arena robot melawan monster, bos hologram 3D dari foto (CSS 3D, bisa diputar), bidak di peta, confetti. Semua animasi mati kalau pengguna memilih "kurangi gerak".
+- Halaman admin: login dan dasbor (`admin_masuk.html`, `admin.html`).
 
 **Back End**
 - Rute halaman, penilaian kuis, tombol Ulangi Soal / Materi Selanjutnya / Selesai.
 - Alur kuis awal: skor per bab, status lemah/sedang/cukup, urutan jalur belajar, dan perbandingan skor awal dengan kuis ulang (`diagnostik.py`).
 - Mesin game: biaya petunjuk, pemeriksaan jawaban di server, poin dan bonus kecepatan, nyawa, flag, rute halaman game (`game.py`, `app.py`).
-- Mesin Human Firewall: level yang terbuka berurutan, kemampuan tokoh, nyawa dan perisai, serangan bos yang datang lagi, progres (`firewall.py`).
+- Mesin Human Firewall: level yang terbuka berurutan, kemampuan tokoh, nyawa dan perisai, timer dan bonus waktu yang dihitung di server, serangan bos yang datang lagi, progres (`firewall.py`). Balasan JSON untuk `fetch` (`_balas_fw` di `app.py`).
+- Hak akses admin: login dengan hash password, kunci setelah 5 kali salah, keluar otomatis 30 menit, semua rute `/admin` dijaga `perlu_admin` (`admin.py`, `app.py`). Statistik dasbor (`statistik.py`).
 - Algoritma skor (`analisis.py`) dan penghubung API (`tools_api.py`).
 - Pembatas pemakaian Tools (`pembatas.py`) supaya kuota key milik pengelola tidak habis.
 - Menjalankan tes: `python3 backend/tes_backend.py`.
 
 **Spesialis Linux**
-- Izin file: `config/apikey.env` (600), `linux/logs/` (700 dan 600).
-- Skrip: `setup.sh`, `atur-apikey.sh`, `cek-integritas.sh`, `demo-linux.sh`, `analisis-stand.sh`.
+- Izin file: `config/apikey.env` dan `config/admin.env` (600), `linux/logs/` (700 dan 600).
+- Skrip: `setup.sh`, `atur-apikey.sh`, `atur-admin.sh` (password admin disimpan sebagai hash), `cek-integritas.sh`, `demo-linux.sh`, `analisis-stand.sh`.
 - Mencatat hasil kuis awal, kuis ulang, penilaian, dan kedua game secara anonim di log, lalu menganalisisnya setelah stand: `bash linux/skrip/analisis-stand.sh` (grep, awk, sort, uniq). Bagian Human Firewall menghitung level lulus, bos yang dikalahkan, dan tokoh favorit.
-- Papan skor game: file CSV berizin 600 dengan penguncian `flock` (`linux/papan_skor.py`), serta skrip lihat, cadang, dan reset (`bash linux/skrip/papan-skor.sh`).
+- Papan skor game: dua file CSV berizin 600 (Detektif Website dan Human Firewall) dengan penguncian `flock` (`linux/papan_skor.py`), serta skrip lihat, cadang, dan reset (`bash linux/skrip/papan-skor.sh`, tambahkan `firewall` untuk papan Human Firewall).
+- Arsip log dari dasbor admin: `linux/logs/arsip/` (700 dan 600), cadangan papan skor: `linux/data/cadangan/` (tar.gz + sha256).
 - Menyiapkan demo Linux untuk presentasi: `bash linux/skrip/demo-linux.sh`.

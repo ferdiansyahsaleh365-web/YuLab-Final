@@ -10,10 +10,18 @@
 
     {# Garis sirkuit di peta memakai bentuk yang sama dengan logo Jalur YL. Posisi simpul diatur di CSS (.s1 sampai .s4). #}
     <div class="peta-bidang">
-      <svg class="peta-garis" viewBox="0 0 400 640" aria-hidden="true">
+      {% set titik = [(100, 70), (300, 230), (100, 390), (200, 560)] %}
+      <svg class="peta-garis" viewBox="0 0 400 640" aria-hidden="true" data-peta{% if baru is not none %} data-baru="{{ baru }}"{% endif %}>
         <path class="ruas{% if simpul[1].status != 'terkunci' %} menyala{% endif %}" d="M100 70 H270 L300 100 V230"/>
         <path class="ruas{% if simpul[2].status != 'terkunci' %} menyala{% endif %}" d="M300 230 H130 L100 260 V390"/>
         <path class="ruas{% if simpul[3].status != 'terkunci' %} menyala{% endif %}" d="M100 390 H170 L200 420 V560"/>
+        {# bidak tokoh terakhir yang dipakai, berdiri di atas level yang sedang dituju #}
+        <g class="bidak tk-{{ tokoh_bidak }}" data-bidak transform="translate({{ titik[posisi][0] }} {{ titik[posisi][1] - 30 }})">
+          <g class="bidak-lompat">
+            <path class="bidak-pin" d="M0 0 C-12 -16 -18 -24 -18 -34 A18 18 0 0 1 18 -34 C18 -24 12 -16 0 0 Z"/>
+            <g class="bidak-ikon" transform="translate(-9.6 -45.6) scale(0.8)" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">{{ fwi.jalur_ikon(tokoh_bidak) }}</g>
+          </g>
+        </g>
       </svg>
       <ol class="peta-simpul">
         {% for s in simpul %}

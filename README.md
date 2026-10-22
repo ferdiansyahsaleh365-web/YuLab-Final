@@ -19,6 +19,7 @@ yulab-pbl/
 │   ├── templates/            halaman HTML
 │   ├── static/css/           style.css (warna, tata letak, tema gelap dan terang)
 │   ├── static/js/yulab.js    interaksi: tema, menu, latihan baca alamat, progres kuis, daftar isi, hasil
+│   ├── static/js/fw.js       game Human Firewall: suara, timer, animasi arena, bos hologram 3D, main tanpa muat ulang
 │   ├── templates/_logo.html  logo YuLab "Jalur YL" untuk menu, footer, dan Tim (warnanya ikut tema)
 │   ├── static/img/logo/      file logo untuk podcast, laporan, poster (SVG, PNG) dan favicon
 │   ├── static/img/           logo Polibatam dan foto tim
@@ -31,7 +32,9 @@ yulab-pbl/
 │   ├── analisis.py           algoritma skor URL dan pesan
 │   ├── diagnostik.py         skor per bab, status, jalur belajar, perkembangan
 │   ├── game.py               mesin game: petunjuk berbiaya, cek jawaban, poin, nyawa, flag
-│   ├── firewall.py           mesin Human Firewall: level terkunci, kemampuan tokoh, nyawa, bos
+│   ├── firewall.py           mesin Human Firewall: level terkunci, kemampuan tokoh, nyawa, timer, bos
+│   ├── admin.py              login admin (hash password, kunci setelah 5 kali salah, keluar otomatis)
+│   ├── statistik.py          angka stand untuk dasbor admin (dari log aktivitas)
 │   ├── tools_api.py          VirusTotal dan WHOIS
 │   ├── konfigurasi.py        membaca API key dari file
 │   └── tes_backend.py        tes otomatis
@@ -39,12 +42,13 @@ yulab-pbl/
 │   ├── logger.py             log aktivitas (izin 600), hash, cek izin
 │   ├── terminal.py           terminal mini
 │   ├── papan_skor.py         papan skor game (CSV berizin 600, dikunci dengan flock)
-│   ├── skrip/                setup.sh, atur-apikey.sh, cek-integritas.sh, demo-linux.sh, analisis-stand.sh, papan-skor.sh
+│   ├── skrip/                setup.sh, atur-apikey.sh, atur-admin.sh, cek-integritas.sh, demo-linux.sh, analisis-stand.sh, papan-skor.sh
 │   ├── logs/                 aktivitas.log (dibuat otomatis)
-│   └── data/                 papan-skor.csv dan cadangannya (dibuat otomatis, tidak ikut Git)
+│   └── data/                 papan-skor.csv, papan-firewall.csv, dan cadangannya (dibuat otomatis, tidak ikut Git)
 └── config/
     ├── apikey.contoh.env     contoh (aman dibagikan)
-    └── apikey.env            file key asli (dibuat sendiri, jangan dibagikan)
+    ├── apikey.env            file key asli (dibuat sendiri, jangan dibagikan)
+    └── admin.env             hash password admin (dibuat atur-admin.sh, jangan dibagikan)
 ```
 
 ## Alur belajar (saran dosen: kuis dulu, baru materi)
@@ -80,7 +84,27 @@ Game kebiasaan aman sehari-hari, dari sisi bertahan. Alurnya: **buka gerbang** (
 3. Tiap tantangan punya 4 pilihan tindakan. Pilihan keliru mengurangi satu dari 3 nyawa. Lulus dengan nyawa tersisa memberi flag `YULAB{...}`, bonus 50 poin per nyawa, dan membuka level berikutnya.
 4. Di level bos, penipu memakai **foto anggota tim** (dari daftar `TIM` di `backend/app.py`) untuk menunjukkan cara kerja deepfake. Serangan yang lolos datang lagi di akhir, jadi bos baru kalah kalau keempat topengnya terbongkar. Setelah semua level selesai, pemain mendapat lencana **Human Firewall**.
 
-Kunci jawaban hanya ada di server (`ide/game/firewall.py`); session hanya menyimpan nomor tantangan, nyawa, dan skor. Tombol **Hapus progres untuk pengunjung berikutnya** di peta mengosongkan progres game ini untuk stand. Foto tim di level bos dipakai dengan izin anggota; semua pesan, nomor, dan link di game ini fiktif.
+5. **Timer**: tiap tantangan punya batas waktu (30 detik di level Mudah dan Menengah, 35 di Sulit, 40 di bos). Makin cepat menjawab tepat, makin besar bonusnya (maksimal +20%). Kalau waktunya habis, pemain tetap boleh menjawab, tetapi jawaban tepat hanya bernilai 25% poin. Waktu dihitung di **server** (`state["t0"]` di `backend/firewall.py`), jadi tidak bisa dicurangi dengan mengubah jam di browser.
+6. **Arena bergerak dan suara**: tokoh tampil sebagai robot, pesan penipu sebagai monster. Jawaban tepat menembak monster, jawaban keliru membuat robot terkena serangan. Suara dibuat langsung dengan Web Audio API (tidak ada file mp3) dan bisa dimatikan lewat tombol speaker di menu atas. Jawaban dikirim lewat `fetch` (header `X-Fw: 1`), server membalas JSON berisi potongan HTML dan "efek" untuk animasi, jadi halaman tidak dimuat ulang. Tanpa JavaScript, game tetap jalan dengan form biasa. Kalau pengguna memilih "kurangi gerak" di sistemnya, animasi dimatikan.
+7. **Bos hologram 3D**: kepala bos dibuat dengan CSS 3D (`transform-style: preserve-3d`): lingkaran-lingkaran yang diputar membentuk kepala, dan 12 irisan foto anggota tim membentuk layar wajah melengkung. Bos bisa diputar dengan jari atau mouse, pecah saat topengnya terbongkar, dan berganti wajah tiap serangan. Tidak memakai library luar (Three.js) dan tidak memakai file model 3D (.glb).
+8. **Papan skor Human Firewall**: setelah keempat level lulus, pemain bisa memasukkan skor totalnya sekali ke papan skor sendiri (`/firewall/papan-skor`), terpisah dari papan Detektif Website.
+
+Kunci jawaban hanya ada di server (`ide/game/firewall.py`); session hanya menyimpan nomor tantangan, nyawa, skor, dan waktu mulai tantangan. Tombol **Hapus progres untuk pengunjung berikutnya** di peta mengosongkan progres game ini untuk stand. Foto tim di level bos dipakai dengan izin anggota; semua pesan, nomor, dan link di game ini fiktif.
+
+## Admin (`/admin`): hak akses berbeda dengan pengunjung
+Pengunjung tidak punya akun dan tetap anonim. Hanya pengelola stand yang bisa masuk sebagai admin. Yang bisa dilakukan admin:
+- melihat **statistik stand** (pengunjung, kuis, penilaian, Detektif Website, Human Firewall, Tools), dihitung dari log yang sama dengan `analisis-stand.sh`;
+- **menghapus satu skor** atau **mengosongkan papan skor** Detektif Website dan Human Firewall (isi lama selalu dicadangkan dulu ke `linux/data/cadangan/` sebagai tar.gz + sha256, izin 600);
+- **mengunduh log** aktivitas dan **mengosongkan log** (isi lama dipindahkan ke `linux/logs/arsip/`, izin 600).
+
+Mengatur password admin (sekali, di server):
+```bash
+bash linux/skrip/atur-admin.sh                                   # di laptop
+sudo -u yulab bash /opt/yulab/app/linux/skrip/atur-admin.sh       # di server (user aplikasi)
+```
+Password diketik tersembunyi (minimal 10 karakter). Yang disimpan hanya **hash PBKDF2** di `config/admin.env` (izin 600, tidak ikut Git), bukan passwordnya. Setelah itu buka `/admin` dan masuk.
+
+Pengamanan: semua halaman dan tombol admin diperiksa di server (bukan cuma disembunyikan), aksi admin tanpa login ditolak (403), salah password 5 kali dalam 15 menit membuat login dikunci sementara, admin keluar otomatis setelah 30 menit tidak aktif, token CSRF diganti setelah login, halaman admin tidak disimpan di cache browser, dan password tidak pernah ditulis ke log. Mengosongkan papan skor dan log harus dicentang dulu konfirmasinya.
 
 ## Logo YuLab "Jalur YL"
 Huruf Y dan L dibentuk dari satu garis sirkuit. Tiga titiknya adalah simpul jalur belajar YuLab: kuis awal, belajar, kuis ulang.
@@ -159,11 +183,13 @@ bash linux/skrip/analisis-stand.sh
 Skrip memakai `grep`, `awk`, `sort`, dan `uniq` untuk menghitung jumlah pengunjung, rata-rata skor awal dan waktu, bab yang paling sering lemah, rata-rata peningkatan setelah belajar, rata-rata penilaian kejelasan, dan jumlah permintaan yang ditahan pembatas.
 
 ## Papan skor game (Spesialis Linux)
-Papan skor disimpan di `linux/data/papan-skor.csv` (folder 700, file 600). Yang disimpan hanya tanggal, nama tampilan pilihan pemain (atau `Anonim-xxxx`), skor, jumlah tepat, jumlah teka-teki, dan level awal.
+Papan skor Detektif Website disimpan di `linux/data/papan-skor.csv`, papan Human Firewall di `linux/data/papan-firewall.csv` (folder 700, file 600). Yang disimpan hanya tanggal, nama tampilan pilihan pemain (atau `Anonim-xxxx`), skor, jumlah tepat, jumlah teka-teki, dan level awal.
 ```bash
 bash linux/skrip/papan-skor.sh            # 10 skor tertinggi (tail, sort, awk)
 bash linux/skrip/papan-skor.sh top 20
 bash linux/skrip/papan-skor.sh cadang     # cadangan tar.gz bertanggal + file sha256
 bash linux/skrip/papan-skor.sh reset      # cadangkan lalu kosongkan, misalnya sebelum stand dimulai
+bash linux/skrip/papan-skor.sh top 10 firewall   # sama, untuk papan Human Firewall (juga: cadang firewall, reset firewall)
 ```
+Papan skor juga bisa dikosongkan dari dasbor admin (lihat bagian Admin).
 Di server, jalankan sebagai user aplikasi supaya pemilik file tetap benar, contoh `sudo -u yulab bash /opt/yulab/app/linux/skrip/papan-skor.sh reset`. Skrip memakai `flock` pada file kunci yang sama dengan aplikasi, jadi aman dijalankan saat server hidup.

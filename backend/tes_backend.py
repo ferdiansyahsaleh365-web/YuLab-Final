@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import ide
 from linux import logger, papan_skor
-from backend import game, konfigurasi, pembatas, tools_api
+from backend import admin, game, konfigurasi, pembatas, tools_api
 from backend.app import app
 
 KEY_VT, KEY_WHOIS = "a" * 64, "at_" + "b" * 30
@@ -27,6 +27,8 @@ logger.LOG_DIR = _log_tes
 logger.LOG_FILE = os.path.join(_log_tes, "aktivitas.log")
 SKRIP_ANALISIS = os.path.join(logger.ROOT, "linux", "skrip", "analisis-stand.sh")
 os.chmod(tmp.name, 0o600)
+# password admin tes juga di folder sementara, supaya config/admin.env asli tidak tersentuh
+admin.FILE_ADMIN = os.path.join(tempfile.mkdtemp(), "admin.env")
 
 # pembatas dilonggarkan dulu supaya tes lain tidak terganggu; tes pembatas ada di bagian bawah
 BATAS_ASLI = (dict(pembatas.BATAS_KESELURUHAN), dict(pembatas.BATAS_PENGUNJUNG))
@@ -434,24 +436,37 @@ cek("firewall isi: jawaban tepat tidak selalu di posisi yang sama", len({t["bena
 cek("firewall: hanya level pertama terbuka di awal", fw.terbuka({}, "gerbang") and not fw.terbuka({}, "lapis") and not fw.terbuka({}, "bos"))
 cek("firewall: level terkunci, level atau tokoh asing tidak bisa dimulai",
     fw.mulai("lapis", "kunci", {}) is None and fw.mulai("x", "kunci", {}) is None and fw.mulai("gerbang", "x", {}) is None)
-st = fw.mulai("gerbang", "kunci", {})
+cek("firewall timer: makin cepat makin besar bonusnya (maksimal +20%)", fw.hitung_poin(100, 30, 0) == (120, 20, False)
+    and fw.hitung_poin(100, 30, 6) == (116, 16, False) and fw.hitung_poin(250, 40, 10) == (287, 37, False))
+cek("firewall timer: kelonggaran 1 detik, setelah itu hanya 25% poin", fw.hitung_poin(100, 30, 31) == (100, 0, False)
+    and fw.hitung_poin(100, 30, 32) == (25, 0, True) and fw.hitung_poin(250, 40, 99) == (62, 0, True))
+cek("firewall timer: tiap level punya batas waktu, skor maksimal ikut bonus waktu",
+    all(lv.get("waktu", 0) >= 20 for lv in FW_LEVEL) and fw.skor_maksimal("gerbang") == 120 * 3 + 150)
+st = fw.mulai("gerbang", "kunci", {}, sekarang=1000)
+cek("firewall timer: sisa waktu dihitung dari jam server", fw.sisa_waktu(st, 1010) == 20 and fw.sisa_waktu(st, 1100) == 0 and fw.detik_berjalan(st, 990) == 0)
 cek("firewall: kemampuan 2 kali di level unggulan, 1 kali di level lain", st["sisa"] == 2 and fw.jatah_kemampuan("kunci", "lapis") == 1)
 t0 = fw.tantangan_sekarang(st)
 cek("firewall kunci: menyaring satu pilihan yang salah, sekali per tantangan",
     fw.pakai_kemampuan(st, _acak.Random(1)) == "saring" and st["hapus"] != t0["benar"] and fw.pakai_kemampuan(st) is None and st["sisa"] == 1)
 cek("firewall: pilihan yang disaring atau di luar jangkauan ditolak",
     fw.jawab(st, st["hapus"]) is None and fw.jawab(st, 9) is None and fw.jawab(st, -1) is None and st["fase"] == "main")
-h_ = fw.jawab(st, t0["benar"])
-cek("firewall: jawaban tepat +100 di level Mudah, tidak bisa menjawab dua kali", h_["tepat"] and st["skor"] == 100 and fw.jawab(st, t0["benar"]) is None)
-fw.lanjut(st)
+h_ = fw.jawab(st, t0["benar"], sekarang=1006)
+cek("firewall: jawaban tepat di detik ke-6 = 100 + bonus waktu 16, tidak bisa menjawab dua kali",
+    h_["tepat"] and h_["poin"] == 116 and h_["bonus"] == 16 and h_["detik"] == 6 and st["skor"] == 116
+    and fw.jawab(st, t0["benar"], sekarang=1007) is None and st["riwayat"] == [[0, 1, 6]])
+fw.lanjut(st, sekarang=1020)
+cek("firewall timer: tantangan berikutnya mulai dengan waktu penuh", st["t0"] == 1020 and fw.sisa_waktu(st, 1020) == 30)
 salah = [i for i in range(4) if i != fw.tantangan_sekarang(st)["benar"]][0]
-fw.jawab(st, salah)
-cek("firewall: jawaban keliru mengurangi nyawa", st["nyawa"] == 2 and st["skor"] == 100)
-fw.lanjut(st); fw.jawab(st, fw.tantangan_sekarang(st)["benar"]); fw.lanjut(st)
+fw.jawab(st, salah, sekarang=1025)
+cek("firewall: jawaban keliru mengurangi nyawa", st["nyawa"] == 2 and st["skor"] == 116)
+fw.lanjut(st, sekarang=1030); h_ = fw.jawab(st, fw.tantangan_sekarang(st)["benar"], sekarang=1075)
+cek("firewall timer: jawaban tepat setelah waktu habis tetap dihitung, tapi hanya 25 poin", h_["tepat"] and h_["telat"] and h_["poin"] == 25 and st["skor"] == 141)
+fw.lanjut(st)
 progres_ = {}
 cek("firewall: lulus dengan nyawa tersisa walau ada yang keliru, bonus 50 per nyawa",
-    st["fase"] == "selesai" and fw.lulus(st) and st["bonus"] == 100 and fw.skor_akhir(st) == 300 and fw.simpan_progres(progres_, st)
+    st["fase"] == "selesai" and fw.lulus(st) and st["bonus"] == 100 and fw.skor_akhir(st) == 241 and fw.simpan_progres(progres_, st)
     and fw.terbuka(progres_, "lapis") and not fw.terbuka(progres_, "jejak"))
+cek("firewall hasil: rekap mencatat waktu tiap tantangan", [b["detik"] for b in fw.rekap(st)["baris"]] == [6, 5, 45])
 sp = fw.mulai("lapis", "perisai", progres_)
 fw.jawab(sp, [i for i in range(4) if i != fw.tantangan_sekarang(sp)["benar"]][0])
 cek("firewall perisai: jawaban keliru pertama ditahan, nyawa utuh", sp["terakhir"]["perisai"] and sp["nyawa"] == 3 and sp["sisa"] == 1)
@@ -495,27 +510,54 @@ cek("firewall main: tantangan tampil, kunci jawaban dan sorotan belum terlihat",
     and t1["sorotan"][:40] not in h and t1["penjelasan"][:40] not in h)
 with f.session_transaction() as s_: isi_fw = repr(s_.get("fwm"))
 cek("firewall: session tidak berisi kunci jawaban atau flag", "YULAB{" not in isi_fw and "benar" not in isi_fw and t1["pilihan"][t1["benar"]] not in isi_fw)
-f.post("/firewall/kemampuan", data={"_t": tf})
+cek("firewall main: timer 30 detik tampil, arena robot dan monster ada", 'data-timer' in h and 'data-waktu="30"' in h and 'class="robot' in h
+    and 'class="musuh"' in h and 'data-bos3d' not in h and 'data-fw' in h)
+cek("firewall main: fw.js dan tombol suara hanya dimuat di halaman game", "js/fw.js" in h and "data-suara" in h
+    and "js/fw.js" not in f.get("/").get_data(as_text=True))
+FW_JSON = {"X-Fw": "1"}
+j_ = f.post("/firewall/kemampuan", data={"_t": tf}, headers=FW_JSON).get_json()
+cek("firewall fetch: kemampuan dibalas JSON dengan efek dan potongan HTML", j_["ok"] and j_["efek"]["jenis"] == "sorot"
+    and t1["sorotan"] in j_["isi"] and "data-timer" in j_["hud"])
 cek("firewall main: Mata Elang menampilkan sorotan", t1["sorotan"] in f.get("/firewall/main").get_data(as_text=True))
-f.post("/firewall/jawab", data={"_t": tf, "pilihan": str(t1["benar"])})
+j_ = f.post("/firewall/jawab", data={"_t": tf, "pilihan": "9"}, headers=FW_JSON).get_json()
+cek("firewall fetch: jawaban tidak sah dibalas ok=false tanpa efek", j_["ok"] is False and j_["efek"] is None)
+j_ = f.post("/firewall/jawab", data={"_t": tf, "pilihan": str(t1["benar"])}, headers=FW_JSON).get_json()
+cek("firewall fetch: jawaban tepat dengan bonus waktu, kunci jawaban baru terlihat setelah menjawab",
+    j_["ok"] and j_["efek"]["jenis"] == "jawab" and j_["efek"]["tepat"] and 100 < j_["efek"]["poin"] <= 120 and not j_["efek"]["telat"]
+    and j_["efek"]["skor"] == j_["efek"]["poin"] and t1["penjelasan"][:40] in j_["isi"] and "timer selesai" in j_["hud"])
 h = f.get("/firewall/main").get_data(as_text=True)
 cek("firewall main: setelah menjawab ada penjelasan, tindakan tepat, dan tautan materi", t1["penjelasan"][:40] in h and "Tindakan tepat" in h and "/materi/firewall#sub2" in h)
-for _ in range(2):
-    f.post("/firewall/lanjut", data={"_t": tf})
-    with f.session_transaction() as s_: st_ = s_["fwm"]
-    f.post("/firewall/jawab", data={"_t": tf, "pilihan": str(fw.tantangan_sekarang(st_)["benar"])})
+j_ = f.post("/firewall/lanjut", data={"_t": tf}, headers=FW_JSON).get_json()
+cek("firewall fetch: lanjut membawa tantangan berikutnya dengan timer baru", j_["ok"] and j_["efek"]["jenis"] == "lanjut"
+    and FW_LEVEL[0]["tantangan"][1]["judul"][:30] in j_["isi"] and "data-timer" in j_["hud"] and 'data-sisa="30.0"' in j_["hud"])
+with f.session_transaction() as s_:
+    st_ = s_["fwm"]; st_["t0"] -= 90; s_["fwm"] = st_  # pura-pura pemain diam 90 detik
+cek("firewall timer: waktu habis tampil di halaman", "Waktu habis, poin tinggal 25%" in f.get("/firewall/main").get_data(as_text=True))
+j_ = f.post("/firewall/jawab", data={"_t": tf, "pilihan": str(fw.tantangan_sekarang(st_)["benar"])}, headers=FW_JSON).get_json()
+cek("firewall timer: dicek di server, jawaban telat hanya 25 poin", j_["efek"]["telat"] and j_["efek"]["poin"] == 25 and "(telat)" in j_["hud"])
+f.post("/firewall/lanjut", data={"_t": tf})
+with f.session_transaction() as s_: st_ = s_["fwm"]
+f.post("/firewall/jawab", data={"_t": tf, "pilihan": str(fw.tantangan_sekarang(st_)["benar"])})
+j_ = f.post("/firewall/lanjut", data={"_t": tf}, headers=FW_JSON).get_json()
+cek("firewall fetch: tantangan terakhir mengarahkan ke halaman hasil", j_["selesai"].endswith("/firewall/hasil") and j_["lulus"] is True)
 r_ = f.post("/firewall/lanjut", data={"_t": tf})
 h = f.get("/firewall/hasil").get_data(as_text=True)
-cek("firewall hasil: level lulus, flag, dan level berikutnya terbuka", r_.headers["Location"].endswith("/firewall/hasil") and "Level lulus!" in h
+cek("firewall hasil: level lulus, flag, dan level berikutnya terbuka", r_.headers["Location"].endswith("/firewall/hasil") and "Level lulus!" in h and "dtk" in h
     and FW_LEVEL[0]["flag"] in h and 'href="/firewall/tokoh/lapis"' in h)
-cek("firewall peta: level kedua terbuka dan ruas pertama menyala", 'class="ruas menyala"' in f.get("/firewall/peta").get_data(as_text=True)
-    and f.get("/firewall/tokoh/lapis").status_code == 200)
+h = f.get("/firewall/peta").get_data(as_text=True)
+cek("firewall peta: level kedua terbuka dan ruas pertama menyala", 'class="ruas menyala"' in h and f.get("/firewall/tokoh/lapis").status_code == 200)
+cek("firewall peta: bidak tokoh berjalan ke level baru sekali saja", 'data-baru="1"' in h and 'data-bidak' in h and "tk-elang" in h
+    and 'data-baru' not in f.get("/firewall/peta").get_data(as_text=True))
 with f.session_transaction() as s_: s_["fw"] = {"gerbang": 300, "lapis": 400, "jejak": 500}
 f.post("/firewall/mulai", data={"_t": tf, "level": "bos", "tokoh": "pelapor"})
 h = f.get("/firewall/main").get_data(as_text=True)
 from backend.app import TIM as _TIM
-cek("firewall bos: panel bos memakai foto anggota tim dan bar topeng", "bos-panel" in h and "/static/img/tim/" + _TIM[0]["foto"] in h
-    and 'aria-label="Topeng bos tersisa 4 dari 4"' in h and "Deepfake YuLab" in h)
+cek("firewall bos: hologram 3D memakai foto anggota tim, bar topeng, timer 40 detik", "data-bos3d" in h and h.count('class="meridian"') == 8
+    and h.count('class="paralel"') == 5 and "--foto: url('/static/img/tim/" + _TIM[0]["foto"] in h and 'class="musuh"' not in h
+    and 'aria-label="Topeng bos tersisa 4 dari 4"' in h and "Deepfake YuLab" in h and 'data-waktu="40"' in h)
+with f.session_transaction() as s_: st_ = s_["fwm"]
+j_ = f.post("/firewall/jawab", data={"_t": tf, "pilihan": str(fw.tantangan_sekarang(st_)["benar"])}, headers=FW_JSON).get_json()
+cek("firewall fetch bos: data wajah anggota tim ikut dikirim", j_["bos"]["foto"].endswith(_TIM[0]["foto"]) and j_["bos"]["nama"] == _TIM[0]["nama"])
 for _ in range(4):
     with f.session_transaction() as s_: st_ = s_["fwm"]
     if st_["fase"] == "main":
@@ -523,6 +565,15 @@ for _ in range(4):
     f.post("/firewall/lanjut", data={"_t": tf})
 h = f.get("/firewall/hasil").get_data(as_text=True)
 cek("firewall tamat: bos kalah, lencana Human Firewall dengan 4 flag", "Bos kalah!" in h and "Human Firewall</h2>" in h and h.count("<code>YULAB{") >= 5)
+cek("firewall tamat: form papan skor tampil", 'action="/firewall/papan"' in h)
+f.post("/firewall/papan", data={"_t": tf, "nama": "Tim <Elang>"})
+f.post("/firewall/papan", data={"_t": tf, "nama": "Kirim lagi"})
+_fw_atas = papan_skor.teratas(5, "firewall")
+cek("papan firewall: skor total masuk sekali, terpisah dari papan Detektif", papan_skor.jumlah("firewall") == 1
+    and _fw_atas[0]["nama"] == "Tim Elang" and _fw_atas[0]["skor"] > 1200 and all(r["nama"] != "Tim Elang" for r in papan_skor.teratas(100)))
+cek("papan firewall: file sendiri berizin 600", _stat.S_IMODE(os.stat(os.path.join(papan_skor.DATA_DIR, "papan-firewall.csv")).st_mode) == 0o600)
+h = f.get("/firewall/papan-skor").get_data(as_text=True)
+cek("papan firewall: halaman publik menampilkan skor dan tautan ke papan Detektif", "Tim Elang" in h and 'href="/game/papan-skor"' in h)
 log_fw = open(logger.LOG_FILE, encoding="utf-8").read()
 cek("log firewall: mulai, kemampuan, jawab, selesai tercatat", all(f"| {a} |" in log_fw for a in ("fw-mulai", "fw-kemampuan", "fw-jawab", "fw-selesai")))
 _sk = _sp.run(["bash", SKRIP_ANALISIS, logger.LOG_FILE], capture_output=True, text=True).stdout
@@ -540,6 +591,91 @@ cek("mulai ulang: permainan dihapus, papan skor tetap", g.get("/game/main").stat
 # log tidak berisi key
 log = open(logger.LOG_FILE, encoding="utf-8").read()
 cek("log tidak memuat API key atau target", KEY_VT not in log and KEY_WHOIS not in log and "contoh.com" not in log)
+
+# ===== Admin: hak akses berbeda dengan pengunjung =====
+import tarfile as _tar
+from werkzeug.security import generate_password_hash
+from backend import statistik
+PASS_ADMIN = "uji-admin-stand-2026"
+a = app.test_client(); a.get("/")
+with a.session_transaction() as s_: ta = s_["csrf"]
+cek("admin: pengunjung tidak melihat menu admin", "bilah-admin" not in a.get("/").get_data(as_text=True))
+r_ = a.get("/admin")
+cek("admin: dasbor tanpa login diarahkan ke halaman masuk", r_.status_code == 302 and r_.headers["Location"].endswith("/admin/masuk"))
+cek("admin: aksi admin tanpa login ditolak (403), tanpa token ditolak (400)",
+    a.post("/admin/papan/firewall/reset", data={"_t": ta, "yakin": "ya"}).status_code == 403
+    and a.post("/admin/log/kosongkan", data={"_t": ta, "yakin": "ya"}).status_code == 403
+    and a.post("/admin/papan/detektif/hapus", data={"_t": ta, "baris": "0", "nama": "x", "skor": "1"}).status_code == 403
+    and a.get("/admin/log/unduh").status_code == 302 and a.post("/admin/papan/firewall/reset", data={"yakin": "ya"}).status_code == 400)
+cek("admin: papan skor tetap utuh setelah percobaan tanpa login", papan_skor.jumlah("firewall") == 1 and papan_skor.jumlah("detektif") == 4)
+r_ = a.post("/admin/masuk", data={"_t": ta, "password": PASS_ADMIN})
+cek("admin: password belum diatur, tidak bisa masuk", r_.status_code == 200 and "belum diatur" in r_.get_data(as_text=True) and not admin.sudah_diatur())
+with open(admin.FILE_ADMIN, "w", encoding="utf-8") as f_:
+    f_.write("ADMIN_HASH=" + generate_password_hash(PASS_ADMIN, method="pbkdf2:sha256:600000") + "\n")
+os.chmod(admin.FILE_ADMIN, 0o600)
+cek("admin: file hanya berisi hash, bukan password", PASS_ADMIN not in open(admin.FILE_ADMIN).read() and admin.sudah_diatur())
+r_ = a.post("/admin/masuk", data={"_t": ta, "password": "tebakan-salah"})
+cek("admin: password salah ditolak (401)", r_.status_code == 401 and "Password salah" in r_.get_data(as_text=True) and a.get("/admin").status_code == 302)
+r_ = a.post("/admin/masuk", data={"_t": ta, "password": PASS_ADMIN})
+cek("admin: password benar masuk ke dasbor", r_.status_code == 302 and r_.headers["Location"].endswith("/admin"))
+with a.session_transaction() as s_: ta2 = s_["csrf"]
+cek("admin: token CSRF diganti setelah login", ta2 != ta and a.post("/admin/papan/firewall/reset", data={"_t": ta, "yakin": "ya"}).status_code == 400)
+ta = ta2
+r_ = a.get("/admin"); h = r_.get_data(as_text=True)
+cek("admin: dasbor berisi statistik, dua papan skor, dan log; tidak disimpan cache", r_.status_code == 200 and "Dasbor stand YuLab" in h
+    and 'id="papan-detektif"' in h and 'id="papan-firewall"' in h and "Tim Elang" in h and "SHA-256" in h and "no-store" in r_.headers.get("Cache-Control", ""))
+st_admin = statistik.ringkas(logger.baca_log())
+cek("admin statistik: angka Human Firewall dihitung dari log", st_admin["fw_bos"] == 1 and st_admin["fw_mulai"] == 2 and st_admin["fw_lulus"] == 2
+    and dict(st_admin["fw_tokoh"]).get("elang", 0) >= 1 and f'<span class="angka">{st_admin["fw_bos"]}</span><span>kali bos deepfake' in h)
+cek("admin statistik: sama dengan analisis-stand.sh", f'Bos deepfake dikalahkan  : {st_admin["fw_bos"]}' in _sp.run(["bash", SKRIP_ANALISIS, logger.LOG_FILE], capture_output=True, text=True).stdout)
+cek("admin: bilah mode admin tampil di halaman lain", "bilah-admin" in a.get("/").get_data(as_text=True))
+_detektif = papan_skor.teratas(100)
+_target = _detektif[-1]
+a.post("/admin/papan/detektif/hapus", data={"_t": ta, "baris": str(_target["baris"]), "nama": "nama lain", "skor": str(_target["skor"])})
+cek("admin hapus skor: data yang tidak cocok tidak menghapus apa-apa", papan_skor.jumlah("detektif") == 4)
+a.post("/admin/papan/detektif/hapus", data={"_t": ta, "baris": str(_target["baris"]), "nama": _target["nama"], "skor": str(_target["skor"])})
+cek("admin hapus skor: satu baris yang dipilih terhapus", papan_skor.jumlah("detektif") == 3
+    and all((r["nama"], r["skor"]) != (_target["nama"], _target["skor"]) for r in papan_skor.teratas(100)))
+a.post("/admin/papan/firewall/reset", data={"_t": ta})
+cek("admin reset papan: tanpa centang konfirmasi tidak terjadi apa-apa", papan_skor.jumlah("firewall") == 1)
+r_ = a.post("/admin/papan/firewall/reset", data={"_t": ta, "yakin": "ya"})
+_folder_cad = os.path.join(papan_skor.DATA_DIR, "cadangan")
+_cad = sorted(x for x in os.listdir(_folder_cad) if x.endswith(".tar.gz")) if os.path.isdir(_folder_cad) else []
+cek("admin reset papan: papan Human Firewall kosong, papan Detektif tidak ikut", papan_skor.jumlah("firewall") == 0 and papan_skor.jumlah("detektif") == 3
+    and r_.headers["Location"].endswith("/admin#papan-firewall"))
+cek("admin reset papan: isi lama dicadangkan (tar.gz + sha256, izin 600)", len(_cad) == 1
+    and _stat.S_IMODE(os.stat(os.path.join(_folder_cad, _cad[0])).st_mode) == 0o600
+    and os.path.exists(os.path.join(_folder_cad, _cad[0] + ".sha256"))
+    and "Tim Elang" in _tar.open(os.path.join(_folder_cad, _cad[0])).extractfile("papan-firewall.csv").read().decode())
+cek("admin reset papan: jenis papan asing ditolak", a.post("/admin/papan/rahasia/reset", data={"_t": ta, "yakin": "ya"}).status_code == 404)
+r_ = a.get("/admin/log/unduh")
+cek("admin log: diunduh sebagai lampiran", r_.status_code == 200 and "attachment" in r_.headers.get("Content-Disposition", "") and "| fw-mulai |" in r_.get_data(as_text=True))
+r_.close()
+_baris_sebelum = len(logger.baca_log())
+a.post("/admin/log/kosongkan", data={"_t": ta, "yakin": "ya"})
+_folder_arsip = os.path.join(logger.LOG_DIR, "arsip")
+_arsip = os.listdir(_folder_arsip) if os.path.isdir(_folder_arsip) else []
+cek("admin log: dikosongkan, isi lama diarsipkan berizin 600", len(logger.baca_log()) == 1 and "admin-kosongkan-log" in logger.baca_log()[0]
+    and len(_arsip) == 1 and _stat.S_IMODE(os.stat(os.path.join(_folder_arsip, _arsip[0])).st_mode) == 0o600
+    and len(open(os.path.join(_folder_arsip, _arsip[0]), encoding="utf-8").read().splitlines()) >= _baris_sebelum)
+cek("admin log: password tidak pernah tercatat", PASS_ADMIN not in open(os.path.join(_folder_arsip, _arsip[0]), encoding="utf-8").read()
+    and "tebakan-salah" not in open(os.path.join(_folder_arsip, _arsip[0]), encoding="utf-8").read())
+os.chmod(admin.FILE_ADMIN, 0o644)
+cek("admin: peringatan kalau izin file password terlalu longgar", "chmod 600 config/admin.env" in a.get("/admin").get_data(as_text=True))
+os.chmod(admin.FILE_ADMIN, 0o600)
+with a.session_transaction() as s_: s_["admin"] = 1  # pura-pura sudah 30 menit tidak aktif
+cek("admin: sesi kedaluwarsa harus login lagi", a.get("/admin").status_code == 302)
+a.post("/admin/masuk", data={"_t": ta, "password": PASS_ADMIN})
+with a.session_transaction() as s_: ta = s_["csrf"]
+a.post("/admin/keluar", data={"_t": ta})
+cek("admin: setelah keluar kembali jadi pengunjung biasa", a.get("/admin").status_code == 302 and "bilah-admin" not in a.get("/").get_data(as_text=True))
+b = app.test_client(); b.get("/")
+with b.session_transaction() as s_: tb_ = s_["csrf"]
+kode_ = [b.post("/admin/masuk", data={"_t": tb_, "password": f"salah-{i}"}).status_code for i in range(5)]
+r_ = b.post("/admin/masuk", data={"_t": tb_, "password": PASS_ADMIN})
+cek("admin: 5 kali salah, login dikunci sementara walau password benar (429)", kode_ == [401] * 5 and r_.status_code == 429 and b.get("/admin").status_code == 302)
+cek("admin: kunci login hilang setelah 15 menit", admin.terkunci("127.0.0.1") > 0 and admin.terkunci("127.0.0.1", sekarang=__import__("time").time() + 16 * 60) == 0)
+admin.reset()
 os.unlink(tmp.name)
 print("\nSEMUA TES LULUS" if not gagal else f"\n{len(gagal)} TES GAGAL: {gagal}")
 sys.exit(1 if gagal else 0)

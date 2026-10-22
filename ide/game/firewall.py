@@ -10,6 +10,9 @@
 #   - Foto anggota tim di level bos dipakai dengan izin anggota yang bersangkutan.
 #   - Pilihan jawaban dibuat sama-sama masuk akal panjangnya, supaya jawaban tepat tidak mudah ditebak.
 #
+# Tiap level punya "waktu": batas detik untuk menjawab satu tantangan. Menjawab cepat memberi bonus,
+# menjawab setelah waktu habis tetap boleh, tapi poinnya tinggal sedikit (aturannya di backend/firewall.py).
+#
 # Format satu tantangan:
 #   judul      : nama tantangan
 #   situasi    : apa yang sedang terjadi
@@ -49,7 +52,7 @@ TOKOH = {
 LEVEL = [
     # ------------------------------------------------------------------ 1. MUDAH
     {
-        "id": "gerbang", "nama": "Gerbang Password", "tingkat": "Mudah", "poin": 100,
+        "id": "gerbang", "nama": "Gerbang Password", "tingkat": "Mudah", "poin": 100, "waktu": 30,
         "desk": "Password yang kuat dan tidak dipinjamkan.",
         "flag": "YULAB{panjang_mengalahkan_rumit}",
         "tantangan": [
@@ -95,7 +98,7 @@ LEVEL = [
     },
     # ------------------------------------------------------------------ 2. MENENGAH
     {
-        "id": "lapis", "nama": "Lapisan Kedua", "tingkat": "Menengah", "poin": 150,
+        "id": "lapis", "nama": "Lapisan Kedua", "tingkat": "Menengah", "poin": 150, "waktu": 30,
         "desk": "OTP, notifikasi login, dan memilih MFA.",
         "flag": "YULAB{otp_hanya_untukmu}",
         "tantangan": [
@@ -146,7 +149,7 @@ LEVEL = [
     },
     # ------------------------------------------------------------------ 3. SULIT
     {
-        "id": "jejak", "nama": "Jejak Digital", "tingkat": "Sulit", "poin": 200,
+        "id": "jejak", "nama": "Jejak Digital", "tingkat": "Sulit", "poin": 200, "waktu": 35,
         "desk": "Data pribadi di media sosial dan melapor.",
         "flag": "YULAB{privasi_adalah_pertahanan}",
         "tantangan": [
@@ -197,7 +200,7 @@ LEVEL = [
     },
     # ------------------------------------------------------------------ 4. FINAL: BOS
     {
-        "id": "bos", "nama": "Bos: Deepfake YuLab", "tingkat": "Final", "poin": 250, "bos": True,
+        "id": "bos", "nama": "Bos: Deepfake YuLab", "tingkat": "Final", "poin": 250, "waktu": 40, "bos": True,
         "desk": "Penipu menyamar memakai wajah dan suara tim YuLab.",
         "flag": "YULAB{verifikasi_lewat_jalur_lain}",
         "tantangan": [

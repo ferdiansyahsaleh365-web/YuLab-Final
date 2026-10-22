@@ -61,6 +61,10 @@ echo "--- Game Human Firewall Challenge ---"
 echo "Level dimulai            : $(grep -cF '| fw-mulai |' "$LOG")"
 echo "Level lulus              : $(grep -F '| fw-selesai |' "$LOG" | grep -cF 'lulus=1')"
 echo "Bos deepfake dikalahkan  : $(grep -F '| fw-selesai |' "$LOG" | grep -F 'level=bos' | grep -cF 'lulus=1')"
+echo "Jawaban lewat waktu      : $(grep -F '| fw-jawab |' "$LOG" | grep -cF 'telat=1')"
+awk -F ' [|] ' '$3 == "fw-jawab" && match($4, /detik=[0-9]+/) {
+    n++; total += substr($4, RSTART + 6, RLENGTH - 6)
+  } END { if (n) printf "Rata-rata waktu menjawab : %.1f detik (%d jawaban)\n", total / n, n }' "$LOG"
 echo "Tokoh yang paling sering dipilih:"
 awk -F ' [|] ' '$3 == "fw-mulai" && match($4, /tokoh=[a-z]+/) {
     print substr($4, RSTART + 6, RLENGTH - 6)

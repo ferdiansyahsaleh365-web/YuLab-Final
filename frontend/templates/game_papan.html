@@ -3,16 +3,17 @@
 {% block kepala %}{% if layar %}<meta http-equiv="refresh" content="20">{% endif %}{% endblock %}
 {% block isi %}
 <div class="sempit{% if layar %} layar-stand{% endif %}">
-  <h1>Papan skor Detektif Website</h1>
+  {% set fw = jenis == 'firewall' %}
+  <h1>Papan skor {{ 'Human Firewall Challenge' if fw else 'Detektif Website' }}</h1>
   {% if baris %}
   <div class="gulir-tabel">
   <table class="tabel papan">
-    <thead><tr><th>Peringkat</th><th>Nama</th><th>Skor</th><th>Tepat</th><th>Level awal</th><th>Waktu</th></tr></thead>
+    <thead><tr><th>Peringkat</th><th>Nama</th><th>Skor</th>{% if not fw %}<th>Tepat</th><th>Level awal</th>{% endif %}<th>Waktu</th></tr></thead>
     <tbody>
       {% for r in baris %}
       <tr>
         <td>{{ r.peringkat }}</td><td>{{ r.nama }}</td><td><strong>{{ r.skor }}</strong></td>
-        <td>{{ r.benar }}/{{ r.total }}</td><td>{{ r.level|capitalize }}</td><td>{{ r.tanggal }}</td>
+        {% if not fw %}<td>{{ r.benar }}/{{ r.total }}</td><td>{{ r.level|capitalize }}</td>{% endif %}<td>{{ r.tanggal }}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -22,6 +23,7 @@
   <p>Belum ada skor. Jadilah yang pertama.</p>
   {% endif %}
   <p class="redup">Menampilkan 10 skor tertinggi. Nama berasal dari pilihan pemain dan tidak disertai data pribadi.{% if layar %} Halaman ini dimuat ulang otomatis setiap 20 detik.{% endif %}</p>
-  <div class="aksi"><a class="btn" href="{{ url_for('game_awal') }}">Main sekarang</a></div>
+  <div class="aksi"><a class="btn" href="{{ url_for('fw_gerbang') if fw else url_for('game_awal') }}">Main sekarang</a>
+    <a class="btn ghost" href="{{ url_for('game_papan_skor') if fw else url_for('fw_papan_skor') }}">Papan skor {{ 'Detektif Website' if fw else 'Human Firewall' }}</a></div>
 </div>
 {% endblock %}

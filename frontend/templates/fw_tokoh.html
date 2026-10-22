@@ -6,6 +6,7 @@
   <p class="fw-eyebrow">Level {{ lv.tingkat }} · {{ lv.nama }}</p>
   <h1>Pilih tokohmu</h1>
   <p class="pembuka">{{ lv.desk }} Tiap tokoh punya satu kemampuan. Di level unggulannya, kemampuan itu bisa dipakai dua kali.</p>
+  <p class="meta">Waktu: {{ lv.waktu }} detik per {{ 'serangan' if lv.bos else 'tantangan' }}. Menjawab cepat memberi bonus sampai +20%, menjawab setelah waktu habis hanya mendapat 25% poin.</p>
 
   <form method="post" action="{{ url_for('fw_mulai') }}">
     <input type="hidden" name="_t" value="{{ csrf }}">

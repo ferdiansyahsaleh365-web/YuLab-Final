@@ -50,3 +50,23 @@ def izin_log():
     siapkan_log()
     info = os.stat(LOG_FILE)
     return f"{stat.filemode(info.st_mode)}  ({oct(stat.S_IMODE(info.st_mode))[2:]})  {info.st_size} byte  linux/logs/aktivitas.log"
+
+
+def arsipkan_log():
+    """Pindahkan log sekarang ke linux/logs/arsip/aktivitas-<waktu>.log (izin 600), lalu mulai log baru yang kosong.
+    Sama seperti: mkdir -p linux/logs/arsip && mv linux/logs/aktivitas.log linux/logs/arsip/aktivitas-<waktu>.log
+    Mengembalikan nama file arsip."""
+    siapkan_log()
+    folder = os.path.join(LOG_DIR, "arsip")
+    os.makedirs(folder, exist_ok=True)
+    os.chmod(folder, 0o700)
+    nama = f"aktivitas-{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}.log"
+    tujuan = os.path.join(folder, nama)
+    os.replace(LOG_FILE, tujuan)   # pindah dalam satu langkah, tulisan baru masuk ke file baru
+    os.chmod(tujuan, 0o600)
+    siapkan_log()
+    return nama
+
+
+def jumlah_baris_log():
+    return len(baca_log())

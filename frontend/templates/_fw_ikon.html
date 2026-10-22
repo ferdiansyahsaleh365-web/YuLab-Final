@@ -1,11 +1,50 @@
-{# Ikon game Human Firewall Challenge (Tim Front End). Pakai: {% import "_fw_ikon.html" as fwi %} lalu {{ fwi.tokoh('kunci') }} #}
-{% macro tokoh(id) -%}
-<svg class="ikon-tokoh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{# Ikon dan karakter game Human Firewall Challenge (Tim Front End).
+   Pakai: {% import "_fw_ikon.html" as fwi %} lalu {{ fwi.tokoh('kunci') }}, {{ fwi.robot('kunci') }}, {{ fwi.monster() }}.
+   Warna diatur CSS lewat --warna-tokoh (class .tk-<id> pada elemen pembungkus). #}
+
+{# garis ikon tiap tokoh (kotak 24 x 24) #}
+{% macro jalur_ikon(id) -%}
   {%- if id == 'kunci' %}<circle cx="8" cy="15" r="4.2"/><path d="M11.1 12.1 20 3.2M16.5 6.7l2.6 2.6M13.9 9.3l2 2"/>
   {%- elif id == 'perisai' %}<path d="M12 3l8 3v6c0 5-3.4 8.4-8 9.4C7.4 20.4 4 17 4 12V6z"/><path d="M8.6 12.2l2.4 2.4 4.6-4.9"/>
   {%- elif id == 'elang' %}<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3.2"/>
   {%- else %}<path d="M5 21V4"/><path d="M5 4h11.5l-2.3 4.2 2.3 4.3H5"/>
   {%- endif %}
+{%- endmacro %}
+
+{% macro tokoh(id) -%}
+<svg class="ikon-tokoh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ jalur_ikon(id) }}</svg>
+{%- endmacro %}
+
+{# Robot penjaga: tokoh pemain di arena. Matanya dua titik, seperti simpul di logo Jalur YL. #}
+{% macro robot(id) -%}
+<svg class="robot" viewBox="0 0 120 140" aria-hidden="true">
+  <g class="robot-badan">
+    <path class="robot-garis" d="M60 12 V26"/>
+    <circle class="robot-isi robot-antena" cx="60" cy="10" r="6"/>
+    <rect class="robot-kulit" x="26" y="25" width="68" height="48" rx="18"/>
+    <rect class="robot-visor" x="35" y="37" width="50" height="22" rx="11"/>
+    <g class="robot-mata"><circle cx="50" cy="48" r="4.6"/><circle cx="70" cy="48" r="4.6"/></g>
+    <rect class="robot-kulit" x="32" y="79" width="56" height="44" rx="14"/>
+    <g class="robot-lambang" transform="translate(48 89)" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">{{ jalur_ikon(id) }}</g>
+    <circle class="robot-isi robot-tangan kiri" cx="21" cy="97" r="8"/>
+    <circle class="robot-isi robot-tangan kanan" cx="99" cy="97" r="8"/>
+    <rect class="robot-isi" x="40" y="125" width="14" height="10" rx="4"/>
+    <rect class="robot-isi" x="66" y="125" width="14" height="10" rx="4"/>
+  </g>
+</svg>
+{%- endmacro %}
+
+{# Monster "pesan penipu": balon chat bermata dengan kail pancing (phishing = memancing). #}
+{% macro monster() -%}
+<svg class="monster" viewBox="0 0 130 130" aria-hidden="true">
+  <g class="monster-badan">
+    <path class="monster-kail" d="M84 0 V22 a7 7 0 1 1 -14 0"/>
+    <path class="monster-tubuh" d="M22 30 H108 A14 14 0 0 1 122 44 V90 A14 14 0 0 1 108 104 H52 L30 122 V104 H22 A14 14 0 0 1 8 90 V44 A14 14 0 0 1 22 30 Z"/>
+    <circle class="monster-putih" cx="48" cy="64" r="11"/><circle class="monster-putih" cx="84" cy="64" r="11"/>
+    <g class="monster-pupil"><circle cx="51" cy="66" r="4.8"/><circle cx="81" cy="66" r="4.8"/></g>
+    <path class="monster-alis" d="M34 49 L58 56 M98 49 L74 56"/>
+    <path class="monster-mulut" d="M44 88 l7 -6 l7 6 l7 -6 l7 6 l7 -6 l7 6"/>
+  </g>
 </svg>
 {%- endmacro %}
 
@@ -21,7 +60,30 @@
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5c2.6 1 5.3 1.5 8 1.5s5.4-.5 8-1.5v6c0 5-3.6 8.5-8 8.5s-8-3.5-8-8.5z"/><path d="M8 11.5h2.5M13.5 11.5H16M9 15.5c1.9 1 4.1 1 6 0"/></svg>
 {%- endmacro %}
 
-{# Simbol Jalur YL untuk daun pintu gerbang (warna dari CSS) #}
+{# Simbol Jalur YL untuk daun pintu gerbang dan lencana (warna dari CSS) #}
 {% macro simbol() -%}
 <svg class="gerbang-simbol" viewBox="16 14 88 90" aria-hidden="true"><path d="M28 26 L52 54 L76 26 M52 54 V92 H88" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="26" r="10"/><circle cx="76" cy="26" r="10"/><circle cx="92" cy="92" r="10"/></svg>
+{%- endmacro %}
+
+{# Bos hologram 3D dari CSS: kepala wireframe (lingkaran yang diputar di ruang 3D), layar wajah melengkung
+   dari 12 irisan foto, dan cincin halo. Gerakannya diatur CSS bagian 14 dan fw.js. #}
+{% macro bos3d(anggota) -%}
+<div class="bos3d" data-bos3d{% if anggota and anggota.foto %} data-foto="{{ anggota.foto }}" style="--foto: url('{{ anggota.foto }}')"{% endif %}>
+  <div class="bos3d-panggung">
+    <div class="bos3d-tarik">
+      <div class="bos3d-putar">
+        <div class="bos3d-kepala">
+          {%- for i in range(8) %}<i class="meridian" style="--i: {{ i }}"></i>{% endfor -%}
+          {%- for y, d in [(-52, 94), (-28, 128), (0, 140), (28, 128), (52, 94)] %}<i class="paralel" style="--y: {{ y }}px; --d: {{ d }}px"></i>{% endfor -%}
+        </div>
+        <div class="bos3d-wajah">{% for i in range(12) %}<i style="--i: {{ i }}"></i>{% endfor %}</div>
+        <i class="bos3d-halo"></i>
+      </div>
+    </div>
+    <i class="bos3d-sinar"></i><i class="bos3d-alas"></i>
+  </div>
+  <div class="bos3d-pecahan"></div>
+  {% if anggota and anggota.foto %}<img class="bos3d-cadangan" src="{{ anggota.foto }}" alt="">{% endif %}
+  <span class="cap-palsu">Deepfake</span>
+</div>
 {%- endmacro %}

@@ -2,7 +2,7 @@
 {% import "_fw_ikon.html" as fwi %}
 {% block title %}Hasil {{ r.level.nama }}{% endblock %}
 {% block isi %}
-<div class="sempit">
+<div class="sempit"{% if r.lulus %} data-rayakan="{{ 'besar' if tamat and r.level.bos else 'kecil' }}"{% endif %}>
   <p class="fw-eyebrow">{{ r.level.tingkat }} · {{ r.level.nama }}</p>
   {% if r.lulus and r.level.bos %}
   <h1>Bos kalah! Semua topeng terbongkar.</h1>
@@ -17,9 +17,9 @@
 
   <section class="hasil">
     <table class="rincian-poin">
-      <tr><td>Poin dari tindakan yang tepat</td><td>{{ r.skor }}</td></tr>
+      <tr><td>Poin dari tindakan yang tepat (termasuk bonus cepat)</td><td>{{ r.skor }}</td></tr>
       <tr><td>Bonus nyawa ({{ r.nyawa }} &times; 50)</td><td>+{{ r.bonus }}</td></tr>
-      <tr class="jumlah"><td>Skor level (maksimal {{ r.maks }})</td><td>{{ r.total }}</td></tr>
+      <tr class="jumlah"><td>Skor level (maksimal {{ r.maks }})</td><td data-hitung="{{ r.total }}">{{ r.total }}</td></tr>
     </table>
     {% if r.flag %}<p class="flag-dapat">Flag kamu <code>{{ r.flag }}</code></p>{% endif %}
   </section>
@@ -36,10 +36,28 @@
   </section>
   {% endif %}
 
+  {% if tamat and r.level.bos and r.lulus %}
+  <section id="papan">
+    <h2>Papan skor Human Firewall</h2>
+    {% if kirim %}
+    <p>Skormu masuk papan skor sebagai <strong>{{ kirim.nama }}</strong> di peringkat {{ kirim.peringkat }}.</p>
+    {% else %}
+    <form method="post" action="{{ url_for('fw_papan') }}" class="form">
+      <input type="hidden" name="_t" value="{{ csrf }}">
+      <label for="nama">Nama di papan skor (opsional, cukup nama panggilan)</label>
+      <input id="nama" name="nama" maxlength="20" value="{{ panggilan }}" autocomplete="off" placeholder="Kosongkan untuk tampil sebagai Anonim">
+      <p class="redup">Skor yang dimasukkan adalah skor total keempat level ({{ total }}). Nama ini bisa dilihat pengunjung lain, jadi jangan pakai nama lengkap.</p>
+      <button class="btn" type="submit">Masukkan skor ke papan skor</button>
+    </form>
+    {% endif %}
+    <p><a href="{{ url_for('fw_papan_skor') }}">Lihat papan skor Human Firewall</a></p>
+  </section>
+  {% endif %}
+
   <h2>Rincian</h2>
   <ul class="daftar-ringan">
     {% for b in r.baris %}
-    <li>{{ b.judul }} <span class="status {% if b.kode in (1, 2) %}s-cukup{% elif b.kode == 3 %}s-sedang{% else %}s-lemah{% endif %}">{{ b.hasil }}</span></li>
+    <li><span>{{ b.judul }}{% if b.detik is not none %} <span class="meta">{{ b.detik }} dtk</span>{% endif %}</span> <span class="status {% if b.kode in (1, 2) %}s-cukup{% elif b.kode == 3 %}s-sedang{% else %}s-lemah{% endif %}">{{ b.hasil }}</span></li>
     {% endfor %}
   </ul>
   <p class="meta">Tokoh: {{ tk.nama }} ({{ tk.kemampuan }}).</p>

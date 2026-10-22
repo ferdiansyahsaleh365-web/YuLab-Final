@@ -9,16 +9,25 @@
 #   Di level bos, serangan yang lolos (dijawab keliru) datang lagi di akhir, jadi bos baru kalah
 #   kalau semua topengnya terbongkar.
 #
+# Timer: tiap tantangan punya batas waktu (field "waktu" di level). Waktu dihitung di SERVER dari saat
+# tantangan tampil (state["t0"]), jadi tidak bisa dicurangi dengan mengubah jam di browser.
+#   menjawab tepat sebelum waktu habis : poin dasar + bonus (makin cepat makin besar, maksimal +20%)
+#   menjawab tepat setelah waktu habis : hanya 25% poin dasar
+#
 # Sama seperti backend/game.py: semua fungsi menerima dan mengembalikan dict "state" biasa supaya mudah dites.
 # State hanya berisi angka dan id. Kunci jawaban tetap di ide/game/firewall.py dan diperiksa di server,
 # karena session bisa dibaca pemain.
 
 import random
+import time
 
 from ide.game.firewall import LEVEL, TOKOH
 
 NYAWA_AWAL = 3
-BONUS_NYAWA = 50   # bonus per nyawa tersisa saat lulus level
+BONUS_NYAWA = 50     # bonus per nyawa tersisa saat lulus level
+BONUS_WAKTU = 20     # persen bonus maksimal kalau menjawab seketika
+POIN_TELAT = 25      # persen poin dasar kalau menjawab setelah waktu habis
+TOLERANSI = 1        # detik kelonggaran untuk jeda jaringan
 
 _PER_ID = {lv["id"]: lv for lv in LEVEL}
 URUTAN = [lv["id"] for lv in LEVEL]
@@ -52,7 +61,38 @@ def peta(progres):
 
 def skor_maksimal(level_id):
     lv = cari_level(level_id)
-    return lv["poin"] * len(lv["tantangan"]) + NYAWA_AWAL * BONUS_NYAWA
+    return lv["poin"] * (100 + BONUS_WAKTU) // 100 * len(lv["tantangan"]) + NYAWA_AWAL * BONUS_NYAWA
+
+
+def waktu_level(level_id):
+    return cari_level(level_id).get("waktu", 30)
+
+
+def _jam(sekarang):
+    return time.time() if sekarang is None else sekarang
+
+
+def detik_berjalan(state, sekarang=None):
+    return max(_jam(sekarang) - state["t0"], 0)
+
+
+def sisa_waktu(state, sekarang=None):
+    """Sisa detik untuk tantangan sekarang (0 kalau sudah habis). Dipakai timer di halaman."""
+    return max(waktu_level(state["lv"]) - detik_berjalan(state, sekarang), 0)
+
+
+def hitung_poin(dasar, waktu, detik):
+    """Poin jawaban tepat. Mengembalikan (poin, bonus, telat).
+
+    Contoh level Mudah (dasar 100, waktu 30 detik):
+      dijawab di detik 6  -> sisa 24 dari 30 -> bonus 100 x 20% x 24/30 = 16 -> 116 poin
+      dijawab di detik 40 -> waktu habis     -> 100 x 25% = 25 poin
+    """
+    if detik > waktu + TOLERANSI:
+        return dasar * POIN_TELAT // 100, 0, True
+    sisa = max(waktu - detik, 0)
+    bonus = int(dasar * BONUS_WAKTU * sisa // (100 * waktu))
+    return dasar + bonus, bonus, False
 
 
 def jatah_kemampuan(tokoh_id, level_id):
@@ -62,7 +102,7 @@ def jatah_kemampuan(tokoh_id, level_id):
 
 # ---------- Satu permainan level ----------
 
-def mulai(level_id, tokoh_id, progres):
+def mulai(level_id, tokoh_id, progres, sekarang=None):
     """Buat state level baru. None kalau level/tokoh tidak dikenal atau levelnya masih terkunci."""
     lv = cari_level(level_id)
     if not lv or tokoh_id not in TOKOH or not terbuka(progres, level_id):
@@ -82,6 +122,7 @@ def mulai(level_id, tokoh_id, progres):
         "riwayat": [],        # [nomor tantangan, hasil] hasil: 1 tepat, 0 keliru, 2 dilaporkan, 3 keliru tapi ditahan perisai
         "terakhir": None,
         "bonus": 0,
+        "t0": _jam(sekarang),  # kapan tantangan sekarang mulai tampil (untuk timer)
     }
 
 
@@ -110,7 +151,7 @@ def bisa_pakai_kemampuan(state):
     return True  # pelapor
 
 
-def pakai_kemampuan(state, acak=random):
+def pakai_kemampuan(state, acak=random, sekarang=None):
     """Jalankan kemampuan tokoh. Mengembalikan nama efeknya, atau None kalau tidak bisa dipakai."""
     if not bisa_pakai_kemampuan(state):
         return None
@@ -130,13 +171,15 @@ def pakai_kemampuan(state, acak=random):
     state["skor"] += poin
     if no not in state["tumbang"]:
         state["tumbang"].append(no)
-    state["riwayat"].append([no, 2])
-    state["terakhir"] = {"no": no, "pilihan": None, "tepat": True, "lapor": True, "perisai": False, "poin": poin}
+    detik = int(detik_berjalan(state, sekarang))
+    state["riwayat"].append([no, 2, detik])
+    state["terakhir"] = {"no": no, "pilihan": None, "tepat": True, "lapor": True, "perisai": False, "poin": poin,
+                         "bonus": 0, "telat": False, "detik": detik, "skor_lama": state["skor"] - poin}
     state["fase"] = "hasil"
     return "lapor"
 
 
-def jawab(state, pilihan):
+def jawab(state, pilihan, sekarang=None):
     """Periksa pilihan pemain. Mengembalikan ringkasan hasil, atau None kalau tidak sah."""
     t = tantangan_sekarang(state)
     if not t or state["fase"] != "main":
@@ -145,26 +188,29 @@ def jawab(state, pilihan):
         return None
     lv = cari_level(state["lv"])
     no = nomor_sekarang(state)
+    detik = int(detik_berjalan(state, sekarang))
+    skor_lama = state["skor"]
     tepat = pilihan == t["benar"]
     perisai = False
-    poin = 0
+    poin, bonus, telat = 0, 0, False
     if tepat:
-        poin = lv["poin"]
+        poin, bonus, telat = hitung_poin(lv["poin"], waktu_level(state["lv"]), detik)
         state["skor"] += poin
         if no not in state["tumbang"]:
             state["tumbang"].append(no)
-        state["riwayat"].append([no, 1])
+        state["riwayat"].append([no, 1, detik])
     else:
         if state["tk"] == "perisai" and state["sisa"] > 0:
             state["sisa"] -= 1
             perisai = True
-            state["riwayat"].append([no, 3])
+            state["riwayat"].append([no, 3, detik])
         else:
             state["nyawa"] -= 1
-            state["riwayat"].append([no, 0])
+            state["riwayat"].append([no, 0, detik])
         if lv.get("bos"):
             state["urutan"].append(no)  # serangan yang lolos datang lagi di akhir
-    state["terakhir"] = {"no": no, "pilihan": pilihan, "tepat": tepat, "lapor": False, "perisai": perisai, "poin": poin}
+    state["terakhir"] = {"no": no, "pilihan": pilihan, "tepat": tepat, "lapor": False, "perisai": perisai, "poin": poin,
+                         "bonus": bonus, "telat": telat, "detik": detik, "skor_lama": skor_lama}
     state["fase"] = "hasil"
     return state["terakhir"]
 
@@ -173,7 +219,7 @@ def masih_lanjut(state):
     return state["nyawa"] > 0 and state["ke"] + 1 < len(state["urutan"])
 
 
-def lanjut(state):
+def lanjut(state, sekarang=None):
     """Pindah ke tantangan berikutnya, atau akhiri level. Hanya boleh setelah menjawab."""
     if not state or state["fase"] != "hasil":
         return False
@@ -183,6 +229,7 @@ def lanjut(state):
         state["hapus"] = None
         state["sorot"] = False
         state["terakhir"] = None
+        state["t0"] = _jam(sekarang)
     else:
         state["fase"] = "selesai"
         state["bonus"] = state["nyawa"] * BONUS_NYAWA if lulus(state) else 0
@@ -219,7 +266,8 @@ def rekap(state):
     """Ringkasan untuk halaman hasil level."""
     lv = cari_level(state["lv"])
     label = {1: "Tepat", 0: "Keliru", 2: "Dilaporkan", 3: "Keliru, ditahan perisai"}
-    baris = [{"judul": lv["tantangan"][no]["judul"], "hasil": label[h], "kode": h} for no, h in state["riwayat"]]
+    baris = [{"judul": lv["tantangan"][r[0]]["judul"], "hasil": label[r[1]], "kode": r[1], "detik": r[2] if len(r) > 2 else None}
+             for r in state["riwayat"]]
     return {"level": lv, "lulus": lulus(state), "skor": state["skor"], "bonus": state["bonus"], "nyawa": state["nyawa"],
             "total": skor_akhir(state), "maks": skor_maksimal(state["lv"]), "baris": baris,
             "flag": lv["flag"] if lulus(state) else None}

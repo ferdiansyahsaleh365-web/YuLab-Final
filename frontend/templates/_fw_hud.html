@@ -1,0 +1,34 @@
+{# Bilah status Human Firewall: level, nomor tantangan, skor, timer, nyawa (dan info bos di level final).
+   Dipakai fw_main.html dan dikirim ulang lewat fetch setiap kali pemain menjawab (lihat _balas_fw di app.py). #}
+{% set label_tantangan = 'Serangan' if lv.bos else 'Tantangan' %}
+<div class="hud" role="status" aria-label="Status permainan">
+  <span>{{ lv.nama }}</span>
+  <span>{{ label_tantangan }} {{ posisi }} dari {{ jumlah }}</span>
+  <span>Skor <strong data-skor>{{ state.skor }}</strong></span>
+  {% if state.fase == 'main' %}
+  <span class="timer{% if sisa <= 0 %} habis{% endif %}" data-timer data-sisa="{{ '%.1f'|format(sisa) }}" data-waktu="{{ waktu }}">
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+      <circle class="timer-dasar" cx="18" cy="18" r="15.5"/>
+      <circle class="timer-isi" cx="18" cy="18" r="15.5" pathLength="100" style="stroke-dashoffset: {{ '%.1f'|format(100 - 100 * sisa / waktu) }}"/>
+    </svg>
+    <span class="timer-angka" data-timer-angka>{{ sisa|round(0, 'ceil')|int }}</span>
+    <span class="timer-label" data-timer-label>{% if sisa <= 0 %}Waktu habis, poin tinggal 25%{% else %}detik{% endif %}</span>
+  </span>
+  {% elif hasil %}
+  <span class="timer selesai">{{ hasil.detik }} dtk{% if hasil.telat %} (telat){% endif %}</span>
+  {% endif %}
+  <span class="nyawa" aria-label="Nyawa {{ state.nyawa }} dari {{ nyawa_awal }}">
+    {% for i in range(nyawa_awal) %}<span class="hati{% if i >= state.nyawa %} kosong{% endif %}{% if hasil and not hasil.tepat and not hasil.perisai and i == state.nyawa %} baru-hilang{% endif %}" aria-hidden="true">{% if i < state.nyawa %}&#9829;{% else %}&#9825;{% endif %}</span>{% endfor %}
+  </span>
+</div>
+{% if lv.bos and anggota %}
+{% set total_topeng = lv.tantangan|length %}
+{% set sisa_topeng = total_topeng - state.tumbang|length %}
+<div class="bos-info">
+  <p><span class="fw-eyebrow">Bos terakhir · Deepfake YuLab</span> Sedang menyamar sebagai <strong>{{ anggota.nama }}</strong>.</p>
+  <div class="bar-topeng" role="img" aria-label="Topeng bos tersisa {{ sisa_topeng }} dari {{ total_topeng }}">
+    {% for i in range(total_topeng) %}<i{% if i in state.tumbang %} class="pecah"{% endif %}></i>{% endfor %}
+  </div>
+  <p class="meta">Topeng tersisa {{ sisa_topeng }} dari {{ total_topeng }}. Serangan yang lolos akan datang lagi.</p>
+</div>
+{% endif %}

@@ -2,17 +2,19 @@
 # Tim Back End: server dan halaman (Flask).
 # Jalankan dari folder utama:  python3 run.py   lalu buka http://127.0.0.1:5000
 
+import math
 import os
 import re
 import secrets
 import time
+from functools import wraps
 
 from markupsafe import Markup
-from flask import Flask, render_template, request, session, redirect, url_for, abort, flash, send_from_directory
+from flask import Flask, render_template, request, session, redirect, url_for, abort, flash, jsonify, send_file, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import ide
-from backend import analisis as skor_pesan, diagnostik, firewall, game, konfigurasi, pembatas, tools_api
+from backend import admin, analisis as skor_pesan, diagnostik, firewall, game, konfigurasi, pembatas, statistik, tools_api
 from ide.game import KEPUTUSAN, LEVEL
 from linux import logger, papan_skor, terminal
 
@@ -139,7 +141,8 @@ def data_umum():
                 avatar = {"emoji": c["emoji"], "foto": None}
     session.setdefault("csrf", secrets.token_hex(16))
     return {"csrf": session["csrf"], "avatar": avatar, "daftar_karakter": ide.KARAKTER, "pilihan_karakter": k,
-            "punya_hasil": "diag" in session, "panggilan": session.get("panggilan", "")}
+            "punya_hasil": "diag" in session, "panggilan": session.get("panggilan", ""),
+            "admin_aktif": "admin" in session and admin.aktif(session)}
 
 
 @app.before_request
@@ -157,6 +160,8 @@ def header_aman(resp):
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    if request.path.startswith("/admin"):
+        resp.headers["Cache-Control"] = "no-store"  # halaman admin tidak disimpan di cache browser
     return resp
 
 
@@ -543,6 +548,9 @@ def game_papan_skor():
 # ---------- Game Human Firewall Challenge ----------
 # Logika ada di backend/firewall.py, isi level dan tokoh di ide/game/firewall.py.
 # Session: "fw" = progres {id_level: skor terbaik}, "fwm" = level yang sedang dimainkan.
+# Halaman bekerja dengan form biasa (tanpa JavaScript). Kalau JavaScript aktif, frontend/static/js/fw.js
+# mengirim form lewat fetch dengan header X-Fw: 1, lalu server membalas JSON berisi potongan HTML
+# (_fw_hud.html dan _fw_isi.html) dan "efek" untuk animasi dan suara. Kunci jawaban tetap hanya di server.
 
 def _progres_fw():
     return dict(session.get("fw", {}))
@@ -557,6 +565,37 @@ def _anggota_bos(t):
     return {"nama": a["nama"], "panggilan": a["nama"].split()[0], "foto": foto}
 
 
+def _konteks_fw(state):
+    lv = firewall.cari_level(state["lv"])
+    t = firewall.tantangan_sekarang(state)
+    return dict(state=state, lv=lv, t=t, tk=firewall.TOKOH[state["tk"]], hasil=state["terakhir"],
+                bisa_pakai=firewall.bisa_pakai_kemampuan(state), lanjut_ada=firewall.masih_lanjut(state),
+                nyawa_awal=firewall.NYAWA_AWAL, anggota=_anggota_bos(t),
+                materi=_materi_teka(t) if state["terakhir"] and t else [],
+                posisi=state["ke"] + 1, jumlah=len(state["urutan"]),
+                sisa=firewall.sisa_waktu(state), waktu=firewall.waktu_level(state["lv"]))
+
+
+def _minta_json():
+    return request.headers.get("X-Fw") == "1"
+
+
+def _balas_fw(state, efek=None):
+    """Balasan untuk fetch: potongan HTML terbaru + efek untuk animasi. Tanpa JavaScript: redirect biasa."""
+    if not _minta_json():
+        if state and state["fase"] == "selesai":
+            return redirect(url_for("fw_hasil"))
+        tujuan = "#hasil" if state and state["fase"] == "hasil" else "#tantangan"
+        return redirect(url_for("fw_main") + tujuan if state else url_for("fw_peta"))
+    if not state:
+        return jsonify(ok=False, ke=url_for("fw_peta"))
+    if state["fase"] == "selesai":
+        return jsonify(ok=True, efek=efek, selesai=url_for("fw_hasil"), lulus=firewall.lulus(state))
+    k = _konteks_fw(state)
+    return jsonify(ok=efek is not None, efek=efek, bos=k["anggota"],
+                   hud=render_template("_fw_hud.html", **k), isi=render_template("_fw_isi.html", **k))
+
+
 @app.route("/firewall")
 def fw_gerbang():
     return render_template("fw_gerbang.html", sedang=session.get("fwm"), progres=_progres_fw())
@@ -565,9 +604,14 @@ def fw_gerbang():
 @app.route("/firewall/peta")
 def fw_peta():
     progres = _progres_fw()
-    return render_template("fw_peta.html", simpul=firewall.peta(progres), progres=progres,
+    simpul = firewall.peta(progres)
+    sedang = session.get("fwm")
+    # posisi bidak: level terbuka pertama yang belum lulus (atau level terakhir kalau semua sudah lulus)
+    posisi = next((s["no"] - 1 for s in simpul if s["status"] == "terbuka"), len(simpul) - 1)
+    return render_template("fw_peta.html", simpul=simpul, progres=progres, posisi=posisi,
+                           baru=session.pop("fw_baru", None), tokoh_bidak=(sedang or {}).get("tk", "perisai"),
                            total=firewall.total_progres(progres), tamat=firewall.tamat(progres),
-                           level_fw={lv["id"]: lv for lv in firewall.LEVEL}, sedang=session.get("fwm"))
+                           level_fw={lv["id"]: lv for lv in firewall.LEVEL}, sedang=sedang)
 
 
 @app.route("/firewall/tokoh/<level_id>")
@@ -600,51 +644,56 @@ def fw_main():
         return redirect(url_for("fw_peta"))
     if state["fase"] == "selesai":
         return redirect(url_for("fw_hasil"))
-    lv = firewall.cari_level(state["lv"])
-    t = firewall.tantangan_sekarang(state)
-    return render_template("fw_main.html", state=state, lv=lv, t=t, tk=firewall.TOKOH[state["tk"]],
-                           hasil=state["terakhir"], bisa_pakai=firewall.bisa_pakai_kemampuan(state),
-                           lanjut_ada=firewall.masih_lanjut(state), nyawa_awal=firewall.NYAWA_AWAL,
-                           anggota=_anggota_bos(t), materi=_materi_teka(t) if state["terakhir"] else [],
-                           posisi=state["ke"] + 1, jumlah=len(state["urutan"]))
+    return render_template("fw_main.html", **_konteks_fw(state))
 
 
 @app.route("/firewall/kemampuan", methods=["POST"])
 def fw_kemampuan():
     state = session.get("fwm")
-    efek = firewall.pakai_kemampuan(state) if state else None
-    if efek:
-        session["fwm"] = state
-        logger.tulis_log(pseudonim(), "fw-kemampuan", f"level={state['lv']} tokoh={state['tk']} efek={efek}")
-    return redirect(url_for("fw_main") + ("#hasil" if efek == "lapor" else "#tantangan"))
+    efek = None
+    if state:
+        skor_lama = state["skor"]
+        jenis = firewall.pakai_kemampuan(state)
+        if jenis:
+            session["fwm"] = state
+            efek = {"jenis": jenis, "skor_lama": skor_lama, "skor": state["skor"], "nyawa": state["nyawa"]}
+            logger.tulis_log(pseudonim(), "fw-kemampuan", f"level={state['lv']} tokoh={state['tk']} efek={jenis}")
+    return _balas_fw(state, efek)
 
 
 @app.route("/firewall/jawab", methods=["POST"])
 def fw_jawab():
     state = session.get("fwm")
     pilihan = request.form.get("pilihan", "")
+    efek = None
     if state and pilihan.isdigit():
         hasil = firewall.jawab(state, int(pilihan))
         if hasil:
             session["fwm"] = state
+            efek = {"jenis": "jawab", "tepat": hasil["tepat"], "perisai": hasil["perisai"], "telat": hasil["telat"],
+                    "poin": hasil["poin"], "skor_lama": hasil["skor_lama"], "skor": state["skor"], "nyawa": state["nyawa"]}
             logger.tulis_log(pseudonim(), "fw-jawab", f"level={state['lv']} no={hasil['no']} tepat={int(hasil['tepat'])} "
-                             f"perisai={int(hasil['perisai'])}")
-    return redirect(url_for("fw_main") + "#hasil")
+                             f"perisai={int(hasil['perisai'])} detik={hasil['detik']} telat={int(hasil['telat'])}")
+    return _balas_fw(state, efek)
 
 
 @app.route("/firewall/lanjut", methods=["POST"])
 def fw_lanjut():
     state = session.get("fwm")
+    efek = None
     if state and firewall.lanjut(state):
         session["fwm"] = state
+        efek = {"jenis": "lanjut"}
         if state["fase"] == "selesai":
             progres = _progres_fw()
-            firewall.simpan_progres(progres, state)
+            if firewall.simpan_progres(progres, state):
+                berikut = firewall.level_berikutnya(state["lv"])
+                if berikut:
+                    session["fw_baru"] = firewall.URUTAN.index(berikut)  # peta menganimasikan bidak ke level baru
             session["fw"] = progres
             logger.tulis_log(pseudonim(), "fw-selesai", f"level={state['lv']} lulus={int(firewall.lulus(state))} "
                              f"skor={firewall.skor_akhir(state)}")
-            return redirect(url_for("fw_hasil"))
-    return redirect(url_for("fw_main") + "#tantangan")
+    return _balas_fw(state, efek)
 
 
 @app.route("/firewall/hasil")
@@ -659,16 +708,145 @@ def fw_hasil():
     return render_template("fw_hasil.html", r=firewall.rekap(state), state=state, tk=firewall.TOKOH[state["tk"]],
                            berikut=firewall.cari_level(berikut) if berikut else None, progres=progres,
                            total=firewall.total_progres(progres), tamat=firewall.tamat(progres),
+                           kirim=session.get("fw_kirim"),
                            semua_flag=[lv["flag"] for lv in firewall.LEVEL if lv["id"] in progres])
+
+
+@app.route("/firewall/papan", methods=["POST"])
+def fw_papan():
+    """Masukkan skor total Human Firewall ke papan skor (sekali, setelah keempat level lulus)."""
+    progres = _progres_fw()
+    if firewall.tamat(progres) and not session.get("fw_kirim"):
+        total = firewall.total_progres(progres)
+        nama, peringkat = papan_skor.tambah(request.form.get("nama", ""), total, len(progres), len(firewall.URUTAN),
+                                            "tamat", jenis="firewall")
+        session["fw_kirim"] = {"nama": nama, "peringkat": peringkat}
+        logger.tulis_log(pseudonim(), "fw-papan", f"skor={total} peringkat={peringkat}")  # nama tidak dicatat
+    return redirect(url_for("fw_hasil") + "#papan")
+
+
+@app.route("/firewall/papan-skor")
+def fw_papan_skor():
+    return render_template("game_papan.html", baris=papan_skor.teratas(10, "firewall"), jenis="firewall",
+                           layar=request.args.get("layar") == "1")
 
 
 @app.route("/firewall/reset", methods=["POST"])
 def fw_reset():
     """Untuk stand: hapus progres game ini saja supaya pengunjung berikutnya mulai dari level pertama."""
-    session.pop("fw", None)
-    session.pop("fwm", None)
+    for k in ("fw", "fwm", "fw_kirim", "fw_baru"):
+        session.pop(k, None)
     logger.tulis_log(pseudonim(), "fw-reset", "")
     return redirect(url_for("fw_gerbang"))
+
+
+# ---------- Admin ----------
+# Login dan pengamanan ada di backend/admin.py, statistik di backend/statistik.py.
+# Pengunjung tidak punya akun. Semua halaman /admin diperiksa di server lewat perlu_admin.
+
+def perlu_admin(fungsi):
+    @wraps(fungsi)
+    def bungkus(*args, **kwargs):
+        if not admin.aktif(session):
+            if request.method == "POST":
+                abort(403)
+            return redirect(url_for("admin_masuk"))
+        return fungsi(*args, **kwargs)
+    return bungkus
+
+
+NAMA_PAPAN = {"detektif": "Detektif Website", "firewall": "Human Firewall Challenge"}
+
+
+@app.route("/admin/masuk", methods=["GET", "POST"])
+def admin_masuk():
+    if admin.aktif(session):
+        return redirect(url_for("admin_dasbor"))
+    galat, kode = None, 200
+    alamat = request.remote_addr or "?"
+    if request.method == "POST":
+        sisa = admin.terkunci(alamat)
+        if sisa:
+            galat, kode = f"Terlalu banyak percobaan yang salah. Coba lagi dalam {math.ceil(sisa / 60)} menit.", 429
+        elif not admin.sudah_diatur():
+            galat = "Password admin belum diatur di server."
+        elif admin.cek_password(request.form.get("password", "")):
+            admin.bersihkan_gagal(alamat)
+            session["csrf"] = secrets.token_hex(16)  # token baru setelah login
+            admin.masuk(session)
+            logger.tulis_log(pseudonim(), "admin-masuk", "")
+            return redirect(url_for("admin_dasbor"))
+        else:
+            admin.catat_gagal(alamat)
+            logger.tulis_log(pseudonim(), "admin-gagal", "")  # password tidak pernah dicatat
+            galat, kode = "Password salah.", 401
+    return render_template("admin_masuk.html", galat=galat, diatur=admin.sudah_diatur()), kode
+
+
+@app.route("/admin/keluar", methods=["POST"])
+def admin_keluar():
+    admin.keluar(session)
+    return redirect(url_for("beranda"))
+
+
+@app.route("/admin")
+@perlu_admin
+def admin_dasbor():
+    baris_log = logger.baca_log()
+    return render_template("admin.html", st=statistik.ringkas(baris_log), nama_papan=NAMA_PAPAN,
+                           papan={j: papan_skor.teratas(100, j) for j in papan_skor.JENIS},
+                           jumlah={j: papan_skor.jumlah(j) for j in papan_skor.JENIS},
+                           log_izin=logger.izin_log(), log_hash=logger.hash_log(), log_baris=len(baris_log),
+                           peringatan=[p for p in (admin.peringatan_izin(),) if p])
+
+
+@app.route("/admin/papan/<jenis>/reset", methods=["POST"])
+@perlu_admin
+def admin_reset_papan(jenis):
+    if jenis not in papan_skor.JENIS:
+        abort(404)
+    if request.form.get("yakin") != "ya":
+        flash("Centang dulu konfirmasinya sebelum mengosongkan papan skor.")
+    else:
+        cadangan = papan_skor.reset(jenis)
+        logger.tulis_log(pseudonim(), "admin-reset-papan", f"jenis={jenis}")
+        flash(f"Papan skor {NAMA_PAPAN[jenis]} dikosongkan. Cadangan: linux/data/cadangan/{cadangan}")
+    return redirect(url_for("admin_dasbor") + "#papan-" + jenis)
+
+
+@app.route("/admin/papan/<jenis>/hapus", methods=["POST"])
+@perlu_admin
+def admin_hapus_skor(jenis):
+    if jenis not in papan_skor.JENIS:
+        abort(404)
+    baris, skor = request.form.get("baris", ""), request.form.get("skor", "")
+    if baris.isdigit() and skor.isdigit() and papan_skor.hapus(jenis, int(baris), request.form.get("nama", ""), int(skor)):
+        logger.tulis_log(pseudonim(), "admin-hapus-skor", f"jenis={jenis} skor={skor}")
+        flash("Satu skor dihapus.")
+    else:
+        flash("Skor itu tidak ditemukan. Mungkin papan skor sudah berubah, muat ulang halaman ini.")
+    return redirect(url_for("admin_dasbor") + "#papan-" + jenis)
+
+
+@app.route("/admin/log/unduh")
+@perlu_admin
+def admin_unduh_log():
+    logger.tulis_log(pseudonim(), "admin-unduh-log", "")
+    logger.siapkan_log()
+    return send_file(logger.LOG_FILE, mimetype="text/plain", as_attachment=True,
+                     download_name=f"aktivitas-yulab-{time.strftime('%Y%m%d-%H%M')}.log", max_age=0)
+
+
+@app.route("/admin/log/kosongkan", methods=["POST"])
+@perlu_admin
+def admin_kosongkan_log():
+    if request.form.get("yakin") != "ya":
+        flash("Centang dulu konfirmasinya sebelum mengosongkan log.")
+    else:
+        arsip = logger.arsipkan_log()
+        logger.tulis_log(pseudonim(), "admin-kosongkan-log", "")
+        flash(f"Log dikosongkan. Isi lamanya dipindahkan ke linux/logs/arsip/{arsip}")
+    return redirect(url_for("admin_dasbor") + "#log")
 
 
 @app.route("/tentang")
