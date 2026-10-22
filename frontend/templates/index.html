@@ -108,4 +108,15 @@
     {% endfor %}
   </ol>
 </section>
+
+{# Ajakan memasang versi aplikasi (PWA). Tombolnya dimunculkan yulab.js kalau browser mendukung;
+   tanpa itu, petunjuk lewat menu Chrome tetap terbaca. Disembunyikan kalau sudah dibuka sebagai aplikasi. #}
+<section class="kotak kartu-pasang" aria-labelledby="judul-pasang" data-kartu-pasang>
+  <img class="kartu-pasang-ikon" src="{{ url_for('static', filename='img/logo/ikon-192.png') }}" alt="" width="64" height="64">
+  <div>
+    <h2 id="judul-pasang">Pasang YuLab di HP</h2>
+    <p data-pasang-teks>Biar bisa dibuka langsung dari layar utama seperti aplikasi, tanpa mengetik alamat. Di Chrome Android: ketuk menu <strong>&#8942;</strong> lalu <strong>Instal aplikasi</strong> (atau <strong>Tambahkan ke layar utama</strong>).</p>
+    <button class="btn" type="button" data-pasang hidden>Instal aplikasi</button>
+  </div>
+</section>
 {% endblock %}

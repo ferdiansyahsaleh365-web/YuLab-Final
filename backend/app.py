@@ -866,6 +866,60 @@ def favicon():
                                mimetype="image/vnd.microsoft.icon", max_age=86400)
 
 
+# ---------- Aplikasi Android (PWA) ----------
+# Website bisa diinstal di HP seperti aplikasi. Butuh 3 hal:
+#   1. manifest  : nama, ikon, dan warna aplikasi (dibaca Chrome saat menawarkan "Instal aplikasi")
+#   2. service worker (frontend/static/js/sw.js) : menampilkan halaman offline kalau internet putus
+#   3. HTTPS     : syarat dari browser (website di server sudah HTTPS)
+# Isi aplikasi tetap website ini, jadi setiap update-yulab, aplikasinya ikut berubah.
+
+@app.route("/manifest.webmanifest")
+def manifest():
+    ikon = lambda nama: url_for("static", filename="img/logo/" + nama)
+    data = {
+        "id": "/",
+        "name": "YuLab: Cybersecurity for Humans",
+        "short_name": "YuLab",
+        "description": "Belajar mengenali penipuan online lewat kuis, materi, dan game.",
+        "lang": "id",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",          # tampil penuh tanpa kolom alamat browser
+        "background_color": "#081416",    # warna layar pembuka saat aplikasi dibuka
+        "theme_color": "#081416",
+        "categories": ["education"],
+        "icons": [
+            {"src": ikon("ikon-192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": ikon("ikon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            # maskable: logo berada di tengah, aman dipotong bulat atau kotak oleh launcher Android
+            {"src": ikon("ikon-maskable-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        ],
+        # pintasan saat ikon aplikasi ditekan lama
+        "shortcuts": [
+            {"name": "Kuis awal", "url": url_for("kuis_awal"), "icons": [{"src": ikon("ikon-192.png"), "sizes": "192x192"}]},
+            {"name": "Human Firewall Challenge", "url": url_for("fw_gerbang"), "icons": [{"src": ikon("ikon-192.png"), "sizes": "192x192"}]},
+            {"name": "Detektif Website", "url": url_for("game_awal"), "icons": [{"src": ikon("ikon-192.png"), "sizes": "192x192"}]},
+        ],
+    }
+    resp = jsonify(data)
+    resp.mimetype = "application/manifest+json"
+    return resp
+
+
+@app.route("/sw.js")
+def service_worker():
+    # Disajikan dari akar website (bukan /static/) supaya service worker berlaku untuk semua halaman.
+    resp = send_from_directory(os.path.join(app.static_folder, "js"), "sw.js", mimetype="application/javascript", max_age=0)
+    resp.headers["Cache-Control"] = "no-cache"  # versi baru langsung terpakai setelah update
+    return resp
+
+
+@app.route("/offline")
+def offline():
+    # Disimpan service worker saat aplikasi dipasang, lalu ditampilkan kalau internet putus.
+    return render_template("offline.html")
+
+
 @app.errorhandler(413)
 def terlalu_besar(e):
     return "Foto terlalu besar. Maksimal 2 MB.", 413

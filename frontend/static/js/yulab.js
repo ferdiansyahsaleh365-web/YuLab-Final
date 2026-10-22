@@ -230,6 +230,51 @@
     }
   }
 
+  // ---------- 9. Versi aplikasi (PWA): pasang service worker dan tombol "Instal aplikasi" ----------
+  // Chrome Android mengirim event beforeinstallprompt kalau website ini bisa diinstal.
+  // Event-nya disimpan, lalu dipakai saat tombol "Instal aplikasi" diketuk.
+  var tawaranInstal = null;
+  function modeAplikasi() { // true kalau sedang dibuka dari ikon aplikasi, bukan dari browser
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  }
+  function tampilTombolPasang(ada) {
+    $$("[data-pasang]").forEach(function (b) { b.hidden = !ada; });
+  }
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault(); // tahan pop-up bawaan browser, pakai tombol kita sendiri
+    if (modeAplikasi()) return;
+    tawaranInstal = e;
+    tampilTombolPasang(true);
+  });
+
+  function aturAplikasi() {
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/sw.js").catch(function () { /* ditolak browser: website tetap jalan biasa */ });
+      });
+    }
+    var kartu = $("[data-kartu-pasang]");
+    if (modeAplikasi()) { // sedang dibuka dari ikon aplikasi: ajakan instal tidak perlu
+      if (kartu) kartu.hidden = true;
+      tampilTombolPasang(false);
+      return;
+    }
+    tampilTombolPasang(!!tawaranInstal);
+    $$("[data-pasang]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!tawaranInstal) return;
+        tawaranInstal.prompt();
+        tawaranInstal.userChoice.then(function () { tawaranInstal = null; tampilTombolPasang(false); });
+      });
+    });
+    window.addEventListener("appinstalled", function () {
+      tawaranInstal = null;
+      tampilTombolPasang(false);
+      var teks = $("[data-pasang-teks]");
+      if (teks) teks.textContent = "YuLab sudah terpasang. Buka dari ikon YuLab di layar utama HP-mu.";
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     aturPembuka();
     aturTema();
@@ -240,5 +285,6 @@
     aturSaringHasil();
     aturMateri();
     aturHasil();
+    aturAplikasi();
   });
 })();

@@ -20,8 +20,9 @@ yulab-pbl/
 │   ├── static/css/           style.css (warna, tata letak, tema gelap dan terang)
 │   ├── static/js/yulab.js    interaksi: tema, menu, latihan baca alamat, progres kuis, daftar isi, hasil
 │   ├── static/js/fw.js       game Human Firewall: suara, timer, animasi arena, bos hologram 3D, main tanpa muat ulang
+│   ├── static/js/sw.js       service worker versi aplikasi (PWA): halaman offline kalau internet putus
 │   ├── templates/_logo.html  logo YuLab "Jalur YL" untuk menu, footer, dan Tim (warnanya ikut tema)
-│   ├── static/img/logo/      file logo untuk podcast, laporan, poster (SVG, PNG) dan favicon
+│   ├── static/img/logo/      file logo untuk podcast, laporan, poster (SVG, PNG), favicon, dan ikon aplikasi (ikon-192/512, ikon-maskable-512)
 │   ├── static/img/           logo Polibatam dan foto tim
 │   ├── static/gambar/        14 gambar diagram materi (SVG)
 │   ├── static/uploads/       foto karakter pengguna
@@ -90,6 +91,19 @@ Game kebiasaan aman sehari-hari, dari sisi bertahan. Alurnya: **buka gerbang** (
 8. **Papan skor Human Firewall**: setelah keempat level lulus, pemain bisa memasukkan skor totalnya sekali ke papan skor sendiri (`/firewall/papan-skor`), terpisah dari papan Detektif Website.
 
 Kunci jawaban hanya ada di server (`ide/game/firewall.py`); session hanya menyimpan nomor tantangan, nyawa, skor, dan waktu mulai tantangan. Tombol **Hapus progres untuk pengunjung berikutnya** di peta mengosongkan progres game ini untuk stand. Foto tim di level bos dipakai dengan izin anggota; semua pesan, nomor, dan link di game ini fiktif.
+
+## Versi aplikasi Android (PWA)
+Website ini bisa dipasang di HP Android seperti aplikasi, tanpa Play Store dan tanpa file APK.
+1. Buka website di **Chrome Android**.
+2. Ketuk tombol **Instal aplikasi** (di bagian bawah beranda dan di footer), atau menu **⋮ → Instal aplikasi**.
+3. Ikon YuLab muncul di layar utama. Aplikasi terbuka penuh layar tanpa kolom alamat. Tekan lama ikonnya untuk pintasan ke Kuis awal, Human Firewall, dan Detektif Website.
+
+Cara kerjanya:
+- `/manifest.webmanifest` (rute `manifest` di `backend/app.py`): nama, ikon, warna, dan pintasan aplikasi.
+- `/sw.js` (file `frontend/static/js/sw.js`): service worker. Halaman selalu diambil dari server; kalau internet putus atau server mati, yang tampil halaman `/offline`. File tampilan disimpan salinannya hanya untuk saat offline. Hasil kuis, skor, halaman admin, dan foto upload tidak disimpan di HP.
+- Syaratnya website dibuka lewat **HTTPS** (atau `localhost` saat mencoba di laptop).
+
+Isi aplikasi tetap website ini, jadi setiap `update-yulab`, aplikasi di HP pengunjung ikut berubah tanpa perlu dipasang ulang. Kalau daftar file di `SIAPKAN` pada `sw.js` diubah, naikkan juga `VERSI` di file itu.
 
 ## Admin (`/admin`): hak akses berbeda dengan pengunjung
 Pengunjung tidak punya akun dan tetap anonim. Hanya pengelola stand yang bisa masuk sebagai admin. Yang bisa dilakukan admin:

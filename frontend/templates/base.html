@@ -24,6 +24,8 @@
   <link rel="icon" href="{{ url_for('static', filename='img/logo/favicon-32.png') }}" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/logo/apple-touch-icon.png') }}">
   <meta name="theme-color" content="#081416">
+  {# versi aplikasi (PWA): nama dan ikon aplikasi dibaca dari manifest (rute manifest di backend/app.py) #}
+  <link rel="manifest" href="{{ url_for('manifest') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <script src="{{ url_for('static', filename='js/yulab.js') }}" defer></script>
   {% if (request.endpoint or '').startswith('fw_') %}<script src="{{ url_for('static', filename='js/fw.js') }}" defer></script>{% endif %}
@@ -102,6 +104,8 @@
 
   <footer>
     <span>Project Terintegrasi RKS, Politeknik Negeri Batam</span>
+    {# muncul hanya kalau browser menawarkan instal (Chrome Android), lihat aturAplikasi() di yulab.js #}
+    <button class="btn ghost kecil tombol-pasang" type="button" data-pasang hidden>Instal aplikasi YuLab</button>
     <span class="logos">
       {% include "_logo.html" %}
       <span class="chip chip-poli"><img src="{{ url_for('static', filename='img/polibatam.png') }}" alt="Polibatam"></span>

@@ -68,6 +68,39 @@ _ok = True
 for _f in _berkas_logo:
     _r = c.get(f"/static/img/logo/{_f}"); _ok = _ok and _r.status_code == 200; _r.close()
 cek("logo: semua file logo di static/img/logo bisa diunduh", _ok)
+
+# versi aplikasi (PWA)
+import json as _json, re as _re, struct as _struct
+_r = c.get("/manifest.webmanifest"); _m = _json.loads(_r.get_data(as_text=True))
+cek("pwa: manifest JSON dengan nama, tampilan standalone, dan warna", _r.status_code == 200 and _r.mimetype == "application/manifest+json"
+    and _m["short_name"] == "YuLab" and _m["display"] == "standalone" and _m["start_url"] == "/" and _m["scope"] == "/" and _m["lang"] == "id"
+    and _m["theme_color"] == _m["background_color"] == "#081416")
+def _ukuran_png(data):
+    return _struct.unpack(">II", data[16:24]) if data[:8] == b"\x89PNG\r\n\x1a\n" else None
+_ikon_ok = True
+for _ik in _m["icons"]:
+    _r = c.get(_ik["src"]); _w, _h = map(int, _ik["sizes"].split("x"))
+    _ikon_ok = _ikon_ok and _r.status_code == 200 and _ukuran_png(_r.data) == (_w, _h); _r.close()
+cek("pwa: ikon 192, 512, dan maskable ada dan ukurannya sesuai", _ikon_ok and {i["sizes"] for i in _m["icons"]} == {"192x192", "512x512"}
+    and any(i["purpose"] == "maskable" for i in _m["icons"]))
+cek("pwa: pintasan aplikasi menunjuk halaman yang ada", len(_m["shortcuts"]) == 3 and all(c.get(s["url"]).status_code == 200 for s in _m["shortcuts"]))
+_r = c.get("/sw.js"); _sw = _r.get_data(as_text=True)
+cek("pwa: service worker disajikan dari akar website dan tidak di-cache lama", _r.status_code == 200 and "javascript" in _r.mimetype
+    and _r.headers.get("Cache-Control") == "no-cache" and 'caches.match("/offline")' in _sw)
+_r.close()
+_siapkan = _re.findall(r'"(/[^"]+)"', _sw[_sw.index("SIAPKAN"):_sw.index("];")])
+_ok = bool(_siapkan)
+for _u in _siapkan:
+    _r = c.get(_u); _ok = _ok and _r.status_code == 200; _r.close()
+cek("pwa: semua file yang disimpan service worker bisa diunduh", _ok and "/offline" in _siapkan)
+cek("pwa: service worker tidak menyimpan kiriman form dan foto upload", "req.method !== \"GET\"" in _sw and "/static/uploads/" in _sw)
+_h = c.get("/offline").get_data(as_text=True)
+cek("pwa: halaman offline mandiri, tanpa token atau data pengunjung", "Tidak bisa terhubung ke YuLab" in _h and 'name="_t"' not in _h
+    and "avatar" not in _h and "/static/css/style.css" in _h)
+_b = c.get("/").get_data(as_text=True)
+cek("pwa: manifest ditautkan, kartu dan tombol instal ada di beranda (tombol disembunyikan sampai browser menawarkan)",
+    'rel="manifest" href="/manifest.webmanifest"' in _b and "data-kartu-pasang" in _b and _b.count("data-pasang hidden") == 2)
+cek("pwa: tombol instal ada di footer semua halaman", "data-pasang hidden" in c.get("/tentang").get_data(as_text=True))
 from frontend.alat import buat_logo
 cek("logo: buat_logo.py menghasilkan SVG yang sama dengan file di folder", all(
     open(os.path.join(buat_logo.KELUAR, n), encoding="utf-8").read() == isi for n, isi in buat_logo.FILE.items()))

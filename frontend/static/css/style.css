@@ -18,6 +18,7 @@
     12. Animasi pembuka logo (sekali per sesi)
     13. Game Human Firewall Challenge
     14. Arena bergerak, timer, bos hologram 3D, peta, suara, dan admin
+    15. Versi aplikasi (PWA): kartu dan tombol instal, halaman offline
    ===================================================================== */
 
 /* ---------- 1. Token ---------- */
@@ -1107,3 +1108,15 @@ a.simpul-isi:hover .bulatan { border-color: var(--teks); }
   .konfeti i { animation-name: jatuh; animation-timing-function: linear; animation-fill-mode: forwards; }
   @keyframes jatuh { to { transform: translate(var(--geser), 110vh) rotate(var(--putar)); } }
 }
+
+/* ---------- 15. Versi aplikasi (PWA): kartu dan tombol instal, halaman offline ---------- */
+[data-pasang][hidden], .kartu-pasang[hidden] { display: none; }
+.kartu-pasang { display: flex; align-items: flex-start; gap: 1rem; margin-top: 2.5rem; }
+.kartu-pasang-ikon { flex-shrink: 0; width: 64px; height: 64px; border-radius: 16px; }
+.kartu-pasang h2 { margin: 0 0 .3rem; font-size: 1.2rem; }
+.kartu-pasang p { margin: 0 0 .8rem; }
+.kartu-pasang p:last-child { margin-bottom: 0; }
+.layar-offline { display: grid; place-items: center; }
+.offline-kotak { max-width: 440px; text-align: center; }
+.offline-kotak .logo-yulab { height: 40px; margin-bottom: 1.4rem; }
+.offline-kotak .aksi { justify-content: center; }

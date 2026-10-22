@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tidak terhubung | YuLab</title>
+  {# Halaman ini disimpan di HP oleh service worker (frontend/static/js/sw.js) dan tampil kalau internet putus
+     atau server YuLab sedang mati.
+     Sengaja tidak memakai base.html supaya tidak menyimpan data pengunjung (karakter, token) di HP. #}
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem("tema") || "dark"; } catch (e) {}
+  </script>
+  <link rel="icon" href="{{ url_for('static', filename='img/logo/yulab-ikon.svg') }}" type="image/svg+xml">
+  <meta name="theme-color" content="#081416">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <main class="layar-offline">
+    <div class="offline-kotak">
+      {% include "_logo.html" %}
+      <h1>Tidak bisa terhubung ke YuLab</h1>
+      <p>Cek dulu Wi-Fi atau data selulermu. Kalau internetmu lancar, berarti server YuLab sedang mati sebentar. Kuis, game, dan Tools diperiksa di server, jadi perlu tersambung dulu.</p>
+      <div class="aksi">
+        <button class="btn" type="button" data-coba-lagi>Coba lagi</button>
+        <a class="btn ghost" href="{{ url_for('beranda') }}">Ke beranda</a>
+      </div>
+      <p class="meta">Kalau internetmu yang putus, halaman ini dimuat ulang otomatis begitu tersambung lagi.</p>
+    </div>
+  </main>
+  <script>
+    (function () {
+      var tombol = document.querySelector("[data-coba-lagi]");
+      tombol.addEventListener("click", function () { location.reload(); });
+      window.addEventListener("online", function () { location.reload(); });
+    })();
+  </script>
+</body>
+</html>
