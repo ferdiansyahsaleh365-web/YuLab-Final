@@ -331,6 +331,9 @@ with t.session_transaction() as s_: tt = s_["csrf"]
 h = t.get("/").get_data(as_text=True)
 cek("beranda: latihan baca alamat dengan 4 bagian dan jawaban cadangan tanpa JS", "data-periksa" in h and h.count('class="bagian"') == 4
     and 'data-bagian="domain"' in h and "jawaban-statis" in h)
+_css = open(os.path.join(logger.ROOT, "frontend", "static", "css", "style.css"), encoding="utf-8").read()
+cek("css: aturan simpul peta Human Firewall tidak bocor ke jalur belajar beranda",
+    not __import__("re").search(r"(^|\n)\s*\.simpul(?![\w-])", _css) and ".peta-simpul .simpul {" in _css)
 cek("beranda: jalur belajar, langkah pertama aktif sebelum kuis", "jalur-langkah" in h and h.count('class="simpul"') == 4 and '<li class="sekarang">' in h and 'class="selesai"' not in h)
 cek("JavaScript dan CSS terpasang", t.get("/static/js/yulab.js").status_code == 200 and b"aturKuis" in t.get("/static/js/yulab.js").data
     and 'js/yulab.js' in h and t.get("/static/css/style.css").status_code == 200)

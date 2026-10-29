@@ -750,15 +750,16 @@ details.salah-item .isi-salah p { margin: .45rem 0; }
 .ruas { fill: none; stroke: var(--garis-kuat); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 14; }
 .ruas.menyala { stroke: var(--aksen); stroke-width: 8; stroke-dasharray: none; }
 .peta-simpul { list-style: none; margin: 0; padding: 0 !important; }
-.simpul { --r: 34px; position: absolute; width: 170px; margin: 0; transform: translate(-50%, calc(-1 * var(--r))); }
-.simpul.bos { --r: 42px; }
-.s1 { left: 25%; top: 10.94%; }
-.s2 { left: 75%; top: 35.94%; }
-.s3 { left: 25%; top: 60.94%; }
-.s4 { left: 50%; top: 87.5%; }
+/* semua aturan simpul peta diawali .peta-simpul supaya tidak ikut mengubah .simpul di jalur belajar beranda */
+.peta-simpul .simpul { --jari: 34px; position: absolute; width: 170px; margin: 0; transform: translate(-50%, calc(-1 * var(--jari))); }
+.peta-simpul .simpul.bos { --jari: 42px; }
+.peta-simpul .s1 { left: 25%; top: 10.94%; }
+.peta-simpul .s2 { left: 75%; top: 35.94%; }
+.peta-simpul .s3 { left: 25%; top: 60.94%; }
+.peta-simpul .s4 { left: 50%; top: 87.5%; }
 .simpul-isi { display: flex; flex-direction: column; align-items: center; gap: .45rem; text-align: center; color: var(--teks); }
 a.simpul-isi:hover { text-decoration: none; }
-.bulatan { display: grid; place-items: center; width: calc(var(--r) * 2); height: calc(var(--r) * 2); border-radius: 50%;
+.bulatan { display: grid; place-items: center; width: calc(var(--jari) * 2); height: calc(var(--jari) * 2); border-radius: 50%;
   background: var(--kartu); border: 3px solid var(--garis-kuat); color: var(--redup); font-size: 1.5rem; font-weight: 800; }
 .bulatan svg { width: 46%; height: 46%; }
 .terbuka .bulatan { background: var(--aksen); border-color: var(--aksen); color: var(--aksen-teks); }
@@ -861,7 +862,7 @@ a.simpul-isi:hover .bulatan { border-color: var(--teks); }
 }
 @media (max-width: 600px) {
   .pilih-tokoh { grid-template-columns: 1fr; }
-  .simpul { width: 150px; }
+  .peta-simpul .simpul { width: 150px; }
   .label-simpul { font-size: .82rem; }
   .label-simpul strong { font-size: .92rem; }
   .lencana-fw { grid-template-columns: 1fr; }
@@ -1103,7 +1104,7 @@ a.simpul-isi:hover .bulatan { border-color: var(--teks); }
   @keyframes pecahan { to { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rz)) scale(var(--s, 1)); } }
   .bidak-lompat { animation: bidak 1.6s ease-in-out infinite; }
   @keyframes bidak { 50% { transform: translateY(-6px); } }
-  .simpul.baru-buka .bulatan { animation: buka-level .8s cubic-bezier(.3, 1.6, .5, 1); }
+  .peta-simpul .simpul.baru-buka .bulatan { animation: buka-level .8s cubic-bezier(.3, 1.6, .5, 1); }
   @keyframes buka-level { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } }
   .konfeti i { animation-name: jatuh; animation-timing-function: linear; animation-fill-mode: forwards; }
   @keyframes jatuh { to { transform: translate(var(--geser), 110vh) rotate(var(--putar)); } }

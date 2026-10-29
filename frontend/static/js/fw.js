@@ -220,7 +220,7 @@
       if (p < 1) { requestAnimationFrame(langkah); return; }
       ruas.style.strokeDasharray = "";
       ruas.style.strokeDashoffset = "";
-      animasi($$(".simpul")[no], "baru-buka");
+      animasi($$(".peta-simpul .simpul")[no], "baru-buka");
       Suara.main("buka");
     }
     setTimeout(function () { requestAnimationFrame(langkah); }, 600);
