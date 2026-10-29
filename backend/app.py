@@ -212,6 +212,56 @@ def materi(bab_id):
                            disarankan=disarankan or set(), status_bab=status_bab, punya_hasil=bool(diag))
 
 
+# ---------- Kuis mode kartu: jawaban diperiksa satu per satu ----------
+# Kalau JavaScript aktif, frontend/static/js/kuis.js menampilkan satu soal per layar. Setiap jawaban dikirim
+# ke /kuis/cek, server memeriksa, lalu MENGUNCI jawaban itu di session:
+#   - kunci jawaban tidak pernah ada di halaman (baru dikirim setelah pengunjung menjawab)
+#   - jawaban yang sudah dipilih tidak bisa diganti, walaupun /kuis/cek dipanggil lagi
+# Saat form dikirim di akhir, jawaban yang terkunci itulah yang dinilai (lihat _form_terkunci).
+# Tanpa JavaScript, kuis tetap berupa satu form panjang seperti biasa.
+
+def _soal_kuis(kuis_id):
+    """Daftar soal untuk id kuis: "awal" (kuis awal) atau id bab. None kalau tidak dikenal."""
+    if kuis_id == "awal":
+        return ide.DIAGNOSTIK
+    bab = next((b for b in ide.BAB if b["id"] == kuis_id), None)
+    return bab["kuis"] if bab else None
+
+
+def _mulai_kuis(kuis_id):
+    """Halaman kuis dibuka = percobaan baru: jawaban yang terkunci sebelumnya dihapus."""
+    semua = session.get("kuis_kunci", {})
+    semua[kuis_id] = {}
+    session["kuis_kunci"] = semua
+
+
+def _form_terkunci(kuis_id):
+    """Isi form kuis, dengan jawaban yang sudah dikunci lewat /kuis/cek menggantikan isian form."""
+    isi = request.form.to_dict()
+    semua = session.get("kuis_kunci", {})
+    for nomor, pilihan in semua.pop(kuis_id, {}).items():
+        isi[f"q{nomor}"] = str(pilihan)
+    session["kuis_kunci"] = semua
+    return isi
+
+
+@app.route("/kuis/cek", methods=["POST"])
+def kuis_cek():
+    kuis_id = request.form.get("kuis", "")
+    soal = _soal_kuis(kuis_id)
+    nomor, pilihan = request.form.get("nomor", ""), request.form.get("pilihan", "")
+    if not soal or not nomor.isdigit() or not pilihan.isdigit() or int(nomor) >= len(soal) \
+            or int(pilihan) >= len(soal[int(nomor)]["opsi"]):
+        return jsonify(ok=False), 400
+    s = soal[int(nomor)]
+    semua = session.get("kuis_kunci", {})
+    kunci = semua.setdefault(kuis_id, {})
+    kunci.setdefault(nomor, int(pilihan))  # hanya jawaban PERTAMA yang dipakai
+    session["kuis_kunci"] = semua
+    dipilih = kunci[nomor]
+    return jsonify(ok=True, pilihan=dipilih, benar=dipilih == s["benar"], tepat=s["benar"], jelas=s["jelas"])
+
+
 @app.route("/kuis/<bab_id>", methods=["GET", "POST"])
 def kuis(bab_id):
     """Kuis bab (10 soal). Setelah belajar, ini berfungsi sebagai kuis ulang dan dibandingkan dengan skor awal."""
@@ -221,7 +271,7 @@ def kuis(bab_id):
     benar = 0
     banding = None
     if request.method == "POST":
-        hasil, benar = nilai(bab["kuis"], request.form, "q")
+        hasil, benar = nilai(bab["kuis"], _form_terkunci(bab_id), "q")
         persen_ulang = 100 * benar // len(bab["kuis"])
         tersimpan = session.get("skor", {})
         tersimpan[bab_id] = {"benar": benar, "total": len(bab["kuis"])}
@@ -248,7 +298,9 @@ def kuis(bab_id):
             lanjut = {"url": url_for("materi", bab_id=nxt["id"]), "label": "Materi Selanjutnya", "ket": nxt["judul"]}
         else:
             lanjut = {"url": url_for("kuis_awal"), "label": "Ikut Kuis Awal", "ket": ""}
-    return render_template("kuis.html", judul="Kuis: " + bab["judul"], soal=bab["kuis"],
+    if request.method == "GET":
+        _mulai_kuis(bab_id)
+    return render_template("kuis.html", judul="Kuis: " + bab["judul"], soal=bab["kuis"], kuis_id=bab_id,
                            aksi=url_for("kuis", bab_id=bab_id), hasil=hasil, benar=benar, banding=banding,
                            kembali=url_for("materi", bab_id=bab_id), lanjut=lanjut,
                            selesai=url_for("hasil") if diag else url_for("beranda"))
@@ -258,7 +310,7 @@ def kuis(bab_id):
 def kuis_awal():
     """Kuis diagnostik: 21 soal bernalar dari semua bab. Hasilnya menentukan materi yang disarankan."""
     if request.method == "POST":
-        diag = diagnostik.nilai_diagnostik(request.form)
+        diag = diagnostik.nilai_diagnostik(_form_terkunci("awal"))
         session["diag"] = diag
         # nama panggilan bebas dan opsional, hanya tampil di layar pengguna (tidak dicatat di log)
         session["panggilan"] = re.sub(r"[^\w .\-]", "", request.form.get("panggilan", ""))[:20].strip()
@@ -270,7 +322,8 @@ def kuis_awal():
         logger.tulis_log(pseudonim(), "kuis-awal", f"skor={diag['total']} lemah={lemah} sedang={sedang} durasi={durasi}s")
         return redirect(url_for("hasil"))
     session["mulai"] = time.time()
-    return render_template("kuis.html", judul="Kuis Awal", soal=ide.DIAGNOSTIK, aksi=url_for("kuis_awal"),
+    _mulai_kuis("awal")
+    return render_template("kuis.html", judul="Kuis Awal", soal=ide.DIAGNOSTIK, kuis_id="awal", aksi=url_for("kuis_awal"),
                            hasil=None, benar=0, banding=None, kembali=url_for("beranda"), lanjut=None,
                            selesai=url_for("beranda"), awal=True)
 
@@ -864,6 +917,22 @@ def favicon():
     # Browser selalu meminta /favicon.ico di akar website, jadi file logonya dikirim dari sini.
     return send_from_directory(os.path.join(app.static_folder, "img", "logo"), "favicon.ico",
                                mimetype="image/vnd.microsoft.icon", max_age=86400)
+
+
+# ---------- Mode layar stand ----------
+# Halaman untuk TV atau laptop di meja stand: QR code, statistik hari ini, dan dua papan skor bergantian
+# (diputar oleh JavaScript di stand.html). Halaman dimuat ulang otomatis supaya angkanya selalu baru.
+# Isinya hanya angka gabungan dan nama tampilan papan skor yang memang sudah publik, jadi tidak perlu login.
+
+@app.route("/stand")
+def stand():
+    hari_ini = time.strftime("%Y-%m-%d")
+    st = statistik.ringkas([b for b in logger.baca_log() if b.startswith(hari_ini)])
+    nama_bab = {b["id"]: b["judul"].split(":")[0] for b in ide.BAB}
+    bab_lemah = [(nama_bab.get(i, i), n) for i, n in st["bab_lemah"][:3]]
+    return render_template("stand.html", st=st, bab_lemah=bab_lemah,
+                           papan_detektif=papan_skor.teratas(5, "detektif"), papan_firewall=papan_skor.teratas(5, "firewall"),
+                           alamat=request.host, tanggal=time.strftime("%d-%m-%Y"))
 
 
 # ---------- Aplikasi Android (PWA) ----------

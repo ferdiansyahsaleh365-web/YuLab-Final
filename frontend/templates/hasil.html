@@ -30,6 +30,31 @@
     <p class="meta">Batas: di bawah 50% lemah, 50 sampai 69% sedang, {{ batas }}% ke atas cukup.</p>
   </section>
 
+  {# Kartu hasil untuk story IG/WA. Gambarnya dibuat di browser pengunjung (frontend/static/js/kartu.js),
+     tidak ada data yang dikirim ke server. Disembunyikan kalau JavaScript mati. #}
+  {% set urut_bab = per_bab|sort(attribute='persen') %}
+  <section class="kotak kartu-bagikan" aria-labelledby="judul-bagikan" data-kartu-hasil hidden
+           data-judul="{{ ana.judul }}" data-skor="{{ diag.total }}" data-benar="{{ diag.benar }}" data-n="{{ diag.n }}"
+           data-panggilan="{{ panggilan }}"
+           data-kuat="{{ urut_bab[-1].judul.split(':')[0] }}" data-kuat-persen="{{ urut_bab[-1].persen }}"
+           data-lemah="{{ urut_bab[0].judul.split(':')[0] }}" data-lemah-persen="{{ urut_bab[0].persen }}"
+           data-alamat="{{ request.host }}"
+           data-logo="{{ url_for('static', filename='img/logo/yulab-latar-gelap.png') }}"
+           data-qr="{{ url_for('static', filename='img/qr-yulab.png') }}">
+    <canvas class="pratinjau-kartu" width="1080" height="1920" role="img" aria-label="Pratinjau kartu hasil: {{ ana.judul }}, skor {{ diag.total }}"></canvas>
+    <div>
+      <h2 id="judul-bagikan">Bagikan hasilmu</h2>
+      <p class="redup">Pamerin tipe keamananmu di story, terus ajak temanmu ikut kuis. Kartunya dibuat langsung di perangkatmu, tidak ada data yang dikirim ke mana pun.</p>
+      {% if panggilan %}
+      <label class="centang"><input type="checkbox" data-tampil-nama checked> Tampilkan nama panggilan &ldquo;{{ panggilan }}&rdquo; di kartu</label>
+      {% endif %}
+      <div class="aksi">
+        <button class="btn" type="button" data-bagikan hidden>Bagikan kartu hasilku</button>
+        <button class="btn ghost" type="button" data-simpan>Simpan gambar</button>
+      </div>
+    </div>
+  </section>
+
   {% if selesai_semua %}
   <section class="kotak ringkasan">
     <strong>Semua bab yang tadinya lemah sudah mencapai {{ batas }}% ke atas.</strong>

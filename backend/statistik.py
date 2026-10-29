@@ -41,6 +41,9 @@ def ringkas(baris_log):
     selisih = [s for s in nilai("kuis-bab", "selisih") if s is not None]
     tokoh = Counter(d["isi"].get("tokoh") for d in data if d["aksi"] == "fw-mulai" and d["isi"].get("tokoh"))
     fw_selesai = [d for d in data if d["aksi"] == "fw-selesai"]
+    # bab yang paling sering lemah di kuis awal (detail log: lemah=scam,qr atau lemah=-)
+    bab_lemah = Counter(b for d in data if d["aksi"] == "kuis-awal"
+                        for b in d["isi"].get("lemah", "-").split(",") if b and b != "-")
     return {
         "baris": len(data),
         "mulai": data[0]["waktu"] if data else None,
@@ -61,6 +64,7 @@ def ringkas(baris_log):
         "fw_lulus": sum(1 for d in fw_selesai if d["isi"].get("lulus") == "1"),
         "fw_bos": sum(1 for d in fw_selesai if d["isi"].get("lulus") == "1" and d["isi"].get("level") == "bos"),
         "fw_tokoh": tokoh.most_common(),
+        "bab_lemah": bab_lemah.most_common(),
         "tools": per_aksi["virustotal"] + per_aksi["whois"] + per_aksi["analisis-pesan"],
         "dibatasi": sum(1 for d in data if d["detail"].strip() == "dibatasi"),
     }

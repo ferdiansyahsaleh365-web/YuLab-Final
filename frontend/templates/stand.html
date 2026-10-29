@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Layar stand | YuLab</title>
+  {# Mode layar stand (rute stand di backend/app.py). Buka di TV atau laptop stand, lalu tekan Layar penuh.
+     Slide diputar stand.js setiap 10 detik. Halaman dimuat ulang tiap 2 menit supaya angka dan papan skor selalu baru.
+     Tanpa JavaScript, semua slide tampil berurutan ke bawah. #}
+  <meta http-equiv="refresh" content="120">
+  <script>
+    try { document.documentElement.dataset.theme = localStorage.getItem("tema") || "dark"; } catch (e) {}
+  </script>
+  <link rel="icon" href="{{ url_for('static', filename='img/logo/yulab-ikon.svg') }}" type="image/svg+xml">
+  <meta name="theme-color" content="#081416">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/stand.js') }}" defer></script>
+</head>
+<body class="halaman-stand">
+  <header class="stand-kepala">
+    {% include "_logo.html" %}
+    <span class="stand-tanggal">{{ tanggal }}</span>
+    <button class="btn ghost kecil" type="button" data-layar-penuh hidden>Layar penuh</button>
+  </header>
+
+  <main class="stand-panggung">
+    <section class="slide slide-qr" data-slide aria-label="Scan untuk mulai">
+      <div class="stand-qr"><img src="{{ url_for('static', filename='img/qr-yulab.png') }}" alt="QR code ke website YuLab" width="720" height="720"></div>
+      <div>
+        <p class="stand-eyebrow">Stand YuLab · Politeknik Negeri Batam</p>
+        <h1>Kenali penipuan online dalam 5 menit</h1>
+        <ol class="stand-langkah">
+          <li>Scan QR ini pakai HP</li>
+          <li>Ikut kuis awal, lihat tipe keamananmu</li>
+          <li>Main game, kalahkan bos deepfake</li>
+        </ol>
+        <p class="stand-alamat">{{ alamat }}</p>
+      </div>
+    </section>
+
+    <section class="slide" data-slide aria-labelledby="judul-hari-ini">
+      <h2 id="judul-hari-ini">Hari ini di stand YuLab</h2>
+      <div class="stand-angka">
+        <div><strong>{{ st.pengunjung }}</strong><span>pengunjung</span></div>
+        <div><strong>{{ st.kuis_awal }}</strong><span>kuis awal selesai</span></div>
+        <div><strong>{{ st.rata_awal|round|int if st.rata_awal is not none else '-' }}</strong><span>rata-rata skor kuis awal</span></div>
+        <div><strong>{{ st.detektif_selesai }}</strong><span>Detektif Website selesai</span></div>
+        <div><strong>{{ st.fw_lulus }}</strong><span>level Human Firewall lulus</span></div>
+        <div><strong>{{ st.fw_bos }}</strong><span>bos deepfake dikalahkan</span></div>
+      </div>
+      {% if bab_lemah %}<p class="stand-catatan">Paling sering bikin salah hari ini: <strong>{{ bab_lemah[0][0] }}</strong></p>
+      {% else %}<p class="stand-catatan">Belum ada yang ikut kuis hari ini. Kamu yang pertama?</p>{% endif %}
+    </section>
+
+    {% for judul, baris in [("Papan skor Detektif Website", papan_detektif), ("Papan skor Human Firewall", papan_firewall)] %}
+    <section class="slide" data-slide aria-label="{{ judul }}">
+      <h2>{{ judul }}</h2>
+      {% if baris %}
+      <ol class="stand-papan">
+        {% for r in baris %}<li><span class="stand-peringkat">{{ r.peringkat }}</span><span class="stand-nama">{{ r.nama }}</span><strong>{{ r.skor }}</strong></li>{% endfor %}
+      </ol>
+      {% else %}
+      <p class="stand-catatan">Belum ada skor. Jadilah yang pertama!</p>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </main>
+
+  <footer class="stand-kaki" aria-hidden="true">
+    <ol class="stand-titik">{% for i in range(4) %}<li></li>{% endfor %}</ol>
+    <span class="stand-waktu"><i></i></span>
+  </footer>
+</body>
+</html>

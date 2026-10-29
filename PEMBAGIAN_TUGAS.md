@@ -30,6 +30,8 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 - Semua file gambar ada di satu folder: `frontend/static/gambar/`.
 - Halaman game: bingkai peramban tiruan, catatan penyelidikan, vonis, skor akhir, dan papan skor mode layar stand (`game*.html`).
 - Halaman Human Firewall: animasi pintu gerbang, peta level bergaris sirkuit, kartu tokoh, dan lencana (`fw_*.html`, CSS bagian 13).
+- Efek bersama game dan kuis: suara, tombol suara, confetti (`frontend/static/js/efek.js`).
+- Kuis mode kartu: satu soal per layar, titik progres, combo, animasi (`kuis.js`, CSS bagian 16). Kartu hasil untuk story (`kartu.js`, CSS bagian 17). Mode layar stand (`stand.html`, `stand.js`, CSS bagian 18).
 - Game Human Firewall yang bergerak (`frontend/static/js/fw.js`, CSS bagian 14): suara Web Audio, timer cincin, arena robot melawan monster, bos hologram 3D dari foto (CSS 3D, bisa diputar), bidak di peta, confetti. Semua animasi mati kalau pengguna memilih "kurangi gerak".
 - Halaman admin: login dan dasbor (`admin_masuk.html`, `admin.html`).
 - Versi aplikasi (PWA): ikon aplikasi di `static/img/logo/`, service worker `static/js/sw.js`, halaman `offline.html`, tombol "Instal aplikasi" (`aturAplikasi()` di `yulab.js`, CSS bagian 15).
@@ -41,6 +43,8 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 - Mesin Human Firewall: level yang terbuka berurutan, kemampuan tokoh, nyawa dan perisai, timer dan bonus waktu yang dihitung di server, serangan bos yang datang lagi, progres (`firewall.py`). Balasan JSON untuk `fetch` (`_balas_fw` di `app.py`).
 - Hak akses admin: login dengan hash password, kunci setelah 5 kali salah, keluar otomatis 30 menit, semua rute `/admin` dijaga `perlu_admin` (`admin.py`, `app.py`). Statistik dasbor (`statistik.py`).
 - Rute versi aplikasi: `/manifest.webmanifest`, `/sw.js`, dan `/offline` (`app.py`).
+- Pemeriksaan kuis satu per satu: `/kuis/cek` mengunci jawaban pertama di session, dan penilaian akhir memakai jawaban terkunci (`_form_terkunci` di `app.py`).
+- Rute `/stand`: statistik hari ini dari log (termasuk bab yang paling sering lemah, `statistik.py`) dan 5 skor teratas kedua papan.
 - Algoritma skor (`analisis.py`) dan penghubung API (`tools_api.py`).
 - Pembatas pemakaian Tools (`pembatas.py`) supaya kuota key milik pengelola tidak habis.
 - Menjalankan tes: `python3 backend/tes_backend.py`.

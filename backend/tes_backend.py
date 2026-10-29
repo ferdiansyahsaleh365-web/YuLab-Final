@@ -12,6 +12,7 @@ import ide
 from linux import logger, papan_skor
 from backend import admin, game, konfigurasi, pembatas, tools_api
 from backend.app import app
+from backend import statistik
 
 KEY_VT, KEY_WHOIS = "a" * 64, "at_" + "b" * 30
 tmp = tempfile.NamedTemporaryFile("w", suffix=".env", delete=False)
@@ -627,6 +628,62 @@ cek("mulai ulang: permainan dihapus, papan skor tetap", g.get("/game/main").stat
 # log tidak berisi key
 log = open(logger.LOG_FILE, encoding="utf-8").read()
 cek("log tidak memuat API key atau target", KEY_VT not in log and KEY_WHOIS not in log and "contoh.com" not in log)
+
+# ===== Kuis mode kartu, kartu hasil, dan layar stand =====
+k = app.test_client(); k.get("/")
+with k.session_transaction() as s_: tk = s_["csrf"]
+_bab0 = ide.BAB[0]; _s0 = _bab0["kuis"][0]
+h = k.get(f"/kuis/{_bab0['id']}").get_data(as_text=True)
+cek("kuis kartu: form membawa id kuis dan alamat cek, efek.js dan kuis.js dimuat, tombol suara ada",
+    f'data-kuis-id="{_bab0["id"]}"' in h and 'data-cek="/kuis/cek"' in h and "js/efek.js" in h and "js/kuis.js" in h and "data-suara" in h)
+cek("kuis kartu: penjelasan dan kunci jawaban belum ada di halaman sebelum menjawab", _s0["jelas"][:40] not in h and "data-benar" not in h)
+cek("kuis kartu: efek.js, kuis.js, fw.js tidak dimuat di beranda", all(f"js/{n}" not in k.get("/").get_data(as_text=True) for n in ("efek.js", "kuis.js", "fw.js", "kartu.js")))
+_cek = lambda **d: k.post("/kuis/cek", data={"_t": tk, **d})
+cek("kuis cek: tanpa token ditolak, data tidak sah ditolak (400)", k.post("/kuis/cek", data={"kuis": _bab0["id"], "nomor": "0", "pilihan": "0"}).status_code == 400
+    and _cek(kuis="tidak-ada", nomor="0", pilihan="0").status_code == 400 and _cek(kuis=_bab0["id"], nomor="99", pilihan="0").status_code == 400
+    and _cek(kuis=_bab0["id"], nomor="0", pilihan="9").status_code == 400 and _cek(kuis=_bab0["id"], nomor="x", pilihan="0").status_code == 400)
+_salah0 = (_s0["benar"] + 1) % len(_s0["opsi"])
+_j = _cek(kuis=_bab0["id"], nomor="0", pilihan=str(_salah0)).get_json()
+cek("kuis cek: jawaban diperiksa server, balasan berisi jawaban tepat dan penjelasan", _j["ok"] and _j["benar"] is False and _j["tepat"] == _s0["benar"]
+    and _j["pilihan"] == _salah0 and _j["jelas"] == _s0["jelas"])
+_j = _cek(kuis=_bab0["id"], nomor="0", pilihan=str(_s0["benar"])).get_json()
+cek("kuis cek: jawaban yang sudah dikunci tidak bisa diganti", _j["benar"] is False and _j["pilihan"] == _salah0)
+_j = _cek(kuis=_bab0["id"], nomor="1", pilihan=str(_bab0["kuis"][1]["benar"])).get_json()
+cek("kuis cek: jawaban tepat", _j["benar"] is True)
+with k.session_transaction() as s_: _isi_sesi = repr(s_.get("kuis_kunci"))
+cek("kuis cek: session hanya berisi nomor dan pilihan, tanpa kunci jawaban atau penjelasan", _s0["jelas"][:20] not in _isi_sesi and "benar" not in _isi_sesi)
+_form = {"_t": tk, **{f"q{i}": str(s["benar"]) for i, s in enumerate(_bab0["kuis"])}}   # form diubah jadi semua benar
+h = k.post(f"/kuis/{_bab0['id']}", data=_form).get_data(as_text=True)
+cek("kuis kartu: penilaian akhir memakai jawaban yang terkunci, bukan isian form yang diubah", f'<p class="skor">{len(_bab0["kuis"]) - 1}/{len(_bab0["kuis"])}</p>' in h)
+with k.session_transaction() as s_: _kunci_sisa = s_.get("kuis_kunci", {})
+cek("kuis kartu: kunci dihapus setelah dikirim, percobaan berikutnya bersih", _bab0["id"] not in _kunci_sisa)
+k.get(f"/kuis/{_bab0['id']}"); _cek(kuis=_bab0["id"], nomor="0", pilihan=str(_salah0))
+k.get(f"/kuis/{_bab0['id']}")   # buka ulang = mulai lagi
+cek("kuis kartu: membuka ulang halaman kuis memulai percobaan baru", _cek(kuis=_bab0["id"], nomor="0", pilihan=str(_s0["benar"])).get_json()["benar"] is True)
+h = k.get("/kuis-awal").get_data(as_text=True)
+cek("kuis awal: mode kartu juga untuk kuis awal", 'data-kuis-id="awal"' in h and "js/kuis.js" in h)
+_d0 = ide.DIAGNOSTIK[0]
+_j = _cek(kuis="awal", nomor="0", pilihan=str((_d0["benar"] + 1) % 4)).get_json()
+cek("kuis awal cek: jawaban diperiksa dan dikunci", _j["benar"] is False and _j["tepat"] == _d0["benar"])
+k.post("/kuis-awal", data={"_t": tk, "panggilan": "Rubah", **{f"q{i}": str(s["benar"]) for i, s in enumerate(ide.DIAGNOSTIK)}})
+with k.session_transaction() as s_: _diag = s_["diag"]
+cek("kuis awal: jawaban terkunci yang keliru tetap dihitung keliru", _diag["benar"] == len(ide.DIAGNOSTIK) - 1 and [0, (_d0["benar"] + 1) % 4] in _diag["salah"])
+h = k.get("/hasil").get_data(as_text=True)
+cek("kartu hasil: data kartu ada, nama panggilan bisa disembunyikan, kartu.js dimuat", "data-kartu-hasil hidden" in h and 'data-panggilan="Rubah"' in h
+    and "data-tampil-nama" in h and "js/kartu.js" in h and "data-qr=" in h and 'data-skor="' in h)
+_r = k.get("/static/img/qr-yulab.png")
+cek("kartu hasil dan layar stand: file QR code tersedia", _r.status_code == 200 and _r.data[:4] == b"\x89PNG"); _r.close()
+h = k.get("/stand").get_data(as_text=True)
+_st = statistik.ringkas([b for b in logger.baca_log() if b.startswith(__import__("time").strftime("%Y-%m-%d"))])
+cek("layar stand: 4 slide (QR, statistik hari ini, 2 papan skor), dimuat ulang otomatis", h.count("data-slide") == 4 and "qr-yulab.png" in h
+    and 'http-equiv="refresh"' in h and "js/stand.js" in h and "Hari ini di stand YuLab" in h)
+cek("layar stand: angka hari ini dan bab yang paling sering salah", f"<strong>{_st['pengunjung']}</strong><span>pengunjung</span>" in h
+    and _st["kuis_awal"] >= 1 and "Paling sering bikin salah hari ini" in h)
+cek("layar stand: papan skor tampil", "Papan skor Detektif Website" in h and "Papan skor Human Firewall" in h)
+cek("statistik: bab yang paling sering lemah dihitung dari log kuis awal",
+    statistik.ringkas(["2026-10-29 10:00:00 | a | kuis-awal | skor=40 lemah=scam,qr sedang=- durasi=100s",
+                       "2026-10-29 10:05:00 | b | kuis-awal | skor=90 lemah=- sedang=qr durasi=90s",
+                       "2026-10-29 10:09:00 | c | kuis-awal | skor=50 lemah=qr sedang=- durasi=80s"])["bab_lemah"] == [("qr", 2), ("scam", 1)])
 
 # ===== Admin: hak akses berbeda dengan pengunjung =====
 import tarfile as _tar

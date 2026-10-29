@@ -21,10 +21,11 @@
   <label class="saring-hasil"><input type="checkbox" data-saring="#jawaban-kuis"> Tampilkan hanya jawaban yang salah</label>
   {% endif %}
   {% else %}
-  <p class="pembuka">{{ soal|length }} soal. Pilih jawaban yang paling masuk akal, penjelasannya muncul setelah kamu mengirim.</p>
+  <p class="pembuka">{{ soal|length }} soal. Pilih jawaban yang paling masuk akal, lalu baca penjelasannya supaya makin paham.</p>
   {% endif %}
 
-  <form method="post" action="{{ aksi }}" id="jawaban-kuis" {% if not hasil %}data-kuis{% endif %} class="{% if awal %}form-kuis-awal{% endif %}">
+  {# data-kuis-id dan data-cek dipakai kuis.js (mode kartu: satu soal per layar, dicek langsung di server) #}
+  <form method="post" action="{{ aksi }}" id="jawaban-kuis" {% if not hasil %}data-kuis data-kuis-id="{{ kuis_id }}" data-cek="{{ url_for('kuis_cek') }}"{% endif %} class="{% if awal %}form-kuis-awal{% endif %}">
     <input type="hidden" name="_t" value="{{ csrf }}">
     {% if not hasil %}
     <div class="kuis-progres" aria-live="polite">

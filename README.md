@@ -19,11 +19,15 @@ yulab-pbl/
 │   ├── templates/            halaman HTML
 │   ├── static/css/           style.css (warna, tata letak, tema gelap dan terang)
 │   ├── static/js/yulab.js    interaksi: tema, menu, latihan baca alamat, progres kuis, daftar isi, hasil
-│   ├── static/js/fw.js       game Human Firewall: suara, timer, animasi arena, bos hologram 3D, main tanpa muat ulang
+│   ├── static/js/efek.js     efek bersama game dan kuis: suara (Web Audio), tombol suara, confetti
+│   ├── static/js/fw.js       game Human Firewall: timer, animasi arena, bos hologram 3D, main tanpa muat ulang
+│   ├── static/js/kuis.js     kuis mode kartu: satu soal per layar, dicek langsung di server, combo
+│   ├── static/js/kartu.js    kartu hasil untuk story IG/WA (digambar di canvas)
+│   ├── static/js/stand.js    memutar slide di mode layar stand
 │   ├── static/js/sw.js       service worker versi aplikasi (PWA): halaman offline kalau internet putus
 │   ├── templates/_logo.html  logo YuLab "Jalur YL" untuk menu, footer, dan Tim (warnanya ikut tema)
 │   ├── static/img/logo/      file logo untuk podcast, laporan, poster (SVG, PNG), favicon, dan ikon aplikasi (ikon-192/512, ikon-maskable-512)
-│   ├── static/img/           logo Polibatam dan foto tim
+│   ├── static/img/           logo Polibatam, foto tim, dan qr-yulab.png (QR ke alamat website)
 │   ├── static/gambar/        14 gambar diagram materi (SVG)
 │   ├── static/uploads/       foto karakter pengguna
 │   ├── alat/buat_gambar.py   pembuat gambar diagram
@@ -59,6 +63,8 @@ yulab-pbl/
 4. **Kuis ulang**: kuis bab (10 soal) dibandingkan dengan skor awal. Bab yang belum 70% tetap muncul di jalur belajar sampai tuntas.
 5. **Perkembangan**: tabel skor awal, kuis ulang, dan selisihnya, plus ringkasan peningkatan.
 6. Untuk stand: tombol **Mulai ulang** di halaman hasil menghapus data sesi pengunjung, dan **penilaian kejelasan 1 sampai 5** dicatat sebagai angka saja.
+7. **Kuis mode kartu** (kuis awal dan kuis bab): satu soal per layar. Begitu pilihan diketuk, jawaban dikirim ke `/kuis/cek`; server memeriksa, **mengunci** jawaban itu di session, lalu membalas benar atau salah beserta penjelasannya. Ada titik progres, combo "🔥 3 benar beruntun", suara, dan animasi. Kunci jawaban tidak ada di halaman sebelum menjawab, dan saat form dikirim di akhir, yang dinilai adalah jawaban yang terkunci (`_form_terkunci` di `backend/app.py`), jadi jawaban tidak bisa diganti. Tanpa JavaScript, kuis tetap satu form panjang seperti dulu. Bisa juga dijawab dengan keyboard (tombol 1–4 atau A–D).
+8. **Kartu hasil**: di halaman hasil ada kartu ukuran story (1080 × 1920) berisi tipe keamanan, skor, bab terkuat dan terlemah, serta QR code. Kartu digambar di browser (`kartu.js`), tidak ada data yang dikirim ke server. Nama panggilan bisa disembunyikan. Di HP ada tombol **Bagikan** langsung ke IG/WA, di laptop **Simpan gambar**.
 
 Menambah atau mengubah soal kuis awal: edit `ide/kuis/diagnostik.py` (label kesalahan dan sub-bab yang disarankan per soal).
 
@@ -91,6 +97,17 @@ Game kebiasaan aman sehari-hari, dari sisi bertahan. Alurnya: **buka gerbang** (
 8. **Papan skor Human Firewall**: setelah keempat level lulus, pemain bisa memasukkan skor totalnya sekali ke papan skor sendiri (`/firewall/papan-skor`), terpisah dari papan Detektif Website.
 
 Kunci jawaban hanya ada di server (`ide/game/firewall.py`); session hanya menyimpan nomor tantangan, nyawa, skor, dan waktu mulai tantangan. Tombol **Hapus progres untuk pengunjung berikutnya** di peta mengosongkan progres game ini untuk stand. Foto tim di level bos dipakai dengan izin anggota; semua pesan, nomor, dan link di game ini fiktif.
+
+## Mode layar stand (`/stand`)
+Buka `/stand` di TV atau laptop yang menghadap pengunjung, lalu tekan **Layar penuh**. Empat slide bergantian setiap 10 detik:
+1. QR code besar dan ajakan "Kenali penipuan online dalam 5 menit".
+2. Statistik **hari ini**: pengunjung, kuis awal selesai, rata-rata skor, Detektif Website selesai, level Human Firewall lulus, bos dikalahkan, dan bab yang paling sering bikin salah.
+3. Papan skor Detektif Website (5 teratas).
+4. Papan skor Human Firewall (5 teratas).
+
+Halaman dimuat ulang otomatis tiap 2 menit supaya angkanya selalu baru. Panah kiri/kanan atau klik layar untuk pindah slide. Isinya hanya angka gabungan dan nama tampilan papan skor, jadi tidak perlu login. Tautannya juga ada di dasbor admin.
+
+**QR code** ada di `frontend/static/img/qr-yulab.png` dan mengarah ke alamat website sekarang (`…ts.net`). Kalau alamatnya berubah, buat QR baru (di generator QR mana pun) lalu ganti file itu dengan nama yang sama.
 
 ## Versi aplikasi Android (PWA)
 Website ini bisa dipasang di HP Android seperti aplikasi, tanpa Play Store dan tanpa file APK.

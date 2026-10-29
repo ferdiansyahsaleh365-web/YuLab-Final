@@ -28,7 +28,13 @@
   <link rel="manifest" href="{{ url_for('manifest') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <script src="{{ url_for('static', filename='js/yulab.js') }}" defer></script>
-  {% if (request.endpoint or '').startswith('fw_') %}<script src="{{ url_for('static', filename='js/fw.js') }}" defer></script>{% endif %}
+  {% set ep = request.endpoint or '' %}
+  {# halaman yang memakai suara dan efek: game Human Firewall dan kuis #}
+  {% set pakai_efek = ep.startswith('fw_') or ep in ('kuis', 'kuis_awal') %}
+  {% if pakai_efek %}<script src="{{ url_for('static', filename='js/efek.js') }}" defer></script>{% endif %}
+  {% if ep.startswith('fw_') %}<script src="{{ url_for('static', filename='js/fw.js') }}" defer></script>{% endif %}
+  {% if ep in ('kuis', 'kuis_awal') %}<script src="{{ url_for('static', filename='js/kuis.js') }}" defer></script>{% endif %}
+  {% if ep == 'hasil' %}<script src="{{ url_for('static', filename='js/kartu.js') }}" defer></script>{% endif %}
   {% block kepala %}{% endblock %}
 </head>
 <body>
@@ -36,7 +42,6 @@
   {% block progres %}{% endblock %}
   <header class="nav">
     <a class="brand" href="{{ url_for('beranda') }}">{% include "_logo.html" %}</a>
-    {% set ep = request.endpoint or '' %}
     <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="nav-menu">
       <span class="garis-menu" aria-hidden="true"></span>
     </button>
@@ -50,9 +55,9 @@
       <a href="{{ url_for('tim') }}"{% if ep == 'tim' %} aria-current="page"{% endif %}>Tim Kami</a>
     </nav>
     <div class="kanan">
-      {% if ep.startswith('fw_') %}
-      {# tombol suara game Human Firewall (fw.js); pilihannya diingat di browser #}
-      <button class="ikon tombol-suara" type="button" data-suara hidden aria-pressed="true" aria-label="Suara game">
+      {% if pakai_efek %}
+      {# tombol suara game dan kuis (efek.js); pilihannya diingat di browser #}
+      <button class="ikon tombol-suara" type="button" data-suara hidden aria-pressed="true" aria-label="Suara">
         <svg class="ikon-nyala" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
         <svg class="ikon-mati" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
       </button>

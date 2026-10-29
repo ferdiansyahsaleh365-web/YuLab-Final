@@ -19,6 +19,9 @@
     13. Game Human Firewall Challenge
     14. Arena bergerak, timer, bos hologram 3D, peta, suara, dan admin
     15. Versi aplikasi (PWA): kartu dan tombol instal, halaman offline
+    16. Kuis mode kartu: satu soal per layar, umpan balik langsung, combo
+    17. Kartu hasil untuk dibagikan (story IG/WA)
+    18. Mode layar stand (/stand)
    ===================================================================== */
 
 /* ---------- 1. Token ---------- */
@@ -1121,3 +1124,129 @@ a.simpul-isi:hover .bulatan { border-color: var(--teks); }
 .offline-kotak { max-width: 440px; text-align: center; }
 .offline-kotak .logo-yulab { height: 40px; margin-bottom: 1.4rem; }
 .offline-kotak .aksi { justify-content: center; }
+
+/* ---------- 16. Kuis mode kartu: satu soal per layar, umpan balik langsung, combo ----------
+   Kelas mode-kartu ditambahkan kuis.js. Tanpa JavaScript, kuis tetap tampil sebagai satu form panjang. */
+.mode-kartu fieldset.soal, .mode-kartu .kuis-progres, .mode-kartu .kotak.tersimpan { display: none; }
+.mode-kartu:not(.tamat) .aksi button[type="submit"] { display: none; }
+.kuis-panggung { margin: 1rem 0 1.4rem; scroll-margin-top: 80px; }
+.kuis-titik { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 .8rem; padding: 0 !important; list-style: none; }
+.kuis-titik li { width: 12px; height: 12px; margin: 0; border: 2px solid var(--garis-kuat); border-radius: 50%; }
+.kuis-titik li.sekarang { border-color: var(--aksen); box-shadow: 0 0 0 3px var(--aksen-lembut); transform: scale(1.25); }
+.kuis-titik li.tepat { border-color: var(--benar); background: var(--benar); }
+.kuis-titik li.keliru { border-color: var(--salah); background: var(--salah); }
+.kuis-atas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; min-height: 32px; margin-bottom: .6rem;
+  color: var(--redup); font-size: .92rem; font-weight: 700; }
+.kuis-combo { display: inline-block; padding: .15rem .75rem; border-radius: 99px; background: color-mix(in srgb, var(--kuning) 18%, transparent); color: var(--kuning); font-weight: 800; }
+.kuis-combo[hidden] { display: none; }
+.kartu-soal { padding: 1.3rem 1.3rem 1.4rem; border: 1px solid var(--garis); border-radius: var(--r-besar); background: var(--kartu); }
+.kuis-tanya { margin: 0 0 1rem; font-size: 1.25rem; line-height: 1.4; }
+.kuis-tanya:focus { outline: none; }
+.kuis-opsi { display: grid; gap: .55rem; }
+.kuis-opsi .btn-pilihan:disabled { cursor: default; }
+.kuis-opsi .btn-pilihan.dipilih { border-color: var(--aksen); background: var(--aksen-lembut); }
+.kuis-opsi .btn-pilihan.tepat { border-color: var(--benar); background: color-mix(in srgb, var(--benar) 12%, var(--bg)); }
+.kuis-opsi .btn-pilihan.tepat .huruf-pilihan { border-color: var(--benar); background: var(--benar); color: var(--bg); }
+.kuis-opsi .btn-pilihan.keliru { border-color: var(--salah); background: color-mix(in srgb, var(--salah) 10%, var(--bg)); }
+.kuis-opsi .btn-pilihan.keliru .huruf-pilihan { border-color: var(--salah); background: var(--salah); color: var(--bg); }
+.kuis-opsi .btn-pilihan.pudar { opacity: .5; }
+.kuis-umpan { margin-top: 1rem; padding: .9rem 1rem; border-left: 4px solid var(--garis-kuat); border-radius: var(--r-kecil); background: var(--bg); }
+.kuis-umpan[hidden] { display: none; }
+.kuis-umpan.benar { border-left-color: var(--benar); }
+.kuis-umpan.salah { border-left-color: var(--salah); }
+.kuis-umpan.galat { border-left-color: var(--kuning); color: var(--kuning); font-weight: 700; }
+.kuis-vonis { display: block; font-size: 1.05rem; }
+.kuis-umpan.benar .kuis-vonis { color: var(--benar); }
+.kuis-umpan.salah .kuis-vonis { color: var(--salah); }
+.kuis-umpan p { margin: .35rem 0 .85rem; }
+.kuis-ringkas { padding: .5rem 0; text-align: center; }
+.kuis-ringkas p { margin: .2rem 0; }
+.kuis-label { color: var(--aksen); font-size: .85rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.kuis-skor-besar { color: var(--teks); font-size: 3.2rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .kartu-soal { padding: 1.05rem 1rem 1.15rem; }
+  .kuis-tanya { font-size: 1.12rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kartu-soal { transition: opacity .2s, transform .2s; }
+  .kuis-titik li { transition: background-color .2s, border-color .2s, transform .2s; }
+  .kartu-soal.keluar { opacity: 0; transform: translateX(-40px); }
+  .kartu-soal.masuk { animation: kartu-masuk .32s cubic-bezier(.2, .8, .3, 1); }
+  @keyframes kartu-masuk { from { opacity: 0; transform: translateX(48px); } }
+  .kartu-soal.goyang { animation: goyang-kartu .45s; }
+  @keyframes goyang-kartu { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+  .kartu-soal.berhasil { animation: kartu-berhasil .6s ease-out; }
+  @keyframes kartu-berhasil { 30% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--benar) 35%, transparent); } }
+  .kuis-combo.naik { animation: combo-naik .45s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes combo-naik { from { opacity: 0; transform: scale(.6); } }
+  .kuis-umpan:not([hidden]) { animation: umpan-muncul .3s ease-out; }
+  @keyframes umpan-muncul { from { opacity: 0; transform: translateY(8px); } }
+}
+
+/* ---------- 17. Kartu hasil untuk dibagikan (story IG/WA) ----------
+   Gambarnya digambar kartu.js di <canvas>. Section ini tersembunyi kalau JavaScript mati. */
+.kartu-bagikan { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 1.4rem; align-items: center; margin: 1.6rem 0; }
+.kartu-bagikan[hidden], .kartu-bagikan [data-bagikan][hidden] { display: none; }
+.pratinjau-kartu { display: block; width: 100%; height: auto; border: 1px solid var(--garis); border-radius: 14px; box-shadow: var(--bayang); }
+.kartu-bagikan h2 { margin: 0 0 .4rem; font-size: 1.25rem; }
+.kartu-bagikan p { margin: 0 0 .7rem; }
+.kartu-bagikan .aksi { margin: .9rem 0 0; }
+@media (max-width: 600px) {
+  .kartu-bagikan { grid-template-columns: 1fr; }
+  .pratinjau-kartu { max-width: 210px; margin: 0 auto; }
+}
+
+/* ---------- 18. Mode layar stand (/stand) ----------
+   Ukuran huruf memakai vh supaya pas di TV maupun laptop. Kelas stand-putar ditambahkan stand.js:
+   hanya slide aktif yang tampil. Tanpa JavaScript, semua slide tampil berurutan. */
+.halaman-stand main { display: grid; align-items: center; max-width: none; padding: 0 clamp(1.5rem, 5vw, 5rem); }
+.stand-putar .halaman-stand { height: 100vh; overflow: hidden; }
+.stand-kepala { display: flex; align-items: center; gap: 1.5rem; padding: clamp(1rem, 3vh, 2rem) clamp(1.5rem, 5vw, 5rem); }
+.stand-kepala .logo-yulab { height: clamp(32px, 5vh, 56px); }
+.stand-tanggal { margin-left: auto; color: var(--redup); font-size: clamp(1rem, 2vh, 1.4rem); font-weight: 700; }
+.stand-kepala [data-layar-penuh][hidden] { display: none; }
+.slide { padding: 2vh 0; cursor: default; }
+.stand-putar .slide { display: none; }
+.stand-putar .slide.aktif { display: block; }
+.slide-qr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; }
+.stand-putar .slide-qr.aktif { display: grid; }
+.stand-qr { padding: clamp(.7rem, 1.8vh, 1.3rem); border-radius: 24px; background: #ffffff; }
+.stand-qr img { display: block; width: min(52vh, 38vw); height: auto; }
+.halaman-stand h1 { margin: .3em 0 .5em; font-size: clamp(2.2rem, 6.2vh, 4.8rem); line-height: 1.1; }
+.halaman-stand h2 { margin: 0 0 4vh; font-size: clamp(1.8rem, 5vh, 3.6rem); }
+.stand-eyebrow { margin: 0; color: var(--aksen); font-size: clamp(1rem, 2.2vh, 1.5rem); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.stand-langkah { margin: 0 0 3vh; padding-left: 1.3em; font-size: clamp(1.2rem, 3.2vh, 2.2rem); line-height: 1.5; }
+.stand-alamat { margin: 0; color: var(--aksen); font-size: clamp(.9rem, 2vh, 1.3rem); font-weight: 700; word-break: break-all; }
+.stand-angka { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 2.5vh, 2rem); }
+.stand-angka div { display: grid; gap: .4rem; padding: clamp(1rem, 3vh, 2.2rem); border: 1px solid var(--garis); border-radius: var(--r-besar); background: var(--kartu); }
+.stand-angka strong { color: var(--aksen); font-size: clamp(2.6rem, 8vh, 6rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.stand-angka span { color: var(--redup); font-size: clamp(1rem, 2.4vh, 1.6rem); font-weight: 700; }
+.stand-catatan { margin: 4vh 0 0; font-size: clamp(1.2rem, 3vh, 2rem); }
+.stand-papan { display: grid; gap: 1.6vh; margin: 0; padding: 0 !important; list-style: none; }
+.stand-papan li { display: grid; grid-template-columns: 2.4em minmax(0, 1fr) auto; align-items: center; gap: 1.5rem; margin: 0; padding: 1.6vh 2rem;
+  border: 1px solid var(--garis); border-radius: var(--r-besar); background: var(--kartu); font-size: clamp(1.3rem, 3.6vh, 2.6rem); }
+.stand-papan li:first-child { border-color: var(--kuning); background: color-mix(in srgb, var(--kuning) 10%, var(--kartu)); }
+.stand-peringkat { display: grid; place-items: center; width: 2em; height: 2em; border-radius: 50%; background: var(--kartu-2); font-weight: 900; }
+.stand-papan li:first-child .stand-peringkat { background: var(--kuning); color: var(--aksen-teks); }
+.stand-nama { overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.stand-papan strong { color: var(--aksen); font-variant-numeric: tabular-nums; }
+.halaman-stand .stand-kaki { display: flex; align-items: center; gap: 1.5rem; padding: 2vh clamp(1.5rem, 5vw, 5rem) 3vh; border: 0; }
+.stand-titik { display: flex; gap: 10px; margin: 0; padding: 0 !important; list-style: none; }
+.stand-titik li { width: 14px; height: 14px; margin: 0; border: 2px solid var(--garis-kuat); border-radius: 50%; }
+.stand-titik li.aktif { border-color: var(--aksen); background: var(--aksen); }
+.stand-waktu { flex: 1; height: 6px; overflow: hidden; border-radius: 99px; background: var(--garis); }
+.stand-waktu i { display: block; width: 0; height: 100%; background: var(--aksen); }
+html:not(.stand-putar) .stand-kaki { display: none; }
+@media (max-width: 800px) {
+  .slide-qr { grid-template-columns: 1fr; }
+  .stand-qr { justify-self: start; }
+  .stand-qr img { width: min(60vw, 280px); }
+  .stand-angka { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stand-putar .halaman-stand { height: auto; min-height: 100vh; overflow: visible; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stand-putar .slide.aktif { animation: slide-masuk .6s ease-out; }
+  @keyframes slide-masuk { from { opacity: 0; transform: translateY(16px); } }
+  .stand-waktu i.jalan { animation: waktu-slide var(--lama, 10s) linear forwards; }
+  @keyframes waktu-slide { from { width: 0; } to { width: 100%; } }
+}
