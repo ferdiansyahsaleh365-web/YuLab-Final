@@ -2,25 +2,28 @@
 # Tim Pengembangan Ide: isi game "Detektif Website".
 #
 # Tiap kasus dimulai dari PESAN tiruan (email, chat, SMS, DM, iklan, atau notifikasi aplikasi) yang membawa
-# pemain ke sebuah WEBSITE tiruan. Pemain memeriksa bagian-bagiannya, MENANDAI bagian yang mencurigakan,
-# boleh membuka PETUNJUK TERSEMBUNYI (memotong poin), lalu memutuskan:
+# pemain ke sebuah WEBSITE tiruan (dan di satu kasus juga PROFIL media sosial tiruan). Pemain memeriksa
+# bagian-bagiannya, MENANDAI bagian yang mencurigakan beserta ALASANNYA, boleh memakai satu alat dari
+# KOTAK ALAT TERSEMBUNYI (gratis), lalu memutuskan:
 #   aman      : situs asli dan wajar dipakai
 #   phishing  : mencuri akun, password, PIN, atau OTP
 #   penipuan  : mengincar uang lewat tawaran atau tagihan palsu
 #
 # Aturan konten:
 #   - Semua merek, nama orang, nomor, aplikasi, dan domain di sini FIKTIF. Jangan memakai nama bank, kampus,
-#     atau toko yang benar-benar ada, dan jangan menulis URL sebagai tautan yang bisa diklik.
+#     toko, atau aplikasi yang benar-benar ada, dan jangan menulis URL sebagai tautan yang bisa diklik.
 #   - Isian form hanya tampilan (bukan input sungguhan), jadi pemain tidak bisa mengetik data apa pun.
 #   - Sertakan kasus berjawaban "aman" supaya pemain tidak terbiasa mencurigai semua situs.
 #   - ADIL untuk pemain: SEMUA bagian yang memang mencurigakan wajib diberi "bukti". Kalau ada bagian
 #     mencurigakan tanpa "bukti", pemain yang menandainya malah kena potongan poin.
 #
 # Bagian yang bisa ditandai ditulis sebagai teks biasa (bagian wajar), atau sebagai dict:
-#   {"teks": "...", "bukti": "kenapa mencurigakan", "periksa": "yang terlihat saat bagian ini diperiksa"}
+#   {"teks": "...", "bukti": "kenapa mencurigakan", "jenis": "desak", "periksa": "yang terlihat saat diperiksa"}
 #   bukti   : isi HANYA kalau bagian ini tanda bahaya. Pemain dapat poin kalau menandainya.
+#   jenis   : alasan yang tepat, salah satu kunci JENIS_TANDA di bawah. Boleh daftar kalau dua alasan sama-sama
+#             masuk akal, misalnya ["umpan", "desak"]. Alasan tepat = poin penuh, alasan lain = setengah.
 #   periksa : info gratis saat diperiksa, seperti di browser asli (alamat asli tautan, alamat email pengirim,
-#             pemilik sertifikat). Info yang butuh penyelidikan lebih (WHOIS, ulasan) taruh di petunjuk.
+#             pemilik sertifikat). Info yang butuh penyelidikan lebih (WHOIS, ulasan) taruh di alat.
 #
 # Format satu kasus:
 #   id, level (mudah/menengah/sulit), judul
@@ -33,14 +36,19 @@
 #       subjek   : bagian (email dan iklan saja, boleh dihapus)
 #       isi      : daftar bagian (paragraf atau gelembung pesan)
 #       tautan   : bagian yang membuka website. Tidak bisa ditandai, hanya diperiksa lalu dibuka.
+#       tautan_profil: (opsional) bagian yang membuka profil media sosial, juga tidak bisa ditandai
 #       diteruskan: True kalau pesannya diteruskan dari orang lain (opsional)
 #   url          : bagian alamat di bilah browser (teks dimulai http:// atau https://)
 #   halaman      : tema, merek, lencana, judul, teks[], daftar[], isian[], tombol, kaki (semua berupa bagian)
+#   profil       : (opsional) profil media sosial tiruan: aplikasi, nama, inisial, akun, angka, bio, tentang,
+#                  post: [{gambar, warna, teks, suka, komentar}]. akun/angka/bio/tentang/teks/komentar berupa bagian.
 #   petunjuk_awal: petunjuk gratis
-#   petunjuk     : petunjuk tersembunyi {nama, biaya, di, isi}. "di" = id bagian tempat petunjuk disembunyikan:
-#                  pengirim, subjek, pesan-0, pesan-1, ..., url, merek, lencana, judul, teks-0, ..., daftar-0, ...,
-#                  isian-0, ..., tombol, kaki. Sebar di bagian yang mencurigakan DAN yang wajar, supaya tempat
-#                  petunjuk tidak membocorkan jawabannya.
+#   alat_di      : id bagian tempat KOTAK ALAT disembunyikan. Pilih bagian yang WAJAR (bukan bukti), supaya
+#                  menemukan kotak alat tidak membocorkan jawaban. Id bagian: pengirim, subjek, pesan-0, ...,
+#                  url, merek, lencana, judul, teks-0, ..., daftar-0, ..., isian-0, ..., tombol, kaki,
+#                  dan untuk profil: akun, angka, bio, tentang, post-0, ..., komentar-0, ...
+#   alat         : tepat 3 alat {nama, isi}. Pemain hanya boleh memakai SATU, gratis. Buat hasilnya berbeda
+#                  kegunaannya (ada yang menyesatkan, ada yang menentukan), supaya pemain harus berpikir.
 #   jawaban      : aman, phishing, atau penipuan
 #   flag         : bukti berhasil, format YULAB{...}
 #   akibat       : simulasi akibat kalau keputusannya keliru {judul, saldo: [awal, akhir] (opsional), notif: [...]}.
@@ -52,6 +60,16 @@ KEPUTUSAN = {
     "aman": {"nama": "Aman", "arti": "Situs asli dan wajar dipakai."},
     "phishing": {"nama": "Phishing", "arti": "Mencuri akun, password, PIN, atau OTP."},
     "penipuan": {"nama": "Penipuan", "arti": "Mengincar uangmu lewat tawaran atau tagihan palsu."},
+}
+
+# Alasan yang bisa dipilih pemain saat menandai bagian yang mencurigakan
+JENIS_TANDA = {
+    "desak": {"ikon": "⏰", "nama": "Kata-kata yang mendesak", "arti": "Batas waktu, stok terbatas, ancaman akun ditutup."},
+    "identitas": {"ikon": "🎭", "nama": "Identitas meragukan", "arti": "Pengirim, akun, atau alamat situs yang palsu, baru, atau tidak cocok."},
+    "data": {"ikon": "🔑", "nama": "Minta data rahasia", "arti": "Password, OTP, PIN, token, atau foto KTP."},
+    "uang": {"ikon": "💸", "nama": "Minta uang", "arti": "Transfer, biaya pendaftaran, atau tagihan tambahan."},
+    "umpan": {"ikon": "🎁", "nama": "Terlalu bagus untuk jadi nyata", "arti": "Diskon gila, hadiah undian, gaji tinggi tanpa syarat."},
+    "jejak": {"ikon": "🙈", "nama": "Menutupi jejak", "arti": "Komentar dimatikan, ulasan palsu, identitas pemilik disembunyikan."},
 }
 
 # poin : poin dasar keputusan yang tepat
@@ -76,27 +94,27 @@ TEKA_TEKI = [
             "waktu": "19.42",
             "pengirim": {"teks": "@gerai.gawai.kilat",
                          "periksa": "Profil akun: dibuat 9 hari lalu, 41 pengikut, belum ada foto produk selain iklan ini.",
-                         "bukti": "Akun toko yang baru berumur 9 hari dan belum punya riwayat jualan."},
+                         "bukti": "Akun toko yang baru berumur 9 hari dan belum punya riwayat jualan.", "jenis": "identitas"},
             "isi": [
                 "Halo kak! Kakak terpilih dapat harga khusus HP Flagship X15 Pro 😍",
                 {"teks": "Cuma Rp1.499.000, tapi promonya habis jam 12 malam ini ya kak!",
-                 "bukti": "Desakan waktu supaya kamu tidak sempat berpikir atau membandingkan harga."},
+                 "bukti": "Desakan waktu supaya kamu tidak sempat berpikir atau membandingkan harga.", "jenis": "desak"},
             ],
             "tautan": {"teks": "diskon-hp-batam.xyz/promo", "periksa": "Tautan ini menuju http://diskon-hp-batam.xyz/promo"},
         },
         "url": {"teks": "http://diskon-hp-batam.xyz/promo",
                 "periksa": "Tidak ada gembok: koneksinya tidak terenkripsi. Domain utama: diskon-hp-batam.xyz",
-                "bukti": "Tanpa HTTPS, dan domainnya diskon-hp-batam.xyz, tidak sama dengan nama toko."},
+                "bukti": "Tanpa HTTPS, dan domainnya diskon-hp-batam.xyz, tidak sama dengan nama toko.", "jenis": "identitas"},
         "halaman": {
             "tema": "toko",
             "merek": "Gerai Gawai Kilat",
-            "lencana": {"teks": "Stok tinggal 3!", "bukti": "Stok 'tinggal 3' adalah tekanan supaya kamu buru-buru membeli."},
+            "lencana": {"teks": "Stok tinggal 3!", "bukti": "Stok 'tinggal 3' adalah tekanan supaya kamu buru-buru membeli.", "jenis": "desak"},
             "judul": {"teks": "HP Flagship X15 Pro cuma Rp1.499.000",
-                      "bukti": "Diskon 90% untuk HP baru tidak masuk akal. Harga yang terlalu bagus adalah umpan."},
+                      "bukti": "Diskon 90% untuk HP baru tidak masuk akal. Harga yang terlalu bagus adalah umpan.", "jenis": "umpan"},
             "teks": [
                 "Harga normal Rp15.999.000. Barang baru, segel, garansi resmi.",
                 {"teks": "Pembayaran hanya lewat transfer ke rekening a.n. Budi Santoso (pemilik toko).",
-                 "bukti": "Transfer ke rekening pribadi, tanpa rekening bersama atau marketplace. Uangnya tidak bisa ditarik lagi."},
+                 "bukti": "Transfer ke rekening pribadi, tanpa rekening bersama atau marketplace. Uangnya tidak bisa ditarik lagi.", "jenis": "uang"},
             ],
             "daftar": ["Gratis ongkir ke seluruh Indonesia", "★★★★★ 250 ulasan pembeli"],
             "isian": ["Nama penerima", "Alamat lengkap", "Nomor WhatsApp"],
@@ -104,12 +122,13 @@ TEKA_TEKI = [
             "kaki": "© Gerai Gawai Kilat · Batam",
         },
         "petunjuk_awal": "Bandingkan harganya dengan harga normal, lalu perhatikan cara bayarnya.",
-        "petunjuk": [
-            {"nama": "Cek WHOIS (simulasi)", "biaya": 20, "di": "url",
+        "alat_di": "daftar-1",
+        "alat": [
+            {"nama": "Cek WHOIS (simulasi)",
              "isi": "Domain diskon-hp-batam.xyz dibuat 4 hari lalu. Data pemiliknya disembunyikan."},
-            {"nama": "Baca ulasan pembeli", "biaya": 20, "di": "daftar-1",
+            {"nama": "Baca ulasan pembeli",
              "isi": "250 ulasan bintang 5 ditulis dalam satu hari dengan kalimat yang hampir sama."},
-            {"nama": "Cek kontak toko", "biaya": 10, "di": "kaki",
+            {"nama": "Cek kontak toko",
              "isi": "Tidak ada alamat toko fisik. Satu-satunya kontak adalah nomor WhatsApp pribadi."},
         ],
         "jawaban": "penipuan",
@@ -139,17 +158,17 @@ TEKA_TEKI = [
             "waktu": "08.15",
             "pengirim": {"teks": "+62 812-0000-0000",
                          "periksa": "Nomor HP pribadi biasa, tidak tersimpan di kontakmu. Promo operator biasanya dikirim dengan nama resmi, bukan nomor HP.",
-                         "bukti": "Promo 'operator' dikirim dari nomor HP pribadi, bukan dari nama resmi operator."},
+                         "bukti": "Promo 'operator' dikirim dari nomor HP pribadi, bukan dari nama resmi operator.", "jenis": "identitas"},
             "isi": [
                 {"teks": "SELAMAT! Nomor Anda terpilih mendapat kuota 100 GB dari Promo Kuota Ceria.",
-                 "bukti": "Hadiah dari undian yang tidak pernah kamu ikuti."},
-                {"teks": "Klaim sebelum 10 menit atau hadiah hangus:", "bukti": "Desakan waktu 10 menit supaya kamu panik."},
+                 "bukti": "Hadiah dari undian yang tidak pernah kamu ikuti.", "jenis": "umpan"},
+                {"teks": "Klaim sebelum 10 menit atau hadiah hangus:", "bukti": "Desakan waktu 10 menit supaya kamu panik.", "jenis": "desak"},
             ],
             "tautan": {"teks": "klaim-kuota-100gb.top/hadiah", "periksa": "Tautan ini menuju https://klaim-kuota-100gb.top/hadiah"},
         },
         "url": {"teks": "https://klaim-kuota-100gb.top/hadiah",
                 "periksa": "Ada gembok: koneksinya terenkripsi. Sertifikat diterbitkan untuk klaim-kuota-100gb.top.",
-                "bukti": "Domain .top yang tidak ada hubungannya dengan operator. Gemboknya ada, jadi gembok bukan jaminan."},
+                "bukti": "Domain .top yang tidak ada hubungannya dengan operator. Gemboknya ada, jadi gembok bukan jaminan.", "jenis": "identitas"},
         "halaman": {
             "tema": "operator",
             "merek": "Promo Kuota Ceria",
@@ -157,21 +176,22 @@ TEKA_TEKI = [
             "judul": "Klaim kuota 100 GB gratis",
             "teks": [
                 {"teks": "Masukkan nomor HP dan kode OTP yang kami kirim lewat SMS untuk mengaktifkan kuota.",
-                 "bukti": "Meminta kode OTP. OTP hanya untuk kamu sendiri, tidak untuk diketik di situs hadiah."},
+                 "bukti": "Meminta kode OTP. OTP hanya untuk kamu sendiri, tidak untuk diketik di situs hadiah.", "jenis": "data"},
                 "Kuota aktif otomatis setelah verifikasi berhasil.",
             ],
             "daftar": [],
-            "isian": ["Nomor HP", {"teks": "Kode OTP (6 digit)", "bukti": "Kolom kode OTP. Siapa pun yang memegang OTP-mu bisa masuk ke akunmu."}],
+            "isian": ["Nomor HP", {"teks": "Kode OTP (6 digit)", "bukti": "Kolom kode OTP. Siapa pun yang memegang OTP-mu bisa masuk ke akunmu.", "jenis": "data"}],
             "tombol": "Aktifkan kuota",
             "kaki": "Syarat dan ketentuan berlaku.",
         },
         "petunjuk_awal": "Halaman ini memakai HTTPS. Perhatikan data apa yang dimintanya.",
-        "petunjuk": [
-            {"nama": "Cek WHOIS (simulasi)", "biaya": 20, "di": "kaki",
+        "alat_di": "kaki",
+        "alat": [
+            {"nama": "Cek WHOIS (simulasi)",
              "isi": "Domain klaim-kuota-100gb.top dibuat kemarin."},
-            {"nama": "Lihat sumber halaman", "biaya": 25, "di": "tombol",
+            {"nama": "Lihat sumber halaman",
              "isi": "Isian form dikirim ke alamat kumpul-otp.top/simpan, bukan ke server operator."},
-            {"nama": "Lihat sertifikat (simulasi)", "biaya": 15, "di": "lencana",
+            {"nama": "Lihat sertifikat (simulasi)",
              "isi": "Sertifikat HTTPS gratis yang terbit kemarin. Gembok hanya berarti koneksinya terenkripsi, bukan pemiliknya jujur."},
         ],
         "jawaban": "phishing",
@@ -201,9 +221,9 @@ TEKA_TEKI = [
             "waktu": "21.47",
             "pengirim": {"teks": "Admin Akademik Politeknik Kenari",
                          "periksa": "Alamat asli pengirim: admin.akademik@mail-kampus-info.com",
-                         "bukti": "Nama pengirimnya 'Admin Akademik', tetapi alamat aslinya dari mail-kampus-info.com, bukan domain kampus politeknik-kenari.ac.id."},
+                         "bukti": "Nama pengirimnya 'Admin Akademik', tetapi alamat aslinya dari mail-kampus-info.com, bukan domain kampus politeknik-kenari.ac.id.", "jenis": "identitas"},
             "subjek": {"teks": "[PENTING] Akun Anda akan dinonaktifkan dalam 24 jam",
-                       "bukti": "Ancaman akun dinonaktifkan dalam 24 jam supaya kamu panik."},
+                       "bukti": "Ancaman akun dinonaktifkan dalam 24 jam supaya kamu panik.", "jenis": "desak"},
             "isi": [
                 "Yth. Mahasiswa,",
                 "Sistem kami sedang memperbarui data mahasiswa semester ini. Silakan lakukan verifikasi melalui tombol di bawah.",
@@ -213,7 +233,7 @@ TEKA_TEKI = [
         },
         "url": {"teks": "https://sso-politeknik-kenari.login-akun.site/verifikasi",
                 "periksa": "Ada gembok. Sertifikat diterbitkan untuk *.login-akun.site.",
-                "bukti": "Domain utamanya login-akun.site. Nama kampus di depannya hanya subdomain buatan pelaku."},
+                "bukti": "Domain utamanya login-akun.site. Nama kampus di depannya hanya subdomain buatan pelaku.", "jenis": "identitas"},
         "halaman": {
             "tema": "kampus",
             "merek": "Politeknik Kenari",
@@ -221,21 +241,22 @@ TEKA_TEKI = [
             "judul": "Verifikasi akun mahasiswa",
             "teks": [
                 {"teks": "Akun Anda akan dinonaktifkan dalam 24 jam. Masuk sekarang untuk memverifikasi.",
-                 "bukti": "Desakan 24 jam diulang lagi di halaman."},
+                 "bukti": "Desakan 24 jam diulang lagi di halaman.", "jenis": "desak"},
             ],
             "daftar": [],
             "isian": ["NIM", "Password", {"teks": "Kode OTP dari aplikasi autentikator",
-                                          "bukti": "Meminta password dan kode OTP sekaligus: pelaku butuh keduanya untuk masuk ke akunmu."}],
+                                          "bukti": "Meminta password dan kode OTP sekaligus: pelaku butuh keduanya untuk masuk ke akunmu.", "jenis": "data"}],
             "tombol": "Verifikasi",
             "kaki": "Bagian Akademik Politeknik Kenari",
         },
         "petunjuk_awal": "Tampilannya mirip portal kampus. Coba baca alamatnya dari kanan.",
-        "petunjuk": [
-            {"nama": "Lihat alamat portal resmi", "biaya": 20, "di": "merek",
+        "alat_di": "merek",
+        "alat": [
+            {"nama": "Lihat alamat portal resmi",
              "isi": "Portal resmi Politeknik Kenari ada di siakad.politeknik-kenari.ac.id."},
-            {"nama": "Cek WHOIS (simulasi)", "biaya": 30, "di": "kaki",
+            {"nama": "Cek WHOIS (simulasi)",
              "isi": "Domain login-akun.site dibuat 2 hari lalu dan tidak terkait dengan kampus mana pun."},
-            {"nama": "Cek header email (simulasi)", "biaya": 30, "di": "pesan-2",
+            {"nama": "Cek header email (simulasi)",
              "isi": "Email dikirim lewat layanan kirim massal, bukan server kampus. Balasannya diarahkan ke verif.akun.kampus@mail-cepat.net."},
         ],
         "jawaban": "phishing",
@@ -277,13 +298,14 @@ TEKA_TEKI = [
             "kaki": "© Politeknik Kenari · Bantuan: helpdesk@politeknik-kenari.ac.id",
         },
         "petunjuk_awal": "Tidak semua halaman login berbahaya. Perhatikan dari mana kamu membukanya.",
-        "petunjuk": [
-            {"nama": "Cek WHOIS (simulasi)", "biaya": 30, "di": "kaki",
+        "alat_di": "isian-1",
+        "alat": [
+            {"nama": "Cek WHOIS (simulasi)",
              "isi": "Domain politeknik-kenari.ac.id terdaftar sejak 2016. Domain .ac.id hanya bisa didaftarkan "
                     "oleh institusi pendidikan dengan dokumen resmi."},
-            {"nama": "Cek reputasi (simulasi)", "biaya": 30, "di": "judul",
+            {"nama": "Cek reputasi (simulasi)",
              "isi": "0 dari 90 mesin pemindai menandai domain ini. Riwayatnya sudah bertahun-tahun."},
-            {"nama": "Periksa isi halaman", "biaya": 20, "di": "isian-1",
+            {"nama": "Periksa isi halaman",
              "isi": "Halaman hanya meminta NIM dan password. Tidak ada permintaan OTP, PIN, atau data kartu."},
         ],
         "jawaban": "aman",
@@ -314,14 +336,14 @@ TEKA_TEKI = [
             "waktu": "",
             "pengirim": {"teks": "Bersponsor · www.bankrnajubersama.com",
                          "periksa": "Ini iklan berbayar, bukan hasil pencarian biasa.",
-                         "bukti": "Hasil teratas adalah iklan berbayar. Siapa pun bisa membeli iklan, termasuk penipu."},
+                         "bukti": "Hasil teratas adalah iklan berbayar. Siapa pun bisa membeli iklan, termasuk penipu.", "jenis": "identitas"},
             "subjek": "Bank Maju Bersama | Login Internet Banking Resmi",
             "isi": ["Akses rekening 24 jam. Aman dan terpercaya. Login sekarang."],
             "tautan": {"teks": "Login Internet Banking", "periksa": "Tautan ini menuju https://www.bankrnajubersama.com/ibank/login"},
         },
         "url": {"teks": "https://www.bankrnajubersama.com/ibank/login",
                 "periksa": "Ada gembok. Sertifikat diterbitkan untuk www.bankrnajubersama.com.",
-                "bukti": "bankrnajubersama: huruf 'r' dan 'n' yang berdempetan menyamar jadi 'm' (typosquatting)."},
+                "bukti": "bankrnajubersama: huruf 'r' dan 'n' yang berdempetan menyamar jadi 'm' (typosquatting).", "jenis": "identitas"},
         "halaman": {
             "tema": "bank",
             "merek": "Bank Maju Bersama",
@@ -329,22 +351,23 @@ TEKA_TEKI = [
             "judul": "Internet Banking",
             "teks": [
                 {"teks": "Demi keamanan, masukkan User ID, PIN, dan kode token untuk sinkronisasi akun Anda.",
-                 "bukti": "'Sinkronisasi akun' adalah alasan karangan untuk meminta PIN dan token sekaligus."},
+                 "bukti": "'Sinkronisasi akun' adalah alasan karangan untuk meminta PIN dan token sekaligus.", "jenis": "data"},
             ],
             "daftar": ["Hati-hati penipuan! Bank tidak pernah meminta PIN melalui telepon."],
             "isian": ["User ID",
-                      {"teks": "PIN", "bukti": "Meminta PIN di halaman login. PIN tidak pernah diminta di situs untuk sekadar masuk."},
-                      {"teks": "Kode token / OTP", "bukti": "Token hanya untuk menyetujui transaksi yang kamu buat sendiri, bukan untuk login."}],
+                      {"teks": "PIN", "bukti": "Meminta PIN di halaman login. PIN tidak pernah diminta di situs untuk sekadar masuk.", "jenis": "data"},
+                      {"teks": "Kode token / OTP", "bukti": "Token hanya untuk menyetujui transaksi yang kamu buat sendiri, bukan untuk login.", "jenis": "data"}],
             "tombol": "Masuk",
             "kaki": "Bank Maju Bersama terdaftar dan diawasi oleh otoritas jasa keuangan.",
         },
         "petunjuk_awal": "Gemboknya ada dan desainnya rapi. Bandingkan alamatnya huruf demi huruf.",
-        "petunjuk": [
-            {"nama": "Perbesar alamat", "biaya": 40, "di": "merek",
+        "alat_di": "daftar-0",
+        "alat": [
+            {"nama": "Perbesar alamat",
              "isi": "Jika dieja: b-a-n-k-r-n-a-j-u. Huruf 'r' dan 'n' yang berdempetan sengaja dipakai supaya terlihat seperti 'm'."},
-            {"nama": "Cek WHOIS (simulasi)", "biaya": 40, "di": "kaki",
+            {"nama": "Cek WHOIS (simulasi)",
              "isi": "bankrnajubersama.com dibuat 5 hari lalu. bankmajubersama.com terdaftar sejak 2009."},
-            {"nama": "Lihat sertifikat (simulasi)", "biaya": 30, "di": "daftar-0",
+            {"nama": "Lihat sertifikat (simulasi)",
              "isi": "Sertifikat HTTPS gratis yang terbit 4 hari lalu. Gembok hanya membuktikan koneksinya terenkripsi, "
                     "bukan pemiliknya jujur."},
         ],
@@ -380,39 +403,72 @@ TEKA_TEKI = [
             "isi": [
                 "Eh ada loker nih, siapa tau minat 👇",
                 {"teks": "LOWONGAN ADMIN GUDANG. Gaji Rp8 juta, tanpa pengalaman, langsung kerja. Kuota cuma 5 orang!",
-                 "bukti": "Gaji tinggi tanpa pengalaman dan kuota yang dibatasi supaya kamu terburu-buru."},
+                 "bukti": "Gaji tinggi tanpa pengalaman dan kuota yang dibatasi supaya kamu terburu-buru.", "jenis": ["umpan", "desak"]},
             ],
             "tautan": {"teks": "karir.sinarlogistikmandiri.com/lowongan",
                        "periksa": "Tautan ini menuju https://karir.sinarlogistikmandiri.com/lowongan/admin-gudang"},
+            "tautan_profil": {"teks": "Info lengkap di Lensaku: @sinarlogistik.karir",
+                              "periksa": "Membuka profil @sinarlogistik.karir di aplikasi Lensaku (aplikasi fiktif)"},
         },
         "url": {"teks": "https://karir.sinarlogistikmandiri.com/lowongan/admin-gudang",
                 "periksa": "Ada gembok. Sertifikat diterbitkan untuk karir.sinarlogistikmandiri.com."},
         "halaman": {
             "tema": "karier",
             "merek": "PT Sinar Logistik Mandiri",
-            "lencana": {"teks": "Kuota terbatas: 5 orang", "bukti": "Kuota dibatasi supaya kamu buru-buru membayar."},
+            "lencana": {"teks": "Kuota terbatas: 5 orang", "bukti": "Kuota dibatasi supaya kamu buru-buru membayar.", "jenis": "desak"},
             "judul": "Lowongan: Admin Gudang",
             "teks": [
                 {"teks": "Gaji Rp8.000.000 per bulan, tanpa pengalaman, langsung kerja minggu depan.",
-                 "bukti": "Gaji jauh di atas rata-rata untuk posisi tanpa pengalaman."},
+                 "bukti": "Gaji jauh di atas rata-rata untuk posisi tanpa pengalaman.", "jenis": "umpan"},
                 {"teks": "Peserta yang lolos wajib membayar biaya pelatihan dan seragam Rp350.000 ke rekening HRD "
                          "a.n. Rina Purnama sebelum jadwal interview dikirim.",
-                 "bukti": "Diminta membayar sebelum interview, ke rekening pribadi. Perusahaan asli tidak memungut biaya rekrutmen."},
+                 "bukti": "Diminta membayar sebelum interview, ke rekening pribadi. Perusahaan asli tidak memungut biaya rekrutmen.", "jenis": "uang"},
             ],
-            "daftar": [{"teks": "Interview online lewat chat", "bukti": "Interview hanya lewat chat, tanpa tatap muka atau video call resmi."},
+            "daftar": [{"teks": "Interview online lewat chat", "bukti": "Interview hanya lewat chat, tanpa tatap muka atau video call resmi.", "jenis": ["identitas", "jejak"]},
                        "Penempatan: gudang Batam Centre"],
             "isian": ["Nama lengkap", "Nomor WhatsApp",
-                      {"teks": "Foto KTP", "bukti": "Meminta foto KTP di tahap awal. Data ini bisa dipakai untuk pinjaman online atas namamu."}],
-            "tombol": {"teks": "Daftar dan bayar", "bukti": "Mendaftar kerja tidak seharusnya disertai pembayaran."},
+                      {"teks": "Foto KTP", "bukti": "Meminta foto KTP di tahap awal. Data ini bisa dipakai untuk pinjaman online atas namamu.", "jenis": "data"}],
+            "tombol": {"teks": "Daftar dan bayar", "bukti": "Mendaftar kerja tidak seharusnya disertai pembayaran.", "jenis": "uang"},
             "kaki": "PT Sinar Logistik Mandiri · Jl. Raya Industri No. 8, Batam",
         },
-        "petunjuk_awal": "Situs ini memakai HTTPS dan domain yang sudah lama. Apakah itu cukup?",
-        "petunjuk": [
-            {"nama": "Cek reputasi (simulasi)", "biaya": 30, "di": "url",
+        "profil": {
+            "aplikasi": "Lensaku",
+            "nama": "Sinar Logistik Karir",
+            "inisial": "SL",
+            "akun": "@sinarlogistik.karir",
+            "angka": {"teks": "6 postingan · 12,4 rb pengikut · 7.502 mengikuti",
+                      "bukti": "12 ribu pengikut tapi cuma 6 postingan dengan like yang sedikit. Pengikutnya kemungkinan dibeli supaya terlihat terpercaya.",
+                      "jenis": "identitas"},
+            "bio": {"teks": "Info loker resmi 🏢 Gaji 8 jt+ tanpa pengalaman 💰 Daftar via DM, kuota terbatas!",
+                    "bukti": "Bio menjanjikan gaji tinggi tanpa pengalaman dan menekan dengan kuota terbatas.", "jenis": ["umpan", "desak"]},
+            "tentang": {"teks": "ⓘ Tentang akun ini",
+                        "periksa": "Bergabung Agustus 2026 · Nama akun sudah diganti 3 kali · Nama sebelumnya: @promo.hp.murah88 · Negara akun: disembunyikan",
+                        "bukti": "Akun baru yang sudah 3 kali ganti nama, sebelumnya akun jualan HP, dan negaranya disembunyikan. Akun rekrutmen asli tidak berganti-ganti identitas.",
+                        "jenis": ["identitas", "jejak"]},
+            "post": [
+                {"gambar": "LOKER ADMIN GUDANG", "warna": "kuning", "suka": "38 suka",
+                 "teks": {"teks": "Dicari 5 admin gudang! Gaji 8 jt, tanpa pengalaman, langsung kerja. DM sekarang sebelum kuota penuh!",
+                          "bukti": "Gaji tinggi tanpa syarat ditambah desakan kuota penuh.", "jenis": ["umpan", "desak"]},
+                 "komentar": {"teks": "Komentar untuk postingan ini dinonaktifkan.",
+                              "bukti": "Komentar dimatikan supaya korban tidak bisa saling memperingatkan.", "jenis": "jejak"}},
+                {"gambar": "SELAMAT! 🎉", "warna": "hijau", "suka": "21 suka",
+                 "teks": {"teks": "Selamat untuk peserta yang sudah lolos dan melunasi biaya pelatihan! Giliran kamu berikutnya 😉",
+                          "bukti": "Pamer peserta yang sudah membayar, supaya membayar biaya rekrutmen terasa wajar.", "jenis": "uang"},
+                 "komentar": {"teks": "@dewi.angg: Kak, saya sudah transfer 350 ribu dari minggu lalu, kok jadwal interview belum dikirim? 🙏",
+                              "bukti": "Komentar korban: sudah membayar tapi tidak pernah dipanggil interview.", "jenis": "uang"}},
+                {"gambar": "Kantor kami 🏢", "warna": "biru", "suka": "44 suka",
+                 "teks": "Suasana kantor pusat kami di Batam. Profesional dan nyaman!",
+                 "komentar": "@rara.putri: Wah kantornya bagus 😍"},
+            ],
+        },
+        "petunjuk_awal": "Situs ini memakai HTTPS dan domain yang sudah lama. Apakah itu cukup? Coba periksa juga akun media sosialnya.",
+        "alat_di": "post-2",
+        "alat": [
+            {"nama": "Cek reputasi situs (simulasi)",
              "isi": "0 dari 90 mesin pemindai menandai situs ini. Pemindai mencari malware dan phishing teknis, bukan janji palsu."},
-            {"nama": "Cek WHOIS (simulasi)", "biaya": 30, "di": "merek",
-             "isi": "Domain terdaftar sejak 3 tahun lalu, tetapi data pemiliknya berganti bulan lalu."},
-            {"nama": "Telepon kantor resmi", "biaya": 40, "di": "kaki",
+            {"nama": "Cari gambar serupa (simulasi)",
+             "isi": "Foto 'kantor kami' sudah muncul di 14 situs lain sejak 2019, termasuk sebagai foto gedung perkantoran di kota lain."},
+            {"nama": "Telepon kantor resmi",
              "isi": "Kantor perusahaan, saat ditelepon lewat nomor di direktori resmi, menyatakan tidak pernah "
                     "memungut biaya rekrutmen dan tidak sedang membuka lowongan admin gudang."},
         ],
@@ -428,6 +484,8 @@ TEKA_TEKI = [
             ],
         },
         "penjelasan": "Ini penipuan lowongan kerja. Pesannya datang dari teman sungguhan, tetapi dia hanya meneruskan tanpa memeriksa. "
+                      "Akun media sosialnya membongkar semuanya: akun baru yang berganti nama, pengikut yang tidak wajar, "
+                      "komentar yang dimatikan, dan korban yang sudah membayar. "
                       "Pemindai keamanan mengenali malware dan phishing teknis, bukan janji palsu, jadi penipuan seperti ini "
                       "hanya terlihat dari isi tawarannya dan dari verifikasi ke kanal resmi.",
         "materi": [("scam", 1), ("investigasi", 3)],
@@ -465,12 +523,13 @@ TEKA_TEKI = [
             "kaki": "AksaraPad, sejak 2014",
         },
         "petunjuk_awal": "Ada file .exe yang harus diunduh. Itu saja belum cukup untuk menilai.",
-        "petunjuk": [
-            {"nama": "Cocokkan checksum (simulasi)", "biaya": 40, "di": "teks-1",
+        "alat_di": "lencana",
+        "alat": [
+            {"nama": "Cocokkan checksum (simulasi)",
              "isi": "Hasil sha256sum file yang terunduh sama persis dengan SHA-256 di halaman dan di catatan rilis resmi."},
-            {"nama": "Cek WHOIS (simulasi)", "biaya": 30, "di": "kaki",
+            {"nama": "Cek WHOIS (simulasi)",
              "isi": "Domain aksarapad.com terdaftar sejak 2014 dan pemiliknya tidak berganti."},
-            {"nama": "Cek reputasi (simulasi)", "biaya": 30, "di": "lencana",
+            {"nama": "Cek reputasi (simulasi)",
              "isi": "0 dari 90 mesin pemindai menandai file dan domain ini."},
         ],
         "jawaban": "aman",

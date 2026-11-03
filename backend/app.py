@@ -15,7 +15,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 import ide
 from backend import admin, analisis as skor_pesan, firewall, game, konfigurasi, pembatas, statistik, tools_api
-from ide.game import KEPUTUSAN, LEVEL, TEKA_TEKI
+from ide.game import JENIS_TANDA, KEPUTUSAN, LEVEL, TEKA_TEKI
 from linux import logger, papan_skor, terminal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -367,36 +367,36 @@ def game_main():
     teka = game.teka_sekarang(state)
     hasil = state["terakhir"]
     bagian = game.semua_bagian(teka)
-    tanda = set(hasil["tanda"]) if hasil else set()
-    # setelah menjawab: status tiap bagian (ketemu, terlewat, salah) untuk ditandai di website tiruan
-    status = {b["id"]: game.status_bagian(b, tanda) for b in bagian} if hasil else {}
+    tanda = dict(hasil["tanda"]) if hasil else {}
+    # setelah menjawab: status tiap bagian (ketemu, setengah, terlewat, salah, wajar) untuk ditandai di website tiruan
+    status = {b["id"]: game.status_bagian(b, tanda, hasil["wajar"]) for b in bagian} if hasil else {}
     return render_template("game_main.html", state=state, teka=teka, t=game.tampilan(teka), level=LEVEL[teka["level"]],
-                           keputusan=KEPUTUSAN, hasil=hasil, materi=_materi_teka(teka),
-                           biaya=game.biaya_dibuka(state), lanjut_ada=game.masih_lanjut(state), nyawa_awal=game.NYAWA_AWAL,
-                           telur=game.petunjuk_per_bagian(teka), status=status,
+                           keputusan=KEPUTUSAN, jenis_tanda=JENIS_TANDA, hasil=hasil, materi=_materi_teka(teka),
+                           lanjut_ada=game.masih_lanjut(state), nyawa_awal=game.NYAWA_AWAL,
+                           status=status, tanda=tanda, wajar=set(hasil["wajar"]) if hasil else set(),
                            jenis_bagian={b["id"]: b["jenis"] for b in bagian},
-                           daftar_bukti=[b for b in bagian if status.get(b["id"])],
-                           info_petunjuk=[{"nama": p["nama"], "biaya": p["biaya"]} for p in teka["petunjuk"]])
+                           daftar_bukti=[b for b in bagian if status.get(b["id"]) not in (None, "", "wajar")],
+                           nama_alat=[a_["nama"] for a_ in teka["alat"]])
 
 
-@app.route("/game/petunjuk", methods=["POST"])
-def game_petunjuk():
-    """Buka petunjuk tersembunyi (poin dipotong). Dari detektif.js (header X-Game: 1) dibalas JSON,
-    tanpa JavaScript diarahkan kembali ke halaman main."""
+@app.route("/game/alat", methods=["POST"])
+def game_alat():
+    """Pakai satu alat dari kotak alat tersembunyi (gratis, hanya satu per kasus).
+    Dari detektif.js (header X-Game: 1) dibalas JSON, tanpa JavaScript diarahkan kembali ke halaman main."""
     state = _state_game()
     nomor = request.form.get("nomor", "")
     ok = False
     if state and nomor.isdigit():
         nomor = int(nomor)
-        if game.buka_petunjuk(state, nomor):
+        ok = game.pakai_alat(state, nomor)
+        if ok:
             session["game"] = state
-        ok = state["fase"] == "main" and nomor in state["buka"]
     if request.headers.get("X-Game") != "1":
         return redirect(url_for("game_main") + "#petunjuk")
     if not ok:
-        return jsonify(ok=False), 400
-    p = game.teka_sekarang(state)["petunjuk"][nomor]
-    return jsonify(ok=True, nomor=nomor, nama=p["nama"], isi=p["isi"], biaya=p["biaya"], terpakai=game.biaya_dibuka(state))
+        return jsonify(ok=False, dipakai=state["alat"] if state else None), 400
+    a_ = game.teka_sekarang(state)["alat"][nomor]
+    return jsonify(ok=True, nomor=nomor, nama=a_["nama"], isi=a_["isi"])
 
 
 @app.route("/game/jawab", methods=["POST"])
@@ -404,14 +404,14 @@ def game_jawab():
     state = _state_game()
     if state:
         telur = request.form.get("telur", "")
-        hasil = game.jawab(state, request.form.get("keputusan", ""), request.form.getlist("tanda")[:60],
+        hasil = game.jawab(state, request.form.get("keputusan", ""), request.form.getlist("tanda")[:80],
                            int(telur) if telur.isdigit() else None)
         if hasil:
             session["game"] = state
             logger.tulis_log(pseudonim(), "game-jawab", f"id={hasil['id']} tepat={int(hasil['tepat'])} nyaris={int(hasil['nyaris'])} "
-                                                       f"poin={hasil['poin']} petunjuk={len(state['buka'])} "
-                                                       f"bukti={hasil['ketemu']}/{hasil['jumlah_bukti']} salahtanda={hasil['salah']} "
-                                                       f"detik={hasil['detik']}")
+                                                       f"poin={hasil['poin']} alat={0 if state['alat'] is None else 1} "
+                                                       f"bukti={hasil['ketemu']}/{hasil['jumlah_bukti']} alasan={hasil['penuh']} "
+                                                       f"salah={hasil['salah']} detik={hasil['detik']}")
     return redirect(url_for("game_main") + "#vonis")
 
 

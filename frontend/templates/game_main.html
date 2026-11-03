@@ -2,36 +2,60 @@
 {% block title %}Detektif Website: {{ teka.judul }}{% endblock %}
 {#
   Halaman satu kasus Detektif Website.
-  - Tiap bagian pesan dan website tiruan adalah elemen [data-bag]. Dengan JavaScript (detektif.js), bagian bisa
-    diketuk untuk diperiksa dan ditandai, dan petunjuk tersembunyi muncul saat bagian tempatnya diperiksa.
-  - Tanpa JavaScript: tiap bagian punya kotak centang "Tandai", info periksa tampil sebagai teks kecil,
-    dan petunjuk tersembunyi tampil sebagai daftar tombol biasa (di dalam <noscript>).
-  - Kotak centang tanda ada di luar form keputusan, tapi ikut terkirim karena atribut form="form-putusan".
-  - Alasan bukti (b.bukti) HANYA ditampilkan setelah menjawab (hasil), supaya kunci jawaban tidak bocor.
+  - Tiap bagian pesan, website, dan profil sosmed tiruan adalah elemen [data-bag]. Dengan JavaScript (detektif.js),
+    bagian bisa diketuk untuk diperiksa lalu ditandai beserta alasannya, atau ditandai "kelihatan wajar".
+    Bagian dengan [data-telur] menyimpan kotak alat tersembunyi (3 alat, hanya satu yang boleh dipakai, gratis).
+  - Tanpa JavaScript: tiap bagian punya pilihan "Tandai" (select), info periksa tampil sebagai teks kecil,
+    dan kotak alat tampil sebagai tiga tombol biasa (di dalam <noscript>).
+  - Pilihan tanda ada di luar form keputusan, tapi ikut terkirim karena atribut form="form-putusan".
+    Nilainya "id:alasan", misalnya "url:identitas" atau "merek:wajar".
+  - Alasan bukti (b.bukti, b.alasan) HANYA ditampilkan setelah menjawab (hasil), supaya kunci jawaban tidak bocor.
 #}
+
+{% macro nama_alasan(k) -%}{{ jenis_tanda[k].ikon }} {{ jenis_tanda[k].nama }}{%- endmacro %}
+{% macro daftar_alasan(b) -%}{% for k in b.alasan %}{{ nama_alasan(k) }}{% if not loop.last %} atau {% endif %}{% endfor %}{%- endmacro %}
 
 {# satu bagian yang bisa diperiksa dan ditandai #}
 {% macro bag(b, tag='span', kelas='', kotak=False) -%}
 {%- set st = status.get(b.id, '') -%}
 <{{ tag }} class="bag{% if kelas %} {{ kelas }}{% endif %}{% if st %} bag-{{ st }}{% endif %}" data-bag="{{ b.id }}" data-jenis="{{ b.jenis }}"
-  {%- if not b.tandai %} data-tanpa-tanda{% endif %}{% if b.id in telur %} data-telur="{{ telur[b.id]|join(' ') }}"{% endif %}>
-  {%- if not hasil and b.tandai %}<label class="cek-tanda"><input type="checkbox" name="tanda" value="{{ b.id }}" form="form-putusan"> Tandai</label>{% endif -%}
+  {%- if not b.tandai %} data-tanpa-tanda{% endif %}{% if b.id == teka.alat_di and not hasil %} data-telur{% endif %}>
+  {%- if not hasil and b.tandai %}<label class="pilih-tanda"><span>Tandai</span> <select name="tanda" form="form-putusan">
+    <option value="">belum ditandai</option>
+    {%- for k, v in jenis_tanda.items() %}<option value="{{ b.id }}:{{ k }}">{{ v.ikon }} {{ v.nama }}</option>{% endfor -%}
+    <option value="{{ b.id }}:wajar">✅ Kelihatan wajar</option></select></label>{% endif -%}
   <span class="isi-bag">{{ b.teks }}</span>
   {%- if kotak %}<span class="kotak-tiruan" aria-hidden="true"></span>{% endif -%}
   {%- if b.periksa %}<span class="info-periksa">{{ b.periksa }}</span>{% endif -%}
-  {%- if st == 'ketemu' %}<span class="catatan-bukti">Bukti ditemukan: {{ b.bukti }}</span>
-  {%- elif st == 'terlewat' %}<span class="catatan-bukti">Terlewat: {{ b.bukti }}</span>
-  {%- elif st == 'salah' %}<span class="catatan-bukti">Bukan tanda bahaya</span>{% endif -%}
+  {%- if st == 'ketemu' %}<span class="catatan-bukti">Bukti ditemukan, alasannya tepat ({{ nama_alasan(tanda[b.id]) }}): {{ b.bukti }}</span>
+  {%- elif st == 'setengah' %}<span class="catatan-bukti">Bukti ditemukan, tapi alasannya kurang tepat. Kamu pilih {{ nama_alasan(tanda[b.id]) }}, yang tepat {{ daftar_alasan(b) }}. {{ b.bukti }}</span>
+  {%- elif st == 'terlewat' %}<span class="catatan-bukti">Terlewat{% if b.id in wajar %}, padahal kamu bilang wajar{% endif %} ({{ daftar_alasan(b) }}): {{ b.bukti }}</span>
+  {%- elif st == 'salah' %}<span class="catatan-bukti">Bukan tanda bahaya. Kamu pilih {{ nama_alasan(tanda[b.id]) }}.</span>
+  {%- elif st == 'wajar' %}<span class="catatan-bukti">Betul, bagian ini wajar.</span>{% endif -%}
 </{{ tag }}>
+{%- endmacro %}
+
+{# tombol / layar kosong sebelum situs atau profil dibuka #}
+{% macro layar_kosong(panel, judul, ket, tombol) -%}
+{% if not hasil %}
+<div class="tab-kosong" data-tab-kosong hidden>
+  <p><strong>{{ judul }}</strong></p>
+  <p class="meta">{{ ket }}</p>
+  <button type="button" class="btn ghost kecil" data-buka="{{ panel }}">{{ tombol }}</button>
+</div>
+<div class="muat" data-muat hidden aria-hidden="true"><i></i></div>
+{% endif %}
 {%- endmacro %}
 
 {% block isi %}
 {% set h = t.halaman %}
 {% set p = t.pesan %}
+{% set pr = t.profil %}
 {% set ikon_app = {'email': '✉️', 'chat': '💬', 'sms': '📱', 'dm': '📩', 'iklan': '🔎', 'notif': '🔔'} %}
 <div class="game fase-{{ 'hasil' if hasil else 'main' }}" data-detektif data-fase="{{ 'hasil' if hasil else 'main' }}"
-     data-teka="{{ teka.id }}" data-sesi="{{ state.t0|int }}" data-petunjuk-url="{{ url_for('game_petunjuk') }}" data-csrf="{{ csrf }}"
-     data-petunjuk='{{ info_petunjuk|tojson }}' data-dibuka='{{ state.buka|tojson }}'>
+     data-teka="{{ teka.id }}" data-sesi="{{ state.t0|int }}" data-alat-url="{{ url_for('game_alat') }}" data-csrf="{{ csrf }}"
+     data-alat='{{ nama_alat|tojson }}' data-alat-dipakai="{{ '' if state.alat is none else state.alat }}"
+     data-jenis-tanda='{{ jenis_tanda.items()|list|tojson }}'>
   <div class="hud" role="status" aria-label="Status permainan">
     <span>Level {{ level.nama }}</span>
     <span>Kasus {{ state.ke + 1 }} dari {{ state.urutan|length }}</span>
@@ -76,31 +100,32 @@
 
     <table class="rincian-poin">
       <tr><td>Keputusan{% if hasil.nyaris %} (jenisnya keliru, setengah poin){% elif not hasil.tepat %} (keliru){% endif %}</td><td>+{{ r.keputusan }}</td></tr>
-      <tr><td>Bukti: {{ hasil.ketemu }} dari {{ hasil.jumlah_bukti }} ditemukan{% if hasil.salah %}, {{ hasil.salah }} salah tandai{% endif %}</td>
+      <tr><td>Bukti: {{ hasil.ketemu }} dari {{ hasil.jumlah_bukti }} ditemukan ({{ hasil.penuh }} alasannya tepat){% if hasil.salah %}, {{ hasil.salah }} salah tandai{% endif %}</td>
         <td>{% if r.bukti < 0 %}&minus;{{ -r.bukti }}{% else %}+{{ r.bukti }}{% endif %}</td></tr>
-      {% if r.teliti %}<tr><td>Bonus teliti: semua bukti ketemu tanpa salah tandai</td><td>+{{ r.teliti }}</td></tr>{% endif %}
+      {% if r.teliti %}<tr><td>Bonus teliti: semua bukti ketemu dengan alasan tepat, tanpa salah tandai</td><td>+{{ r.teliti }}</td></tr>{% endif %}
       {% if hasil.tepat %}<tr><td>Bonus kecepatan (dijawab dalam {{ hasil.detik }} detik)</td><td>+{{ r.cepat }}</td></tr>{% endif %}
-      <tr><td>Petunjuk tersembunyi yang dibuka</td><td>{% if r.petunjuk %}&minus;{{ -r.petunjuk }}{% else %}0{% endif %}</td></tr>
       <tr class="jumlah"><td>Poin kasus ini</td><td>{{ hasil.poin }}</td></tr>
     </table>
-    {% if hasil.telur is not none %}
-    <p class="meta">Petunjuk tersembunyi: kamu menemukan {{ hasil.telur }} dari {{ teka.petunjuk|length }}{% if state.buka %} dan membuka {{ state.buka|length }}{% endif %}.</p>
-    {% endif %}
+    <p class="meta">Kotak alat tersembunyi:
+      {% if state.alat is not none %}kamu menemukannya dan memakai {{ teka.alat[state.alat].nama }}.
+      {% elif hasil.telur %}kamu menemukannya, tapi tidak memakai alatnya.
+      {% else %}tidak ketemu. Letaknya di {{ jenis_bagian[teka.alat_di]|lower }}.{% endif %}</p>
 
     <h2>Bukti di kasus ini</h2>
     {% if daftar_bukti %}
     <ul class="daftar-bukti">
       {% for b in daftar_bukti %}{% set st = status[b.id] %}
       <li class="bukti-{{ st }}">
-        <span class="status {% if st == 'ketemu' %}s-cukup{% elif st == 'terlewat' %}s-sedang{% else %}s-lemah{% endif %}">{% if st == 'ketemu' %}Ditemukan{% elif st == 'terlewat' %}Terlewat{% else %}Salah tandai{% endif %}</span>
+        <span class="status {% if st == 'ketemu' %}s-cukup{% elif st in ('setengah', 'terlewat') %}s-sedang{% else %}s-lemah{% endif %}">{% if st == 'ketemu' %}Ditemukan{% elif st == 'setengah' %}Alasan kurang tepat{% elif st == 'terlewat' %}Terlewat{% else %}Salah tandai{% endif %}</span>
         <strong>{{ b.jenis }}:</strong> &ldquo;{{ b.teks|truncate(90) }}&rdquo;
-        <span class="redup">{% if b.bukti %}{{ b.bukti }}{% else %}Bagian ini wajar, bukan tanda bahaya.{% endif %}</span>
+        <span class="redup">{% if b.bukti %}{{ daftar_alasan(b) }}. {{ b.bukti }}{% else %}Bagian ini wajar, bukan tanda bahaya.{% endif %}</span>
       </li>
       {% endfor %}
     </ul>
     {% else %}
     <p>Kasus ini tidak punya tanda bahaya, dan kamu tidak asal menandai. Mantap.</p>
     {% endif %}
+    {% if hasil.wajar %}<p class="meta">Kamu menandai {{ hasil.wajar|length }} bagian sebagai wajar. Tanda wajar tidak memengaruhi poin.</p>{% endif %}
     <p>{{ teka.penjelasan }}</p>
     <p class="redup">Pelajari lagi:
       {% for m in materi %}<a href="{{ m.url }}">{{ m.judul }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
@@ -116,10 +141,11 @@
   <div class="arena">
     <div class="perangkat">
       {% if p and not hasil %}
-      {# tab Pesan / Browser: dimunculkan detektif.js; tanpa JavaScript keduanya tampil berurutan #}
+      {# tab Pesan / Browser / Profil: dimunculkan detektif.js; tanpa JavaScript semuanya tampil berurutan #}
       <div class="tab-perangkat" role="tablist" aria-label="Layar" data-tab-bar hidden>
         <button type="button" role="tab" id="tab-pesan" aria-controls="panel-pesan" data-tab="pesan">{{ ikon_app[p.aplikasi] }} {{ p.nama }}</button>
         <button type="button" role="tab" id="tab-situs" aria-controls="panel-situs" data-tab="situs">🌐 Browser</button>
+        {% if pr %}<button type="button" role="tab" id="tab-profil" aria-controls="panel-profil" data-tab="profil">👤 {{ pr.aplikasi }}</button>{% endif %}
       </div>
       {% endif %}
 
@@ -134,6 +160,7 @@
         <div class="email-isi">
           {% for x in p.isi %}{{ bag(x, 'p') }}{% endfor %}
           <p>{{ bag(p.tautan, 'span', 'tautan-tombol') }}</p>
+          {% if p.tautan_profil %}<p>{{ bag(p.tautan_profil, 'span', 'tautan-teks') }}</p>{% endif %}
         </div>
         {% elif p.aplikasi == 'iklan' %}
         <div class="iklan">
@@ -155,9 +182,10 @@
           {% if p.diteruskan %}<p class="diteruskan">↪ Diteruskan</p>{% endif %}
           {% for x in p.isi %}{{ bag(x, 'p', 'gelembung') }}{% endfor %}
           <p class="gelembung">{{ bag(p.tautan, 'span', 'tautan-teks') }}</p>
+          {% if p.tautan_profil %}<p class="gelembung">{{ bag(p.tautan_profil, 'span', 'tautan-teks') }}</p>{% endif %}
         </div>
         {% endif %}
-        <p class="pita">Simulasi YuLab. Pesan tiruan, tautannya hanya membuka website tiruan.</p>
+        <p class="pita">Simulasi YuLab. Pesan tiruan, tautannya hanya membuka halaman tiruan.</p>
       </section>
       {% endif %}
 
@@ -188,15 +216,41 @@
           </div>
           {% if h.kaki %}{{ bag(h.kaki, 'div', 'situs-kaki') }}{% endif %}
         </div>
-        {% if p and not hasil %}
-        <div class="tab-kosong" data-tab-kosong hidden>
-          <p><strong>Tab baru</strong></p>
-          <p class="meta">Belum ada situs yang dibuka. Periksa tautan di pesan, lalu buka kalau kamu mau melihat situsnya.</p>
-          <button type="button" class="btn ghost kecil" data-buka-situs>Buka tautan dari pesan</button>
-        </div>
-        <div class="muat" data-muat hidden aria-hidden="true"><i></i></div>
-        {% endif %}
+        {% if p %}{{ layar_kosong("situs", "Tab baru", "Belum ada situs yang dibuka. Periksa tautan di pesan, lalu buka kalau kamu mau melihat situsnya.", "Buka tautan dari pesan") }}{% endif %}
       </section>
+
+      {% if pr %}
+      {# profil media sosial tiruan (aplikasi fiktif) #}
+      <section class="profil-sosmed" id="panel-profil" data-panel="profil" aria-label="Profil media sosial tiruan">
+        <div class="app-kepala"><span aria-hidden="true">👤</span> <strong>{{ pr.aplikasi }}</strong><span class="app-waktu">Profil</span></div>
+        <div class="profil-isi" data-isi-profil>
+          <div class="profil-kepala">
+            <span class="profil-avatar" aria-hidden="true">{{ pr.inisial }}</span>
+            <div>
+              {{ bag(pr.akun, 'p', 'profil-akun') }}
+              <p class="profil-nama">{{ pr.nama }}</p>
+            </div>
+          </div>
+          {{ bag(pr.angka, 'p', 'profil-angka') }}
+          {{ bag(pr.bio, 'p', 'profil-bio') }}
+          {{ bag(pr.tentang, 'p', 'profil-tentang') }}
+          <div class="profil-post">
+            {% for x in pr.post %}
+            <article class="post">
+              <div class="post-gambar warna-{{ x.warna }}" aria-hidden="true">{{ x.gambar }}</div>
+              <div class="post-isi">
+                {{ bag(x.teks, 'p', 'post-teks') }}
+                <p class="post-suka">♡ {{ x.suka }}</p>
+                {{ bag(x.komentar, 'p', 'post-komentar') }}
+              </div>
+            </article>
+            {% endfor %}
+          </div>
+        </div>
+        <p class="pita">Simulasi YuLab. Akun tiruan di aplikasi fiktif, bukan akun sungguhan.</p>
+        {{ layar_kosong("profil", "Profil belum dibuka", "Cari tautan akun media sosialnya di pesan, periksa dulu, lalu buka.", "Buka profil dari pesan") }}
+      </section>
+      {% endif %}
       <p class="bilah-status" data-status hidden></p>
     </div>
 
@@ -209,47 +263,56 @@
       {% if not hasil %}
       <ul class="cara-selidik">
         <li><span aria-hidden="true">🔍</span> Ketuk bagian mana pun untuk memeriksanya, misalnya pengirim, tautan, atau alamat situs.</li>
-        <li><span aria-hidden="true">🚩</span> Tandai bagian yang mencurigakan: +{{ level.bukti }} poin tiap bukti yang benar, &minus;{{ level.bukti }} tiap tanda yang salah.</li>
-        <li><span aria-hidden="true">🥚</span> Ada {{ teka.petunjuk|length }} petunjuk tersembunyi di bagian-bagian tertentu. Kalau ketemu, membukanya memotong poin.</li>
+        <li><span aria-hidden="true">🚩</span> Tandai yang mencurigakan dan pilih alasannya: alasan tepat +{{ level.bukti }}, alasan lain +{{ level.bukti // 2 }}, tanda di bagian yang wajar &minus;{{ level.bukti }}.</li>
+        <li><span aria-hidden="true">✅</span> Yakin sebuah bagian aman? Tandai "Kelihatan wajar". Cuma catatan, tanpa poin.</li>
+        <li><span aria-hidden="true">🥚</span> Ada satu kotak alat tersembunyi berisi 3 alat penyelidikan. Gratis, tapi cuma boleh pakai satu.</li>
       </ul>
 
       <div class="tanda-saya" data-tanda-saya hidden>
         <h3>Bukti yang kamu tandai (<span data-jumlah-tanda>0</span>)</h3>
         <ol class="daftar-tanda" data-daftar-tanda></ol>
-        <p class="meta" data-tanda-kosong>Belum ada. Ketuk bagian yang mencurigakan, lalu pilih Tandai.</p>
+        <p class="meta" data-tanda-kosong>Belum ada. Ketuk bagian yang mencurigakan, lalu pilih alasannya.</p>
+        <p class="meta" data-jumlah-wajar hidden></p>
       </div>
       {% endif %}
 
-      <h3 id="petunjuk">Petunjuk tersembunyi <span class="meta" data-terpakai{% if not biaya %} hidden{% endif %}>(terpakai {{ biaya }} poin)</span></h3>
-      <ul class="daftar-petunjuk" data-daftar-petunjuk>
-        {% for pt in teka.petunjuk %}
-        {% set dibuka = loop.index0 in state.buka %}
-        {% if dibuka or hasil %}
-        <li class="terbuka{% if not dibuka %} terlewat{% endif %}" data-dibuka="{{ loop.index0 }}">
-          <strong>{{ pt.nama }}</strong>
-          <span class="meta">{% if dibuka %}&minus;{{ pt.biaya }} poin{% else %}tidak kamu buka{% endif %}{% if hasil %} · tersembunyi di: {{ jenis_bagian[pt.di]|lower }}{% endif %}</span>
-          <p>{{ pt.isi }}</p>
+      <h3 id="petunjuk">Kotak alat tersembunyi</h3>
+      {% if hasil %}
+      <p class="meta">Tersembunyi di {{ jenis_bagian[teka.alat_di]|lower }}. Ini hasil ketiga alatnya:</p>
+      <ul class="daftar-petunjuk">
+        {% for a in teka.alat %}
+        <li class="terbuka{% if loop.index0 != state.alat %} terlewat{% endif %}">
+          <strong>{{ a.nama }}</strong> <span class="meta">{% if loop.index0 == state.alat %}kamu pakai{% else %}tidak dipakai{% endif %}</span>
+          <p>{{ a.isi }}</p>
         </li>
-        {% endif %}
         {% endfor %}
       </ul>
-      {% if not hasil %}
-      <p class="meta" data-petunjuk-kosong{% if state.buka %} hidden{% endif %}>Belum ada yang dibuka. Cari dengan memeriksa bagian pesan dan situs.</p>
+      {% elif state.alat is not none %}
+      <div class="telur-isi" data-alat-hasil>
+        <p class="telur-judul">🧰 {{ teka.alat[state.alat].nama }}</p>
+        <p>{{ teka.alat[state.alat].isi }}</p>
+        <p class="meta">Jatah alat di kasus ini sudah terpakai.</p>
+      </div>
+      {% else %}
+      <div data-alat-hasil></div>
+      <p class="meta" data-alat-kosong>Belum ketemu. Kotaknya disembunyikan di salah satu bagian pesan, situs{% if pr %}, atau profil{% endif %}.</p>
       <noscript>
-        <p class="meta">JavaScript mati, jadi petunjuknya tampil sebagai daftar:</p>
+        <p class="meta">JavaScript mati, jadi alatnya tampil di sini. Pilih satu saja:</p>
         <ul class="daftar-petunjuk">
-          {% for pt in teka.petunjuk %}{% if loop.index0 not in state.buka %}
+          {% for a in teka.alat %}
           <li>
-            <form method="post" action="{{ url_for('game_petunjuk') }}">
+            <form method="post" action="{{ url_for('game_alat') }}">
               <input type="hidden" name="_t" value="{{ csrf }}">
               <input type="hidden" name="nomor" value="{{ loop.index0 }}">
-              <button class="btn-petunjuk" type="submit">{{ pt.nama }} <span class="meta">&minus;{{ pt.biaya }} poin</span></button>
+              <button class="btn-petunjuk" type="submit">🧰 {{ a.nama }}</button>
             </form>
           </li>
-          {% endif %}{% endfor %}
+          {% endfor %}
         </ul>
       </noscript>
+      {% endif %}
 
+      {% if not hasil %}
       <h3>Keputusanmu</h3>
       <form method="post" action="{{ url_for('game_jawab') }}" class="putuskan" id="form-putusan">
         <input type="hidden" name="_t" value="{{ csrf }}">

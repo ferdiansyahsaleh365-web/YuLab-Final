@@ -2,8 +2,9 @@
 # Tim Back End: mesin game "Detektif Website".
 #
 # Alur satu kasus:
-#   baca pesan tiruan -> buka tautannya -> periksa bagian-bagian pesan dan website
-#   -> tandai bagian yang mencurigakan -> (boleh) buka petunjuk tersembunyi, poin dipotong
+#   baca pesan tiruan -> buka tautannya -> periksa bagian-bagian pesan, website, dan (kalau ada) profil sosmed
+#   -> tandai bagian yang mencurigakan BESERTA alasannya (atau tandai "kelihatan wajar" sebagai catatan)
+#   -> (boleh) temukan kotak alat tersembunyi dan pakai SATU dari 3 alat, gratis
 #   -> pilih keputusan: aman, phishing, atau penipuan
 #   -> tepat: flag + poin | jenisnya keliru (phishing <-> penipuan): setengah poin, nyawa aman
 #      | keliru: simulasi akibat + nyawa berkurang
@@ -15,19 +16,22 @@
 
 import time
 
-from ide.game import KEPUTUSAN, LEVEL, TEKA_TEKI
+from ide.game import JENIS_TANDA, KEPUTUSAN, LEVEL, TEKA_TEKI
 
-VERSI = 2                            # naikkan kalau isi state berubah, supaya permainan lama di session dibuang
+VERSI = 3                            # naikkan kalau isi state berubah, supaya permainan lama di session dibuang
 URUTAN_LEVEL = ["mudah", "menengah", "sulit"]
 NYAWA_AWAL = 3
 BONUS_CEPAT = [(90, 20), (150, 10)]  # dijawab dalam 90 detik: +20% poin dasar, dalam 150 detik: +10%
 POIN_MINIMAL = 20                    # keputusan tepat selalu dapat minimal 20% poin dasar
-BONUS_TELITI = 2                     # semua bukti ketemu tanpa salah tandai: bonus 2x nilai satu bukti
+BONUS_TELITI = 2                     # semua bukti ketemu dengan alasan tepat, tanpa salah tandai: bonus 2x nilai satu bukti
+WAJAR = "wajar"                      # tanda "kelihatan wajar": hanya catatan pemain, tidak memberi atau memotong poin
 
 # Nama tiap jenis bagian, untuk kotak periksa dan daftar bukti
 JENIS = {"pengirim": "Pengirim", "subjek": "Judul pesan", "pesan": "Isi pesan", "tautan": "Tautan di pesan",
-         "url": "Alamat situs", "merek": "Nama situs", "lencana": "Label di situs", "judul": "Judul halaman",
-         "teks": "Teks halaman", "daftar": "Poin di halaman", "isian": "Kolom isian", "tombol": "Tombol", "kaki": "Bagian bawah situs"}
+         "tautanprofil": "Tautan profil", "url": "Alamat situs", "merek": "Nama situs", "lencana": "Label di situs",
+         "judul": "Judul halaman", "teks": "Teks halaman", "daftar": "Poin di halaman", "isian": "Kolom isian",
+         "tombol": "Tombol", "kaki": "Bagian bawah situs", "akun": "Nama akun", "angka": "Angka akun", "bio": "Bio profil",
+         "tentang": "Tentang akun ini", "post": "Postingan", "komentar": "Komentar postingan"}
 
 # Pangkat di akhir permainan, dari persentase skor terhadap skor maksimal.
 # Batasnya dibuat tinggi supaya pangkat atas hanya didapat kalau buktinya juga ditandai, bukan cuma menebak keputusan.
@@ -48,13 +52,16 @@ def cari(teka_id):
 # ---------- Bagian yang bisa diperiksa dan ditandai ----------
 
 def _bagian(bid, nilai, bisa_ditandai=True):
-    """Ubah teks biasa atau dict {teks, bukti, periksa} menjadi satu bagian yang seragam."""
+    """Ubah teks biasa atau dict {teks, bukti, jenis, periksa} menjadi satu bagian yang seragam.
+    alasan: daftar alasan yang dianggap tepat (kunci JENIS_TANDA), kosong kalau bagian ini bukan bukti."""
     if isinstance(nilai, dict):
         teks, bukti, periksa = nilai.get("teks", ""), nilai.get("bukti"), nilai.get("periksa")
+        alasan = nilai.get("jenis") or []
+        alasan = [alasan] if isinstance(alasan, str) else list(alasan)
     else:
-        teks, bukti, periksa = nilai or "", None, None
+        teks, bukti, periksa, alasan = nilai or "", None, None, []
     return {"id": bid, "jenis": JENIS[bid.split("-")[0]], "teks": teks, "bukti": bukti, "periksa": periksa,
-            "tandai": bisa_ditandai}
+            "alasan": alasan if bukti else [], "tandai": bisa_ditandai}
 
 
 def tampilan(teka):
@@ -67,7 +74,8 @@ def tampilan(teka):
                  "pengirim": _bagian("pengirim", p["pengirim"]),
                  "subjek": _bagian("subjek", p["subjek"]) if p.get("subjek") else None,
                  "isi": [_bagian(f"pesan-{i}", x) for i, x in enumerate(p["isi"])],
-                 "tautan": _bagian("tautan", p["tautan"], bisa_ditandai=False)}
+                 "tautan": _bagian("tautan", p["tautan"], bisa_ditandai=False),
+                 "tautan_profil": _bagian("tautanprofil", p["tautan_profil"], bisa_ditandai=False) if p.get("tautan_profil") else None}
     h = teka["halaman"]
     url = _bagian("url", teka["url"])
     halaman = {"tema": h["tema"], "merek": _bagian("merek", h["merek"]),
@@ -78,16 +86,27 @@ def tampilan(teka):
                "isian": [_bagian(f"isian-{i}", x) for i, x in enumerate(h.get("isian", []))],
                "tombol": _bagian("tombol", h["tombol"]) if h.get("tombol") else None,
                "kaki": _bagian("kaki", h["kaki"]) if h.get("kaki") else None}
-    return {"pesan": pesan, "url": url, "https": url["teks"].startswith("https://"), "halaman": halaman}
+    pr = teka.get("profil")
+    profil = None
+    if pr:
+        profil = {"aplikasi": pr["aplikasi"], "nama": pr["nama"], "inisial": pr["inisial"],
+                  "akun": _bagian("akun", pr["akun"]), "angka": _bagian("angka", pr["angka"]),
+                  "bio": _bagian("bio", pr["bio"]), "tentang": _bagian("tentang", pr["tentang"]),
+                  "post": [{"gambar": x["gambar"], "warna": x["warna"], "suka": x["suka"],
+                            "teks": _bagian(f"post-{i}", x["teks"]), "komentar": _bagian(f"komentar-{i}", x["komentar"])}
+                           for i, x in enumerate(pr["post"])]}
+    return {"pesan": pesan, "url": url, "https": url["teks"].startswith("https://"), "halaman": halaman, "profil": profil}
 
 
 def semua_bagian(teka):
-    """Daftar datar semua bagian, urut dari atas ke bawah (pesan dulu, lalu website)."""
+    """Daftar datar semua bagian, urut dari atas ke bawah (pesan, website, lalu profil sosmed)."""
     t = tampilan(teka)
     hasil = []
     if t["pesan"]:
         p = t["pesan"]
         hasil += [p["pengirim"]] + ([p["subjek"]] if p["subjek"] else []) + p["isi"] + [p["tautan"]]
+        if p["tautan_profil"]:
+            hasil.append(p["tautan_profil"])
     h = t["halaman"]
     hasil.append(t["url"])
     for kunci in ("merek", "lencana", "judul"):
@@ -97,6 +116,11 @@ def semua_bagian(teka):
     for kunci in ("tombol", "kaki"):
         if h[kunci]:
             hasil.append(h[kunci])
+    if t["profil"]:
+        pr = t["profil"]
+        hasil += [pr["akun"], pr["angka"], pr["bio"], pr["tentang"]]
+        for x in pr["post"]:
+            hasil += [x["teks"], x["komentar"]]
     return hasil
 
 
@@ -104,16 +128,15 @@ def id_bukti(teka):
     return {b["id"] for b in semua_bagian(teka) if b["bukti"]}
 
 
+def alasan_bukti(teka):
+    """{id bagian bukti: daftar alasan yang tepat}"""
+    return {b["id"]: b["alasan"] for b in semua_bagian(teka) if b["bukti"]}
+
+
 def id_bisa_ditandai(teka):
     return {b["id"] for b in semua_bagian(teka) if b["tandai"]}
 
 
-def petunjuk_per_bagian(teka):
-    """{id bagian: [nomor petunjuk]}: tempat petunjuk tersembunyi."""
-    hasil = {}
-    for i, p in enumerate(teka["petunjuk"]):
-        hasil.setdefault(p["di"], []).append(i)
-    return hasil
 
 
 # ---------- Level dan skor maksimal ----------
@@ -125,7 +148,7 @@ def daftar_mulai_dari(level):
 
 
 def maks_kasus(teka):
-    """Poin terbesar satu kasus: keputusan tepat + semua bukti + bonus teliti + bonus cepat, tanpa petunjuk."""
+    """Poin terbesar satu kasus: keputusan tepat + semua bukti dengan alasan tepat + bonus teliti + bonus cepat."""
     lv = LEVEL[teka["level"]]
     return lv["poin"] + len(id_bukti(teka)) * lv["bukti"] + BONUS_TELITI * lv["bukti"] + lv["poin"] * BONUS_CEPAT[0][1] // 100
 
@@ -154,9 +177,10 @@ def mulai(level, sekarang=None):
         "fase": "main",        # main: sedang menyelidiki, hasil: sudah menjawab, selesai: game berakhir
         "skor": 0,
         "nyawa": NYAWA_AWAL,
-        "buka": [],            # nomor petunjuk tersembunyi yang sudah dibuka di kasus ini
+        "alat": None,          # nomor alat dari kotak alat yang sudah dipakai di kasus ini (hanya boleh satu)
         "t0": sekarang if sekarang is not None else time.time(),
-        # riwayat tiap kasus: [id, tepat (1/0), poin, petunjuk dibuka, detik, bukti ketemu, jumlah bukti, salah tandai, nyaris (1/0)]
+        # riwayat tiap kasus: [id, tepat (1/0), poin, alat dipakai (1/0), detik, bukti ketemu, jumlah bukti,
+        #                      salah tandai, nyaris (1/0), bukti dengan alasan tepat]
         "riwayat": [],
         "terakhir": None,      # ringkasan jawaban terakhir untuk tampilan vonis
         "dikirim": False,      # sudah masuk papan skor?
@@ -174,36 +198,51 @@ def teka_sekarang(state):
     return cari(state["urutan"][state["ke"]])
 
 
-def biaya_dibuka(state):
+def pakai_alat(state, nomor):
+    """Pakai satu alat dari kotak alat tersembunyi. Gratis, tetapi hanya SATU alat per kasus.
+    Memakai lagi alat yang sama boleh (hasilnya ditampilkan ulang), alat lain ditolak."""
     teka = teka_sekarang(state)
-    return sum(teka["petunjuk"][i]["biaya"] for i in state["buka"]) if teka else 0
-
-
-def buka_petunjuk(state, nomor):
-    """Buka satu petunjuk tersembunyi. Hanya boleh saat fase main dan untuk nomor yang ada."""
-    teka = teka_sekarang(state)
-    if not teka or state["fase"] != "main":
+    if not teka or state["fase"] != "main" or not isinstance(nomor, int) or not 0 <= nomor < len(teka["alat"]):
         return False
-    if not isinstance(nomor, int) or not 0 <= nomor < len(teka["petunjuk"]) or nomor in state["buka"]:
-        return False
-    state["buka"].append(nomor)
-    return True
+    if state["alat"] is None:
+        state["alat"] = nomor
+    return state["alat"] == nomor
 
 
-def hitung_poin(level, tepat, nyaris, bukti_ketemu, salah_tanda, jumlah_bukti, biaya, detik):
+def baca_tanda(kiriman, teka):
+    """Ubah kiriman form ["url:identitas", "merek:wajar", ...] menjadi (tanda, wajar).
+    tanda: {id bagian: alasan} untuk bagian yang ditandai mencurigakan. wajar: id bagian yang ditandai wajar.
+    Id atau alasan yang tidak dikenal diabaikan. Kalau satu bagian dikirim dua kali, yang terakhir yang sah dipakai."""
+    boleh = id_bisa_ditandai(teka)
+    tanda, wajar = {}, set()
+    for isi in kiriman:
+        bid, _, alasan = str(isi).partition(":")
+        if bid not in boleh or (alasan != WAJAR and alasan not in JENIS_TANDA):
+            continue
+        tanda.pop(bid, None)
+        wajar.discard(bid)
+        if alasan == WAJAR:
+            wajar.add(bid)
+        elif alasan in JENIS_TANDA:
+            tanda[bid] = alasan
+    return tanda, sorted(wajar)
+
+
+def hitung_poin(level, tepat, nyaris, penuh, setengah, salah_tanda, jumlah_bukti, detik):
     """Rincian poin satu kasus.
       keputusan : poin dasar kalau tepat, setengahnya kalau nyaris (phishing tertukar dengan penipuan), 0 kalau keliru
-      bukti     : + nilai bukti untuk tiap bukti yang ditandai, - nilai bukti untuk tiap tanda yang salah
-      teliti    : bonus kalau tepat, semua bukti ketemu, dan tidak ada salah tandai
+      bukti     : + nilai bukti untuk tiap bukti dengan alasan tepat (penuh), + setengahnya kalau alasannya lain,
+                  - nilai bukti untuk tiap tanda di bagian yang wajar
+      teliti    : bonus kalau tepat, semua bukti ketemu dengan alasan tepat, dan tidak ada salah tandai
       cepat     : bonus kecepatan, hanya kalau tepat
-      petunjuk  : biaya petunjuk tersembunyi yang dibuka
-    Total tidak pernah di bawah 0. Keputusan tepat selalu dapat minimal 20% poin dasar."""
+    Kotak alat gratis, jadi tidak ada potongan. Total tidak pernah di bawah 0.
+    Keputusan tepat selalu dapat minimal 20% poin dasar."""
     lv = LEVEL[level]
     dasar = lv["poin"]
     r = {"keputusan": dasar if tepat else (dasar // 2 if nyaris else 0),
-         "bukti": lv["bukti"] * (bukti_ketemu - salah_tanda),
-         "teliti": BONUS_TELITI * lv["bukti"] if tepat and bukti_ketemu == jumlah_bukti and salah_tanda == 0 else 0,
-         "cepat": 0, "petunjuk": -biaya}
+         "bukti": lv["bukti"] * penuh + lv["bukti"] // 2 * setengah - lv["bukti"] * salah_tanda,
+         "teliti": BONUS_TELITI * lv["bukti"] if tepat and penuh == jumlah_bukti and salah_tanda == 0 else 0,
+         "cepat": 0}
     if tepat:
         for batas, persen in BONUS_CEPAT:
             if detik <= batas:
@@ -214,43 +253,51 @@ def hitung_poin(level, tepat, nyaris, bukti_ketemu, salah_tanda, jumlah_bukti, b
     return r
 
 
-def jawab(state, keputusan, tanda=(), telur=None, sekarang=None):
-    """Periksa keputusan dan bagian yang ditandai pemain. Mengembalikan ringkasan hasil, atau None kalau tidak sah.
-    tanda: id bagian yang ditandai mencurigakan (id yang tidak dikenal diabaikan).
-    telur: jumlah petunjuk tersembunyi yang sempat ditemukan (dikirim JavaScript, hanya untuk tampilan)."""
+def jawab(state, keputusan, kiriman=(), telur=None, sekarang=None):
+    """Periksa keputusan dan tanda pemain. Mengembalikan ringkasan hasil, atau None kalau tidak sah.
+    kiriman: isi form "id:alasan" untuk tiap bagian yang ditandai (lihat baca_tanda).
+    telur  : 1 kalau kotak alat tersembunyi sempat ditemukan (dikirim JavaScript, hanya untuk tampilan)."""
     teka = teka_sekarang(state)
     if not teka or state["fase"] != "main" or keputusan not in KEPUTUSAN:
         return None
     sekarang = sekarang if sekarang is not None else time.time()
     detik = int(min(max(sekarang - state["t0"], 0), 3600))
-    tanda = sorted(set(tanda) & id_bisa_ditandai(teka))
-    bukti = id_bukti(teka)
-    ketemu = len(bukti.intersection(tanda))
+    tanda, wajar = baca_tanda(kiriman, teka)
+    alasan = alasan_bukti(teka)
+    penuh = sum(1 for bid, a in tanda.items() if bid in alasan and a in alasan[bid])
+    ketemu = sum(1 for bid in tanda if bid in alasan)
     salah = len(tanda) - ketemu
     tepat = keputusan == teka["jawaban"]
     nyaris = not tepat and "aman" not in (keputusan, teka["jawaban"])
-    rincian = hitung_poin(teka["level"], tepat, nyaris, ketemu, salah, len(bukti), biaya_dibuka(state), detik)
+    rincian = hitung_poin(teka["level"], tepat, nyaris, penuh, ketemu - penuh, salah, len(alasan), detik)
     state["skor"] += rincian["total"]
     if not tepat and not nyaris:
         state["nyawa"] -= 1
-    jumlah_telur = len(teka["petunjuk"])
     if isinstance(telur, int):
-        telur = min(max(telur, len(state["buka"])), jumlah_telur)
-    state["riwayat"].append([teka["id"], 1 if tepat else 0, rincian["total"], len(state["buka"]), detik,
-                             ketemu, len(bukti), salah, 1 if nyaris else 0])
+        telur = 1 if telur or state["alat"] is not None else 0
+    state["riwayat"].append([teka["id"], 1 if tepat else 0, rincian["total"], 0 if state["alat"] is None else 1, detik,
+                             ketemu, len(alasan), salah, 1 if nyaris else 0, penuh])
     state["terakhir"] = {"id": teka["id"], "pilihan": keputusan, "tepat": tepat, "nyaris": nyaris, "rincian": rincian,
-                         "poin": rincian["total"], "detik": detik, "tanda": tanda, "ketemu": ketemu, "salah": salah,
-                         "jumlah_bukti": len(bukti), "telur": telur}
+                         "poin": rincian["total"], "detik": detik, "tanda": sorted(tanda.items()), "wajar": wajar,
+                         "ketemu": ketemu, "penuh": penuh, "salah": salah, "jumlah_bukti": len(alasan), "telur": telur}
     state["fase"] = "hasil"
     return state["terakhir"]
 
 
-def status_bagian(bagian, tanda):
-    """Setelah menjawab: ketemu (bukti ditandai), terlewat (bukti tidak ditandai), salah (bukan bukti tapi ditandai)."""
-    ditandai = bagian["id"] in tanda
+def status_bagian(bagian, tanda, wajar=()):
+    """Setelah menjawab, status satu bagian:
+      ketemu   : bukti, ditandai dengan alasan tepat       setengah : bukti, ditandai tapi alasannya lain
+      terlewat : bukti, tidak ditandai (atau dibilang wajar)
+      salah    : bukan bukti, tapi ditandai mencurigakan   wajar    : bukan bukti dan memang ditandai wajar
+    tanda: {id bagian: alasan}."""
+    pilihan = tanda.get(bagian["id"])
     if bagian["bukti"]:
-        return "ketemu" if ditandai else "terlewat"
-    return "salah" if ditandai else ""
+        if pilihan is None:
+            return "terlewat"
+        return "ketemu" if pilihan in bagian["alasan"] else "setengah"
+    if pilihan is not None:
+        return "salah"
+    return "wajar" if bagian["id"] in wajar else ""
 
 
 def masih_lanjut(state):
@@ -265,7 +312,7 @@ def lanjut(state, sekarang=None):
     if masih_lanjut(state):
         state["ke"] += 1
         state["fase"] = "main"
-        state["buka"] = []
+        state["alat"] = None
         state["t0"] = sekarang if sekarang is not None else time.time()
         state["terakhir"] = None
     else:
@@ -286,10 +333,10 @@ def pangkat(persen):
 def rekap(state):
     """Ringkasan akhir untuk halaman skor akhir dan kartu story."""
     baris = []
-    for teka_id, tepat, poin, petunjuk, detik, ketemu, jml_bukti, salah, nyaris in state["riwayat"]:
+    for teka_id, tepat, poin, alat, detik, ketemu, jml_bukti, salah, nyaris, penuh in state["riwayat"]:
         teka = cari(teka_id)
         baris.append({"judul": teka["judul"], "level": LEVEL[teka["level"]]["nama"], "tepat": bool(tepat), "nyaris": bool(nyaris),
-                      "poin": poin, "petunjuk": petunjuk, "detik": detik, "ketemu": ketemu, "jumlah_bukti": jml_bukti,
+                      "poin": poin, "alat": alat, "detik": detik, "ketemu": ketemu, "penuh": penuh, "jumlah_bukti": jml_bukti,
                       "salah": salah, "jawaban": KEPUTUSAN[teka["jawaban"]]["nama"], "flag": teka["flag"] if tepat else None})
     maks = maks_level(state["level"])
     persen = min(100, state["skor"] * 100 // maks) if maks else 0
@@ -297,4 +344,4 @@ def rekap(state):
             "total": len(state["urutan"]), "nyawa": state["nyawa"], "kalah": state["nyawa"] <= 0, "baris": baris,
             "level": LEVEL[state["level"]]["nama"], "maks": maks, "persen": persen, "pangkat": pangkat(persen),
             "bukti_ketemu": sum(b["ketemu"] for b in baris), "bukti_total": sum(b["jumlah_bukti"] for b in baris),
-            "petunjuk": sum(b["petunjuk"] for b in baris)}
+            "alasan_tepat": sum(b["penuh"] for b in baris), "alat": sum(b["alat"] for b in baris)}

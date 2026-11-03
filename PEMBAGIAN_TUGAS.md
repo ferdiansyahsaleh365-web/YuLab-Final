@@ -15,7 +15,7 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 
 **Pengembangan Ide**
 - Menulis dan memperbarui materi.
-- Menulis kasus game Detektif Website: pesan pembuka, website tiruan, bagian yang menjadi bukti beserta alasannya, info periksa, petunjuk tersembunyi dan tempatnya, simulasi akibat, jawaban, flag (`ide/game/teka_teki.py`). Semua merek, aplikasi, dan domain harus fiktif.
+- Menulis kasus game Detektif Website: pesan pembuka, website tiruan, profil sosmed tiruan (kasus tersulit), bagian yang menjadi bukti beserta penjelasan dan jenis alasannya, info periksa, kotak alat (3 alat) dan tempat sembunyinya, simulasi akibat, jawaban, flag (`ide/game/teka_teki.py`). Semua merek, aplikasi, dan domain harus fiktif.
 - Menjaga keadilan kasus: semua bagian yang memang mencurigakan wajib diberi `bukti`, supaya pemain yang menandainya tidak kena potongan.
 - Menulis level, tokoh, dan tantangan game Human Firewall Challenge, termasuk skenario bos deepfake (`ide/game/firewall.py`). Minta izin anggota sebelum fotonya dipakai di level bos.
 - Menyusun analisis keamanan untuk laporan (`ide/dokumen/analisis-keamanan.md`).
@@ -29,7 +29,7 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 - Animasi pembuka logo: `templates/_pembuka.html`, CSS bagian 12, dan `aturPembuka()` di `yulab.js`.
 - Semua file gambar ada di satu folder: `frontend/static/gambar/`.
 - Halaman Detektif Website: kotak masuk tiruan, bingkai peramban tiruan, catatan penyelidikan, vonis dan simulasi akibat, skor akhir dan pangkat, papan skor mode layar stand (`game*.html`, CSS bagian 10 dan 16).
-- Interaksi Detektif Website (`frontend/static/js/detektif.js`): tab Pesan/Browser, kotak periksa, tandai bukti, petunjuk tersembunyi yang dibuka lewat `fetch`, bilah status, animasi akibat dan saldo yang turun.
+- Interaksi Detektif Website (`frontend/static/js/detektif.js`): tab Pesan/Browser/Profil, kotak periksa, tanda beralasan dan tanda wajar, kotak alat yang dipakai lewat `fetch`, bilah status, animasi akibat dan saldo yang turun.
 - Halaman Human Firewall: animasi pintu gerbang, peta level bergaris sirkuit, kartu tokoh, dan lencana (`fw_*.html`, CSS bagian 13).
 - Efek bersama kedua game: suara, tombol suara, confetti, skor yang menghitung naik (`frontend/static/js/efek.js`).
 - Kartu story di akhir kedua game (`templates/_kartu.html`, `kartu.js`, CSS bagian 17). Mode layar stand (`stand.html`, `stand.js`, CSS bagian 18).
@@ -39,7 +39,7 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 
 **Back End**
 - Rute halaman, penilaian kejelasan di akhir game (`/nilai`), dan pengalihan alamat kuis lama ke `/game` (`app.py`).
-- Mesin Detektif Website: bagian pesan dan website, pemeriksaan bukti dan keputusan di server, poin bukti dan salah tandai, salah jenis (setengah poin), petunjuk tersembunyi berbiaya, bonus teliti dan kecepatan, nyawa, pangkat, flag (`game.py`). Balasan JSON untuk petunjuk yang dibuka lewat `fetch` (header `X-Game: 1`).
+- Mesin Detektif Website: bagian pesan, website, dan profil, pemeriksaan bukti, alasan, dan keputusan di server, poin penuh/setengah/salah tandai, salah jenis (setengah poin), kotak alat gratis dengan jatah satu alat, bonus teliti dan kecepatan, nyawa, pangkat, flag (`game.py`). Balasan JSON untuk alat yang dipakai lewat `fetch` (header `X-Game: 1`).
 - Mesin Human Firewall: level yang terbuka berurutan, kemampuan tokoh, nyawa dan perisai, timer dan bonus waktu yang dihitung di server, serangan bos yang datang lagi, progres (`firewall.py`). Balasan JSON untuk `fetch` (`_balas_fw` di `app.py`).
 - Hak akses admin: login dengan hash password, kunci setelah 5 kali salah, keluar otomatis 30 menit, semua rute `/admin` dijaga `perlu_admin` (`admin.py`, `app.py`). Statistik dasbor (`statistik.py`).
 - Rute versi aplikasi: `/manifest.webmanifest`, `/sw.js`, dan `/offline` (`app.py`).
@@ -51,7 +51,7 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 **Spesialis Linux**
 - Izin file: `config/apikey.env` dan `config/admin.env` (600), `linux/logs/` (700 dan 600).
 - Skrip: `setup.sh`, `atur-apikey.sh`, `atur-admin.sh` (password admin disimpan sebagai hash), `cek-integritas.sh`, `demo-linux.sh`, `analisis-stand.sh`.
-- Mencatat penilaian dan hasil kedua game secara anonim di log, lalu menganalisisnya setelah stand: `bash linux/skrip/analisis-stand.sh` (grep, awk, sort, uniq). Bagian Detektif menghitung keputusan tepat, persentase bukti yang ditemukan, dan kasus yang paling sering bikin tertipu; bagian Human Firewall menghitung level lulus, bos yang dikalahkan, dan tokoh favorit.
+- Mencatat penilaian dan hasil kedua game secara anonim di log, lalu menganalisisnya setelah stand: `bash linux/skrip/analisis-stand.sh` (grep, awk, sort, uniq). Bagian Detektif menghitung keputusan tepat, persentase bukti yang ditemukan dan alasannya yang tepat, pemakaian kotak alat, dan kasus yang paling sering bikin tertipu; bagian Human Firewall menghitung level lulus, bos yang dikalahkan, dan tokoh favorit.
 - Papan skor game: dua file CSV berizin 600 (Detektif Website dan Human Firewall) dengan penguncian `flock` (`linux/papan_skor.py`), serta skrip lihat, cadang, dan reset (`bash linux/skrip/papan-skor.sh`, tambahkan `firewall` untuk papan Human Firewall).
 - Arsip log dari dasbor admin: `linux/logs/arsip/` (700 dan 600), cadangan papan skor: `linux/data/cadangan/` (tar.gz + sha256).
 - Menyiapkan demo Linux untuk presentasi: `bash linux/skrip/demo-linux.sh`.

@@ -1,6 +1,6 @@
 # YuLab: Cybersecurity for Humans
 
-Website belajar keamanan siber (Flask). Pengunjung belajar lewat **game simulasi** (saran dosen: tanpa kuis): **Detektif Website** (pesan dan website tiruan, tandai bukti, petunjuk tersembunyi, simulasi akibat) dan **Human Firewall Challenge**. Ada juga 7 bab materi bertahap dengan gambar diagram yang ditautkan dari tiap kasus, serta Tools (VirusTotal, WHOIS, Analisis Pesan Scam).
+Website belajar keamanan siber (Flask). Pengunjung belajar lewat **game simulasi** (saran dosen: tanpa kuis): **Detektif Website** (pesan, website, dan profil sosmed tiruan, tandai bukti beserta alasannya, kotak alat tersembunyi, simulasi akibat) dan **Human Firewall Challenge**. Ada juga 7 bab materi bertahap dengan gambar diagram yang ditautkan dari tiap kasus, serta Tools (VirusTotal, WHOIS, Analisis Pesan Scam).
 Pembagian folder dan tugas anggota: lihat `PEMBAGIAN_TUGAS.md`.
 
 ## Struktur
@@ -10,7 +10,7 @@ yulab-pbl/
 ├── PEMBAGIAN_TUGAS.md        siapa mengerjakan folder mana
 ├── ide/                      PENGEMBANGAN IDE
 │   ├── materi/               satu file per bab (sub-bab, poin, gambar)
-│   ├── game/teka_teki.py     7 kasus Detektif Website: pesan, website tiruan, bukti, petunjuk tersembunyi, akibat
+│   ├── game/teka_teki.py     7 kasus Detektif Website: pesan, website, profil sosmed, bukti dan alasannya, kotak alat, akibat
 │   ├── game/firewall.py      4 level, 4 tokoh, dan 13 tantangan game Human Firewall Challenge
 │   ├── karakter.py
 │   └── dokumen/              analisis keamanan, panduan konten
@@ -19,7 +19,7 @@ yulab-pbl/
 │   ├── static/css/           style.css (warna, tata letak, tema gelap dan terang)
 │   ├── static/js/yulab.js    interaksi: tema, menu, latihan baca alamat, daftar isi materi, aplikasi
 │   ├── static/js/efek.js     efek bersama kedua game: suara (Web Audio), tombol suara, confetti, skor menghitung naik
-│   ├── static/js/detektif.js Detektif Website: tab pesan/browser, kotak periksa, tandai bukti, petunjuk tersembunyi, akibat
+│   ├── static/js/detektif.js Detektif Website: tab pesan/browser/profil, kotak periksa, tanda beralasan, kotak alat, akibat
 │   ├── static/js/fw.js       game Human Firewall: timer, animasi arena, bos hologram 3D, main tanpa muat ulang
 │   ├── static/js/kartu.js    kartu story IG/WA di akhir kedua game (digambar di canvas)
 │   ├── static/js/stand.js    memutar slide di mode layar stand
@@ -34,7 +34,7 @@ yulab-pbl/
 ├── backend/                  BACK END
 │   ├── app.py                server dan rute
 │   ├── analisis.py           algoritma skor URL dan pesan
-│   ├── game.py               mesin Detektif Website: bagian dan bukti, petunjuk tersembunyi, poin, nyawa, pangkat, flag
+│   ├── game.py               mesin Detektif Website: bagian, bukti dan alasannya, kotak alat, poin, nyawa, pangkat, flag
 │   ├── firewall.py           mesin Human Firewall: level terkunci, kemampuan tokoh, nyawa, timer, bos
 │   ├── admin.py              login admin (hash password, kunci setelah 5 kali salah, keluar otomatis)
 │   ├── statistik.py          angka stand untuk dasbor admin (dari log aktivitas)
@@ -66,13 +66,15 @@ Terinspirasi CTF (event bergaya Vinco dan TryHackMe), tetapi dari sisi bertahan:
 1. Pilih level awal (Mudah 7 kasus, Menengah 5, Sulit 3). Permainan berjalan dari level itu sampai Sulit.
 2. **Kotak masuk tiruan**: tiap kasus dimulai dari pesan (email, chat, SMS, DM, iklan pencarian, atau notifikasi aplikasi). Situsnya baru tampil di tab Browser setelah tautan di pesan dibuka, seperti kejadian sungguhan.
 3. **Periksa**: semua bagian pesan dan situs bisa diketuk. Kotak periksa menunjukkan info yang di browser asli juga bisa dilihat, misalnya alamat asli tautan, alamat email asli pengirim, atau pemilik sertifikat. Tautan dan tombol yang disorot kursor tampil di bilah status.
-4. **Tandai bukti** 🚩: tiap bukti yang ditandai dengan benar menambah poin (Mudah 20, Menengah 30, Sulit 40), tiap tanda yang salah mengurangi poin yang sama. Semua bukti ketemu tanpa salah tandai: bonus teliti 2× nilai bukti. Jadi tidak bisa asal tebak.
-5. **Petunjuk tersembunyi** 🥚 (easter egg): tiap kasus menyembunyikan 3 petunjuk (WHOIS, ulasan, sertifikat, dan lain-lain) di bagian tertentu. Petunjuk baru muncul saat bagian tempatnya diperiksa. Pemain boleh membukanya (poin dipotong 10 sampai 40) atau menolaknya ("Nggak usah", gratis). Isinya diambil dari server, tidak ada di halaman sebelum dibuka.
-6. **Putuskan**. Tepat: flag `YULAB{...}`, poin, dan bonus cepat (+20% dalam 90 detik, +10% dalam 150 detik). Salah jenis (phishing tertukar penipuan): setengah poin keputusan, nyawa aman. Keliru: **simulasi akibat** (saldo terkuras, akun diambil alih, atau rugi karena terlalu curiga di kasus yang aman) dan satu dari tiga nyawa hilang.
-7. Setelah menjawab, website tiruan diberi warna: bukti yang ditemukan, bukti yang terlewat, dan tanda yang salah, lengkap dengan alasannya. Semua petunjuk tersembunyi juga ditampilkan beserta tempat sembunyinya.
-8. Skor akhir: **pangkat** (Magang, Junior, Senior, Legenda dari persentase skor maksimal), kartu story, dan papan skor (`/game/papan-skor`, tambahkan `?layar=1` untuk layar stand yang muat ulang otomatis).
+4. **Tandai bukti beserta alasannya** 🚩: ⏰ Kata-kata yang mendesak, 🎭 Identitas meragukan, 🔑 Minta data rahasia, 💸 Minta uang, 🎁 Terlalu bagus untuk jadi nyata, atau 🙈 Menutupi jejak (daftarnya `JENIS_TANDA` di `ide/game/teka_teki.py`). Bagian dan alasan tepat: poin penuh (Mudah 20, Menengah 30, Sulit 40). Bagian benar tapi alasan lain: setengah. Tanda di bagian yang wajar mengurangi poin penuh. Semua bukti ketemu dengan alasan tepat tanpa salah tandai: bonus teliti 2× nilai bukti. Jadi tidak bisa asal tebak.
+5. **Tanda wajar** ✅: bagian yang dianggap aman boleh ditandai "Kelihatan wajar". Hanya catatan pemain, tanpa poin; setelah menjawab ditampilkan apakah tebakannya benar.
+6. **Kotak alat tersembunyi** 🥚 (easter egg): di satu bagian tiap kasus tersembunyi kotak berisi 3 alat penyelidikan (WHOIS, cek reputasi, cari gambar serupa, dan lain-lain). Kotaknya baru muncul saat bagian tempatnya diperiksa. Memakai alat **gratis**, tetapi hanya **satu** alat per kasus, jadi pemain harus memilih yang paling berguna. Hasilnya diambil dari server (`/game/alat`), tidak ada di halaman sebelum dipakai, dan server menolak alat kedua.
+7. **Profil media sosial tiruan**: di kasus tersulit (Lowongan kerja admin gudang) pesan berisi tautan ke akun penipu di aplikasi fiktif "Lensaku". Pemain memeriksa "Tentang akun ini" (baru bergabung, berganti nama), angka pengikut yang janggal, bio, postingan dengan komentar dinonaktifkan, dan komentar korban.
+8. **Putuskan**. Tepat: flag `YULAB{...}`, poin, dan bonus cepat (+20% dalam 90 detik, +10% dalam 150 detik). Salah jenis (phishing tertukar penipuan): setengah poin keputusan, nyawa aman. Keliru: **simulasi akibat** (saldo terkuras, akun diambil alih, atau rugi karena terlalu curiga di kasus yang aman) dan satu dari tiga nyawa hilang.
+9. Setelah menjawab, pesan, website, dan profil tiruan diberi warna: bukti yang ditemukan, alasan yang kurang tepat, bukti yang terlewat, tanda yang salah, dan tanda wajar yang benar, lengkap dengan alasannya. Ketiga alat juga ditampilkan hasilnya beserta tempat kotak alatnya.
+10. Skor akhir: **pangkat** (Magang, Junior, Senior, Legenda dari persentase skor maksimal), kartu story, dan papan skor (`/game/papan-skor`, tambahkan `?layar=1` untuk layar stand yang muat ulang otomatis).
 
-Jawaban dan bukti diperiksa di server (`backend/game.py`). Session hanya menyimpan id kasus, nomor petunjuk yang dibuka, skor, nyawa, dan riwayat angka; kunci jawaban, daftar bukti, isi petunjuk, dan flag tidak pernah dikirim ke browser sebelum pemain menjawab. Tanpa JavaScript game tetap bisa dimainkan: tiap bagian punya kotak centang "Tandai", info periksa tampil sebagai teks kecil, dan petunjuk tersembunyi tampil sebagai daftar tombol.
+Jawaban dan bukti diperiksa di server (`backend/game.py`). Session hanya menyimpan id kasus, nomor alat yang dipakai, skor, nyawa, dan riwayat angka; kunci jawaban, daftar bukti dan alasannya, hasil alat, dan flag tidak pernah dikirim ke browser sebelum pemain menjawab. Tanpa JavaScript game tetap bisa dimainkan: tiap bagian punya pilihan "Tandai" (alasan atau kelihatan wajar), info periksa tampil sebagai teks kecil, dan kotak alat tampil sebagai tiga tombol.
 
 Semua merek, nama, nomor, aplikasi, dan domain di game ini fiktif, URL hanya tampil sebagai teks (bukan tautan), dan isian form di website tiruan hanya gambar, jadi pemain tidak bisa mengetik data apa pun. Menambah kasus: lihat `ide/dokumen/panduan-konten.md`.
 

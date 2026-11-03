@@ -2,16 +2,17 @@
 // Tim Front End: interaksi game Detektif Website (halaman game_main.html).
 //
 // Saat menyelidiki (fase main):
-//   1. Tab Pesan / Browser. Situsnya baru tampil setelah tautan di pesan dibuka, seperti kejadian sungguhan.
+//   1. Tab Pesan / Browser / Profil. Situs dan profil baru tampil setelah tautannya di pesan dibuka,
+//      seperti kejadian sungguhan.
 //   2. Tiap bagian [data-bag] bisa diketuk: kotak periksa muncul berisi info periksa (alamat asli tautan,
-//      alamat pengirim, dan lain-lain) dan tombol Tandai. Tautan yang diarahkan kursor tampil di bilah status.
-//   3. Tandai = mencentang kotak centang tersembunyi di bagian itu. Kotak centang itu ikut terkirim bersama
-//      form keputusan (atribut form="form-putusan"), jadi server yang menghitung bukti benar atau salah.
-//   4. Petunjuk tersembunyi: bagian dengan [data-telur] menyimpan petunjuk. Saat bagian itu diperiksa,
-//      tawaran "Buka? -X poin" muncul. Kalau dibuka, isinya diambil dari server (POST /game/petunjuk).
-//      Kunci jawaban dan isi petunjuk TIDAK ada di halaman sebelum dibuka.
+//      alamat pengirim, tentang akun, dan lain-lain) dan tombol tanda. Tautan yang disorot kursor tampil di bilah status.
+//   3. Tanda = memilih alasan (atau "kelihatan wajar") di <select name="tanda"> tersembunyi di bagian itu.
+//      Select itu ikut terkirim bersama form keputusan (atribut form="form-putusan"), jadi server yang menilai.
+//   4. Kotak alat tersembunyi: bagian dengan [data-telur] menyimpan kotak alat berisi 3 alat. Saat bagian itu
+//      diperiksa, pemain boleh memakai SATU alat, gratis (POST /game/alat). Hasil alat TIDAK ada di halaman
+//      sebelum dipakai, dan server menolak alat kedua.
 // Setelah menjawab (fase hasil): animasi vonis, simulasi akibat, saldo yang turun, dan suara.
-// Tanpa JavaScript semua tetap bisa dimainkan: kotak centang, info periksa, dan daftar petunjuk tampil biasa.
+// Tanpa JavaScript semua tetap bisa dimainkan: pilihan tanda, info periksa, dan tombol alat tampil biasa.
 (function () {
   "use strict";
 
@@ -21,6 +22,7 @@
   var Suara = Efek.Suara, animasi = Efek.animasi;
   var $ = function (sel, akar) { return (akar || document).querySelector(sel); };
   var $$ = function (sel, akar) { return Array.prototype.slice.call((akar || document).querySelectorAll(sel)); };
+  var WAJAR = "wajar";
 
   function buat(tag, kelas, teks) {
     var el = document.createElement(tag);
@@ -38,72 +40,77 @@
 
   // ================= Fase main: menyelidiki =================
   function aturMain(akar) {
-    var infoPetunjuk = bacaJson(akar.dataset.petunjuk, []);   // [{nama, biaya}] tanpa isi
-    var dibuka = bacaJson(akar.dataset.dibuka, []);            // nomor petunjuk yang sudah dibuka
-    var ketemu = {};                                            // nomor petunjuk tersembunyi yang sudah ditemukan
-    dibuka.forEach(function (n) { ketemu[n] = true; });
+    // alasan tanda berurutan: [[kunci, {ikon, nama, arti}], ...] (daftar, supaya urutannya sama dengan di server)
+    var urutanAlasan = bacaJson(akar.dataset.jenisTanda, []);
+    var jenisTanda = {};
+    urutanAlasan.forEach(function (x) { jenisTanda[x[0]] = x[1]; });
+    var namaAlat = bacaJson(akar.dataset.alat, []);          // nama 3 alat, tanpa hasilnya
+    var alatDipakai = akar.dataset.alatDipakai === "" ? null : Number(akar.dataset.alatDipakai);
+    var kotakAlatKetemu = alatDipakai !== null;
     var form = $("#form-putusan");
     var pop = $("[data-pop]", akar);
     var bilahStatus = $("[data-status]", akar);
     var bagian = $$("[data-bag]", akar);
     var aktif = null; // bagian yang sedang diperiksa
 
-    // ---------- 1. Tab Pesan / Browser ----------
+    // ---------- 1. Tab Pesan / Browser / Profil ----------
     var tabBar = $("[data-tab-bar]", akar);
-    var panelPesan = $("[data-panel=pesan]", akar), panelSitus = $("[data-panel=situs]", akar);
-    var muat = $("[data-muat]", akar);
-    var kunci = "detektif-" + akar.dataset.teka + "-" + akar.dataset.sesi; // sudah membuka tautan di kasus ini?
-    var sudahBuka = !panelPesan;
-    try { if (sessionStorage.getItem(kunci) === "1") sudahBuka = true; } catch (e) { /* diblokir: abaikan */ }
+    var panel = {};
+    $$("[data-panel]", akar).forEach(function (el) { panel[el.dataset.panel] = el; });
+    var awalan = "detektif-" + akar.dataset.teka + "-" + akar.dataset.sesi + "-"; // sudah dibuka di kasus ini?
+    var terbuka = { pesan: true, situs: !panel.pesan, profil: false };
+    ["situs", "profil"].forEach(function (n) {
+      try { if (sessionStorage.getItem(awalan + n) === "1") terbuka[n] = true; } catch (e) { /* diblokir: abaikan */ }
+    });
+    var urutanTab = tabBar ? $$("[role=tab]", tabBar).map(function (t) { return t.dataset.tab; }) : [];
 
     function tampilTab(nama, fokus) {
       if (!tabBar) return;
-      [["pesan", panelPesan], ["situs", panelSitus]].forEach(function (x) {
-        var t = $("[data-tab=" + x[0] + "]", tabBar), pilih = x[0] === nama;
+      urutanTab.forEach(function (n) {
+        var t = $("[data-tab=" + n + "]", tabBar), pilih = n === nama;
         t.setAttribute("aria-selected", String(pilih));
         t.tabIndex = pilih ? 0 : -1;
-        x[1].hidden = !pilih;
+        panel[n].hidden = !pilih;
       });
       if (fokus) $("[data-tab=" + nama + "]", tabBar).focus();
       tutupPop();
     }
 
-    function bukaSitus() {
-      if (sudahBuka) return tampilTab("situs");
-      sudahBuka = true;
-      try { sessionStorage.setItem(kunci, "1"); } catch (e) { /* abaikan */ }
-      tampilTab("situs");
+    function bukaPanel(nama) {
+      if (!panel[nama]) return;
+      if (terbuka[nama]) return tampilTab(nama);
+      terbuka[nama] = true;
+      try { sessionStorage.setItem(awalan + nama, "1"); } catch (e) { /* abaikan */ }
+      tampilTab(nama);
       Suara.main("lanjut");
-      var situs = $("[data-situs]", panelSitus);
-      if (Efek.kurangiGerak || !muat) return panelSitus.classList.remove("belum-dibuka");
+      var p = panel[nama], muat = $("[data-muat]", p), isi = $("[data-situs], [data-isi-profil]", p);
+      if (Efek.kurangiGerak || !muat) return p.classList.remove("belum-dibuka");
       muat.hidden = false;
       setTimeout(function () {
         muat.hidden = true;
-        panelSitus.classList.remove("belum-dibuka");
-        animasi(situs, "masuk");
+        p.classList.remove("belum-dibuka");
+        animasi(isi, "masuk");
       }, 650);
     }
 
     if (tabBar) {
       tabBar.hidden = false;
-      $$("[role=tab]", tabBar).forEach(function (t) {
-        t.setAttribute("role", "tab");
-        t.addEventListener("click", function () { Suara.main("klik"); tampilTab(t.dataset.tab); });
+      urutanTab.forEach(function (n, i) {
+        var t = $("[data-tab=" + n + "]", tabBar);
+        t.addEventListener("click", function () { Suara.main("klik"); tampilTab(n); });
         t.addEventListener("keydown", function (e) {
-          if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-            e.preventDefault();
-            tampilTab(t.dataset.tab === "pesan" ? "situs" : "pesan", true);
-          }
+          if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+          e.preventDefault();
+          var ke = (i + (e.key === "ArrowRight" ? 1 : -1) + urutanTab.length) % urutanTab.length;
+          tampilTab(urutanTab[ke], true);
         });
+        panel[n].setAttribute("role", "tabpanel");
+        panel[n].setAttribute("aria-labelledby", "tab-" + n);
+        if (n !== "pesan") panel[n].classList.toggle("belum-dibuka", !terbuka[n]);
       });
-      panelPesan.setAttribute("role", "tabpanel");
-      panelSitus.setAttribute("role", "tabpanel");
-      panelPesan.setAttribute("aria-labelledby", "tab-pesan");
-      panelSitus.setAttribute("aria-labelledby", "tab-situs");
-      panelSitus.classList.toggle("belum-dibuka", !sudahBuka);
-      tampilTab(sudahBuka ? "situs" : "pesan");
+      tampilTab(terbuka.situs ? "situs" : "pesan");
     }
-    $$("[data-buka-situs]", akar).forEach(function (b) { b.addEventListener("click", bukaSitus); });
+    $$("[data-buka]", akar).forEach(function (b) { b.addEventListener("click", function () { bukaPanel(b.dataset.buka); }); });
 
     // ---------- 2. Bilah status: alamat tautan saat kursor di atasnya ----------
     function tampilStatus(teks) {
@@ -112,134 +119,140 @@
       bilahStatus.hidden = !teks;
     }
 
-    // ---------- 3. Tanda bukti ----------
+    // ---------- 3. Tanda bukti dan tanda wajar ----------
     var daftarTanda = $("[data-daftar-tanda]", akar);
     var wadahTanda = $("[data-tanda-saya]", akar);
     if (wadahTanda) wadahTanda.hidden = false;
 
-    function kotakCentang(el) { return $(".cek-tanda input", el); }
+    function pilihan(el) { return $(".pilih-tanda select", el); }
+    function nilaiTanda(el) { // "", kunci alasan, atau "wajar"
+      var s = pilihan(el);
+      return s && s.value ? s.value.split(":")[1] : "";
+    }
 
     function perbaruiDaftarTanda() {
-      var ditandai = bagian.filter(function (el) { var c = kotakCentang(el); return c && c.checked; });
-      $("[data-jumlah-tanda]", akar).textContent = ditandai.length;
-      $("[data-tanda-kosong]", akar).hidden = ditandai.length > 0;
+      var merah = [], hijau = 0;
+      bagian.forEach(function (el) {
+        var n = nilaiTanda(el);
+        if (n === WAJAR) hijau++;
+        else if (n) merah.push(el);
+      });
+      $("[data-jumlah-tanda]", akar).textContent = merah.length;
+      $("[data-tanda-kosong]", akar).hidden = merah.length > 0;
+      var w = $("[data-jumlah-wajar]", akar);
+      w.hidden = !hijau;
+      w.textContent = "✅ " + hijau + " bagian kamu anggap wajar (catatan saja, tanpa poin).";
       daftarTanda.innerHTML = "";
-      ditandai.forEach(function (el) {
+      merah.forEach(function (el) {
+        var j = jenisTanda[nilaiTanda(el)] || {};
         var li = buat("li");
-        var isi = buat("button", "tanda-item");
-        isi.type = "button";
-        isi.appendChild(buat("strong", "", el.dataset.jenis + ": "));
-        isi.appendChild(document.createTextNode(potong($(".isi-bag", el).textContent.trim(), 60)));
+        var isi = tombol("tanda-item");
+        isi.appendChild(buat("strong", "", (j.ikon || "🚩") + " " + (j.nama || "") + ": "));
+        isi.appendChild(document.createTextNode(el.dataset.jenis + ", “" + potong($(".isi-bag", el).textContent.trim(), 50) + "”"));
         isi.addEventListener("click", function () { tampilBagian(el); bukaPop(el); });
         var hapus = tombol("hapus-tanda", "×");
         hapus.setAttribute("aria-label", "Hapus tanda: " + el.dataset.jenis);
-        hapus.addEventListener("click", function () { setTanda(el, false); });
+        hapus.addEventListener("click", function () { setTanda(el, ""); });
         li.appendChild(isi);
         li.appendChild(hapus);
         daftarTanda.appendChild(li);
       });
     }
 
-    function setTanda(el, nilai) {
-      var cek = kotakCentang(el);
-      if (!cek) return;
-      cek.checked = nilai;
-      el.classList.toggle("ditandai", nilai);
+    function tampilkanTanda(el) { // kelas dan lencana sesuai pilihan di select
+      var n = nilaiTanda(el);
+      el.classList.toggle("ditandai", !!n && n !== WAJAR);
+      el.classList.toggle("diwajarkan", n === WAJAR);
+      el.dataset.ikon = n === WAJAR ? "✅" : (n ? (jenisTanda[n] || {}).ikon || "🚩" : "");
       var sr = $(".sr-tanda", el);
-      if (nilai && !sr) el.appendChild(buat("span", "sr-only sr-tanda", " (ditandai mencurigakan)"));
-      if (!nilai && sr) sr.remove();
-      Suara.main(nilai ? "saring" : "klik");
+      if (!sr) { sr = buat("span", "sr-only sr-tanda"); el.appendChild(sr); }
+      sr.textContent = n === WAJAR ? " (kamu tandai wajar)" : (n ? " (ditandai: " + (jenisTanda[n] || {}).nama + ")" : "");
+    }
+
+    function setTanda(el, nilai) {
+      var s = pilihan(el);
+      if (!s) return;
+      s.value = nilai ? el.dataset.bag + ":" + nilai : "";
+      tampilkanTanda(el);
+      Suara.main(nilai && nilai !== WAJAR ? "saring" : "klik");
       animasi(el, nilai ? "tandai" : "lepas");
       perbaruiDaftarTanda();
     }
 
     function tampilBagian(el) { // pindah ke tab yang memuat bagian ini
       if (!tabBar) return;
-      if (panelPesan.contains(el)) tampilTab("pesan");
-      else if (sudahBuka) tampilTab("situs");
+      Object.keys(panel).forEach(function (n) { if (panel[n].contains(el) && terbuka[n]) tampilTab(n); });
     }
 
-    // ---------- 4. Kotak periksa dan petunjuk tersembunyi ----------
-    var telurDiTemukan = $("[data-telur-ketemu]", akar);
-    function catatTelur() { if (telurDiTemukan) telurDiTemukan.value = Object.keys(ketemu).length; }
+    // ---------- 4. Kotak periksa dan kotak alat tersembunyi ----------
+    var inputTelur = $("[data-telur-ketemu]", akar);
+    function catatTelur() { if (inputTelur) inputTelur.value = kotakAlatKetemu ? "1" : "0"; }
 
-    function tambahDaftarPetunjuk(j) {
-      var daftar = $("[data-daftar-petunjuk]", akar);
-      var li = buat("li", "terbuka");
-      li.dataset.dibuka = j.nomor;
-      li.appendChild(buat("strong", "", j.nama));
-      li.appendChild(document.createTextNode(" "));
-      li.appendChild(buat("span", "meta", "−" + j.biaya + " poin"));
-      li.appendChild(buat("p", "", j.isi));
-      daftar.appendChild(li);
-      var kosongEl = $("[data-petunjuk-kosong]", akar);
-      if (kosongEl) kosongEl.hidden = true;
-      var terpakai = $("[data-terpakai]", akar);
-      terpakai.textContent = "(terpakai " + j.terpakai + " poin)";
-      terpakai.hidden = false;
+    function tampilHasilAlat(j) { // di catatan detektif
+      var wadah = $("[data-alat-hasil]", akar);
+      wadah.innerHTML = "";
+      wadah.className = "telur-isi";
+      wadah.appendChild(buat("p", "telur-judul", "🧰 " + j.nama));
+      wadah.appendChild(buat("p", "", j.isi));
+      wadah.appendChild(buat("p", "meta", "Jatah alat di kasus ini sudah terpakai."));
+      var k = $("[data-alat-kosong]", akar);
+      if (k) k.hidden = true;
     }
 
-    function bukaPetunjuk(n, kotak, tombolBuka) {
-      tombolBuka.disabled = true;
+    function pakaiAlat(n, kotak) {
+      $$("button", kotak).forEach(function (b) { b.disabled = true; });
       var kirim = new FormData();
       kirim.append("_t", akar.dataset.csrf);
       kirim.append("nomor", n);
-      fetch(akar.dataset.petunjukUrl, { method: "POST", body: kirim, credentials: "same-origin", headers: { "X-Game": "1" } })
+      fetch(akar.dataset.alatUrl, { method: "POST", body: kirim, credentials: "same-origin", headers: { "X-Game": "1" } })
         .then(function (r) {
           if (!r.ok) throw new Error("HTTP " + r.status);
           return r.json();
         })
         .then(function (j) {
-          if (dibuka.indexOf(n) < 0) { dibuka.push(n); tambahDaftarPetunjuk(j); }
+          alatDipakai = n;
+          tampilHasilAlat(j);
           kotak.innerHTML = "";
           kotak.className = "telur-isi";
-          kotak.appendChild(buat("p", "telur-judul", "🥚 " + j.nama + " (−" + j.biaya + " poin)"));
+          kotak.appendChild(buat("p", "telur-judul", "🧰 " + j.nama));
           kotak.appendChild(buat("p", "", j.isi));
           Suara.main("sorot");
           animasi(kotak, "ketemu");
         })
         .catch(function () {
-          tombolBuka.disabled = false;
+          $$("button", kotak).forEach(function (b) { b.disabled = false; });
           var galat = $(".telur-galat", kotak) || kotak.appendChild(buat("p", "telur-galat"));
-          galat.textContent = "Petunjuknya gagal dibuka. Cek internetmu, lalu coba lagi.";
+          galat.textContent = "Alatnya gagal dipakai. Cek internetmu, lalu coba lagi.";
         });
     }
 
     function isiTelur(el) {
       var wadah = $("[data-pop-telur]", pop);
       wadah.innerHTML = "";
-      var nomor = (el.dataset.telur || "").split(" ").filter(Boolean).map(Number);
-      var baru = false;
-      nomor.forEach(function (n) {
-        if (!ketemu[n]) { ketemu[n] = true; baru = true; }
-        if (dibuka.indexOf(n) >= 0) { // sudah dibuka: tampilkan lagi isinya
-          var li = $("[data-daftar-petunjuk] [data-dibuka='" + n + "'] p", akar);
-          var lama = buat("div", "telur-isi");
-          lama.appendChild(buat("p", "telur-judul", "🥚 " + infoPetunjuk[n].nama + " (sudah kamu buka)"));
-          if (li) lama.appendChild(buat("p", "", li.textContent));
-          wadah.appendChild(lama);
-          return;
-        }
-        var p = infoPetunjuk[n];
-        var kotak = buat("div", "telur-tawaran");
-        kotak.appendChild(buat("p", "telur-judul", "🥚 Petunjuk tersembunyi ditemukan!"));
-        kotak.appendChild(buat("p", "", p.nama + ". Mau dibuka? Poinmu dipotong " + p.biaya + "."));
-        var aksi = buat("div", "telur-aksi");
-        var ya = tombol("btn kecil", "Buka (−" + p.biaya + " poin)");
-        var tidak = tombol("btn ghost kecil", "Nggak usah");
-        ya.addEventListener("click", function () { bukaPetunjuk(n, kotak, ya); });
-        tidak.addEventListener("click", function () {
-          kotak.remove();
-          wadah.hidden = !wadah.children.length;
-          Suara.main("klik");
-        });
-        aksi.appendChild(ya);
-        aksi.appendChild(tidak);
-        kotak.appendChild(aksi);
-        wadah.appendChild(kotak);
-      });
-      wadah.hidden = !wadah.children.length;
+      wadah.hidden = !el.hasAttribute("data-telur");
+      if (wadah.hidden) return;
+      var baru = !kotakAlatKetemu;
+      kotakAlatKetemu = true;
       catatTelur();
+      if (alatDipakai !== null) {
+        var lama = buat("div", "telur-isi");
+        var hasil = $("[data-alat-hasil]", akar);
+        lama.appendChild(buat("p", "telur-judul", "🧰 Kotak alat (sudah kamu pakai: " + namaAlat[alatDipakai] + ")"));
+        if (hasil) lama.appendChild(buat("p", "", ($("p:nth-child(2)", hasil) || {}).textContent || ""));
+        wadah.appendChild(lama);
+        return;
+      }
+      var kotak = buat("div", "telur-tawaran");
+      kotak.appendChild(buat("p", "telur-judul", "🥚 Kotak alat tersembunyi ditemukan!"));
+      kotak.appendChild(buat("p", "", "Pilih satu alat. Gratis, tapi cuma bisa satu, jadi pilih yang paling berguna."));
+      var aksi = buat("div", "telur-aksi alat-pilihan");
+      namaAlat.forEach(function (nama, n) {
+        var b = tombol("btn ghost kecil", "🧰 " + nama);
+        b.addEventListener("click", function () { pakaiAlat(n, kotak); });
+        aksi.appendChild(b);
+      });
+      kotak.appendChild(aksi);
+      wadah.appendChild(kotak);
       if (baru) {
         Suara.main("buka");
         animasi(wadah, "ketemu");
@@ -249,18 +262,41 @@
     function isiAksi(el) {
       var wadah = $("[data-pop-aksi]", pop);
       wadah.innerHTML = "";
-      if (el.dataset.bag === "tautan") {
-        var b = tombol("btn kecil", sudahBuka ? "Lihat situsnya" : "Buka tautan ↗");
-        b.addEventListener("click", function () { tutupPop(); bukaSitus(); });
+      var tujuan = { tautan: "situs", tautanprofil: "profil" }[el.dataset.bag];
+      if (tujuan) {
+        var b = tombol("btn kecil", terbuka[tujuan] ? (tujuan === "situs" ? "Lihat situsnya" : "Lihat profilnya")
+                                                   : (tujuan === "situs" ? "Buka tautan ↗" : "Buka profil ↗"));
+        b.addEventListener("click", function () { tutupPop(); bukaPanel(tujuan); });
         wadah.appendChild(b);
-        wadah.appendChild(buat("p", "meta", "Tautan tidak ditandai. Kalau alamatnya mencurigakan, tandai alamat di bilah browser."));
+        wadah.appendChild(buat("p", "meta", "Tautan tidak ditandai. Kalau tujuannya mencurigakan, tandai bagian di halaman yang dibuka."));
         return;
       }
-      var cek = kotakCentang(el);
-      if (!cek) return;
-      var t = tombol(cek.checked ? "btn ghost kecil" : "btn kecil tombol-tandai", cek.checked ? "Hapus tanda" : "🚩 Tandai mencurigakan");
-      t.addEventListener("click", function () { setTanda(el, !cek.checked); tutupPop(true); });
-      wadah.appendChild(t);
+      if (!pilihan(el)) return;
+      var sekarang = nilaiTanda(el);
+      wadah.appendChild(buat("p", "pop-label", "Tandai mencurigakan karena:"));
+      var grid = buat("div", "grid-alasan");
+      urutanAlasan.forEach(function (x) {
+        var k = x[0], j = x[1];
+        var t = tombol("btn-alasan" + (sekarang === k ? " dipilih" : ""));
+        t.setAttribute("aria-pressed", String(sekarang === k));
+        t.title = j.arti;
+        t.appendChild(buat("span", "ikon-alasan", j.ikon));
+        t.appendChild(buat("span", "", j.nama));
+        t.addEventListener("click", function () { setTanda(el, sekarang === k ? "" : k); tutupPop(true); });
+        grid.appendChild(t);
+      });
+      wadah.appendChild(grid);
+      var bawah = buat("div", "aksi-bawah");
+      var w = tombol("btn-wajar" + (sekarang === WAJAR ? " dipilih" : ""), "✅ Kelihatan wajar");
+      w.setAttribute("aria-pressed", String(sekarang === WAJAR));
+      w.addEventListener("click", function () { setTanda(el, sekarang === WAJAR ? "" : WAJAR); tutupPop(true); });
+      bawah.appendChild(w);
+      if (sekarang) {
+        var h = tombol("btn ghost kecil", "Hapus tanda");
+        h.addEventListener("click", function () { setTanda(el, ""); tutupPop(true); });
+        bawah.appendChild(h);
+      }
+      wadah.appendChild(bawah);
     }
 
     function posisikan(el) {
@@ -297,7 +333,7 @@
       isiAksi(el);
       pop.hidden = false;
       posisikan(el);
-      var pertama = $("button:not(.pop-tutup)", pop) || $(".pop-tutup", pop);
+      var pertama = $("[data-pop-telur] button, [data-pop-aksi] button", pop) || $(".pop-tutup", pop);
       pertama.focus({ preventScroll: true });
     }
 
@@ -315,12 +351,12 @@
       el.tabIndex = 0;
       el.setAttribute("role", "button");
       el.setAttribute("aria-haspopup", "dialog");
-      var label = $(".cek-tanda", el);
+      var label = $(".pilih-tanda", el);
       if (label) label.setAttribute("aria-hidden", "true");
-      var cek = kotakCentang(el);
-      if (cek) {
-        cek.tabIndex = -1;
-        el.classList.toggle("ditandai", cek.checked); // kalau browser mengingat centang setelah muat ulang
+      var s = pilihan(el);
+      if (s) {
+        s.tabIndex = -1;
+        tampilkanTanda(el); // kalau browser mengingat pilihan setelah muat ulang
       }
       el.addEventListener("click", function (e) {
         e.preventDefault();
@@ -333,12 +369,13 @@
         bukaPop(el);
       });
       var info = $(".info-periksa", el);
-      if (info && (el.dataset.bag === "tautan" || el.dataset.bag === "tombol")) {
+      if (info && /^(tautan|tautanprofil|tombol)$/.test(el.dataset.bag)) {
         el.addEventListener("mouseenter", function () { tampilStatus(info.textContent); });
         el.addEventListener("mouseleave", function () { tampilStatus(""); });
       }
     });
     perbaruiDaftarTanda();
+    catatTelur();
 
     $("[data-pop-tutup]", pop).addEventListener("click", function () { tutupPop(true); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") tutupPop(true); });

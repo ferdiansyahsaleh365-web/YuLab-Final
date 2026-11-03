@@ -40,11 +40,15 @@ echo "Rata-rata skor akhir     : $(ambil_angka game-selesai skor | rata)"
 echo "Kasus dijawab            : $(grep -cF '| game-jawab |' "$LOG")"
 echo "Keputusan tepat          : $(grep -F '| game-jawab |' "$LOG" | grep -cF 'tepat=1')"
 echo "Salah jenis (nyaris)     : $(grep -F '| game-jawab |' "$LOG" | grep -cF 'nyaris=1')"
-echo "Rata-rata petunjuk dibuka: $(ambil_angka game-jawab petunjuk | rata) per kasus"
-# detail log: bukti=3/6 artinya 3 dari 6 bukti ditandai dengan benar
+echo "Kasus yang memakai alat  : $(grep -F '| game-jawab |' "$LOG" | grep -cF 'alat=1')"
+# detail log: bukti=3/6 artinya 3 dari 6 bukti ditandai, alasan=2 artinya 2 di antaranya dengan alasan yang tepat
 awk -F ' [|] ' '$3 == "game-jawab" && match($4, /bukti=[0-9]+\/[0-9]+/) {
     split(substr($4, RSTART + 6, RLENGTH - 6), b, "/"); ketemu += b[1]; total += b[2]
-  } END { if (total) printf "Bukti ditemukan          : %d dari %d (%.0f%%)\n", ketemu, total, 100 * ketemu / total }' "$LOG"
+    if (match($4, /alasan=[0-9]+/)) tepat += substr($4, RSTART + 7, RLENGTH - 7)
+  } END {
+    if (total) printf "Bukti ditemukan          : %d dari %d (%.0f%%)\n", ketemu, total, 100 * ketemu / total
+    if (ketemu) printf "Alasannya tepat          : %d dari %d (%.0f%%)\n", tepat, ketemu, 100 * tepat / ketemu
+  }' "$LOG"
 echo "Kasus yang paling sering bikin tertipu:"
 awk -F ' [|] ' '$3 == "game-jawab" && $4 ~ /tepat=0/ && $4 !~ /nyaris=1/ && match($4, /id=[^ ]+/) {
     print substr($4, RSTART + 3, RLENGTH - 3)

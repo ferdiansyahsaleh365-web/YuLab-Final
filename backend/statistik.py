@@ -1,7 +1,7 @@
 # backend/statistik.py
 # Tim Back End: ringkasan statistik stand untuk halaman admin dan layar stand.
 # Datanya dari log aktivitas anonim (linux/logs/aktivitas.log), dengan format baris:
-#     waktu | id-acak | aksi | detail          contoh detail: "id=toko-diskon tepat=1 nyaris=0 poin=160 bukti=3/6"
+#     waktu | id-acak | aksi | detail          contoh detail: "id=toko-diskon tepat=1 nyaris=0 poin=160 alat=1 bukti=3/6 alasan=2"
 # Hitungannya sama dengan skrip Linux: bash linux/skrip/analisis-stand.sh
 
 import re
@@ -47,6 +47,7 @@ def ringkas(baris_log):
     jawab = [d for d in data if d["aksi"] == "game-jawab"]
     bukti = [_pecahan(d["isi"].get("bukti")) for d in jawab]
     ketemu, total_bukti = sum(b[0] for b in bukti), sum(b[1] for b in bukti)
+    alasan_tepat = sum(_angka(d["isi"].get("alasan")) or 0 for d in jawab)
     # kasus yang paling sering membuat pemain tertipu (keputusan keliru, bukan sekadar salah jenis)
     kasus_keliru = Counter(d["isi"].get("id") for d in jawab
                            if d["isi"].get("tepat") == "0" and d["isi"].get("nyaris") != "1" and d["isi"].get("id"))
@@ -65,7 +66,8 @@ def ringkas(baris_log):
         "kasus_dijawab": len(jawab),
         "persen_tepat": round(100 * sum(1 for d in jawab if d["isi"].get("tepat") == "1") / len(jawab)) if jawab else None,
         "persen_bukti": round(100 * ketemu / total_bukti) if total_bukti else None,
-        "rata_petunjuk": _rata(nilai("game-jawab", "petunjuk")),
+        "persen_alasan": round(100 * alasan_tepat / ketemu) if ketemu else None,
+        "persen_alat": round(100 * sum(1 for d in jawab if d["isi"].get("alat") == "1") / len(jawab)) if jawab else None,
         "kasus_keliru": kasus_keliru.most_common(),
         "fw_mulai": per_aksi["fw-mulai"],
         "fw_lulus": sum(1 for d in fw_selesai if d["isi"].get("lulus") == "1"),
