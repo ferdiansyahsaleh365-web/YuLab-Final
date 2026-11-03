@@ -1,0 +1,22 @@
+{# Penilaian kejelasan 1 sampai 5 untuk user testing, di akhir game. Sekali per sesi, hanya angkanya yang dicatat.
+   Pakai:  {% from "_nilai.html" import form_nilai with context %}   {{ form_nilai("detektif") }} #}
+{% macro form_nilai(asal) %}
+<section id="nilai" class="kotak" aria-labelledby="judul-nilai">
+  <h2 id="judul-nilai">Seberapa jelas penjelasan di game ini?</h2>
+  {% if dinilai %}
+  <p class="redup">Terima kasih, penilaianmu sudah tercatat.</p>
+  {% else %}
+  <form method="post" action="{{ url_for('nilai_kejelasan') }}" class="kejelasan">
+    <input type="hidden" name="_t" value="{{ csrf }}">
+    <input type="hidden" name="asal" value="{{ asal }}">
+    <p class="redup">Bantu kami menilai game ini untuk tugas kuliah. Hanya angkanya yang dicatat, tanpa identitas.</p>
+    <fieldset class="skala">
+      <legend class="sr-only">Nilai kejelasan dari 1 sampai 5</legend>
+      {% for n in range(1, 6) %}<label><input type="radio" name="kejelasan" value="{{ n }}" required><span>{{ n }}</span></label>{% endfor %}
+    </fieldset>
+    <p class="skala-ket"><span>1 membingungkan</span><span>5 sangat jelas</span></p>
+    <button class="btn ghost" type="submit">Kirim penilaian</button>
+  </form>
+  {% endif %}
+</section>
+{% endmacro %}

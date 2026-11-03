@@ -22,7 +22,7 @@
     if (el) el.scrollIntoView({ behavior: kurangiGerak ? "auto" : "smooth", block: "start" });
   }
 
-  // suara, animasi sekali, dan confetti ada di efek.js (dipakai juga oleh kuis.js)
+  // suara, animasi sekali, confetti, dan perayaan di halaman hasil ada di efek.js (dipakai juga oleh detektif.js)
   var Efek = window.YuEfek;
   var Suara = Efek.Suara, animasi = Efek.animasi, rayakan = Efek.rayakan;
 
@@ -377,27 +377,9 @@
     aturTimer();
   }
 
-  // ---------- 7. Hasil ----------
-  function aturHasil() {
-    var akar = $("[data-rayakan]");
-    if (!akar) return;
-    rayakan(akar.dataset.rayakan === "besar");
-    var el = $("[data-hitung]", akar);
-    if (!el || kurangiGerak) return;
-    var ke = parseInt(el.dataset.hitung, 10), mulai = null;
-    function langkah(t) {
-      if (mulai === null) mulai = t;
-      var p = Math.min((t - mulai) / 1100, 1);
-      el.textContent = Math.round(ke * (1 - Math.pow(1 - p, 3)));
-      if (p < 1) requestAnimationFrame(langkah);
-    }
-    requestAnimationFrame(langkah);
-  }
-
   document.addEventListener("DOMContentLoaded", function () {
     aturGerbang();
     aturPeta();
     aturMain();
-    aturHasil();
   });
 })();

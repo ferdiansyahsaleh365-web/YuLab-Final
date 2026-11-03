@@ -1,13 +1,13 @@
 # backend/statistik.py
-# Tim Back End: ringkasan statistik stand untuk halaman admin.
+# Tim Back End: ringkasan statistik stand untuk halaman admin dan layar stand.
 # Datanya dari log aktivitas anonim (linux/logs/aktivitas.log), dengan format baris:
-#     waktu | id-acak | aksi | detail          contoh detail: "skor=72 lemah=imp durasi=301s"
+#     waktu | id-acak | aksi | detail          contoh detail: "id=toko-diskon tepat=1 nyaris=0 poin=160 bukti=3/6"
 # Hitungannya sama dengan skrip Linux: bash linux/skrip/analisis-stand.sh
 
 import re
 from collections import Counter
 
-_PASANGAN = re.compile(r"(\w+)=(-?\d+|[^\s]+)")
+_PASANGAN = re.compile(r"(\w+)=(\S+)")
 
 
 def _urai(baris):
@@ -31,6 +31,12 @@ def _rata(daftar):
     return round(sum(daftar) / len(daftar), 1) if daftar else None
 
 
+def _pecahan(nilai):
+    """'3/6' -> (3, 6). Nilai yang rusak -> (0, 0)."""
+    a, _, b = str(nilai or "").partition("/")
+    return (int(a), int(b)) if a.isdigit() and b.isdigit() else (0, 0)
+
+
 def ringkas(baris_log):
     data = [d for d in (_urai(b) for b in baris_log) if d]
     per_aksi = Counter(d["aksi"] for d in data)
@@ -38,33 +44,33 @@ def ringkas(baris_log):
     def nilai(aksi, kunci, syarat=None):
         return [_angka(d["isi"].get(kunci)) for d in data if d["aksi"] == aksi and (syarat is None or syarat(d))]
 
-    selisih = [s for s in nilai("kuis-bab", "selisih") if s is not None]
+    jawab = [d for d in data if d["aksi"] == "game-jawab"]
+    bukti = [_pecahan(d["isi"].get("bukti")) for d in jawab]
+    ketemu, total_bukti = sum(b[0] for b in bukti), sum(b[1] for b in bukti)
+    # kasus yang paling sering membuat pemain tertipu (keputusan keliru, bukan sekadar salah jenis)
+    kasus_keliru = Counter(d["isi"].get("id") for d in jawab
+                           if d["isi"].get("tepat") == "0" and d["isi"].get("nyaris") != "1" and d["isi"].get("id"))
     tokoh = Counter(d["isi"].get("tokoh") for d in data if d["aksi"] == "fw-mulai" and d["isi"].get("tokoh"))
     fw_selesai = [d for d in data if d["aksi"] == "fw-selesai"]
-    # bab yang paling sering lemah di kuis awal (detail log: lemah=scam,qr atau lemah=-)
-    bab_lemah = Counter(b for d in data if d["aksi"] == "kuis-awal"
-                        for b in d["isi"].get("lemah", "-").split(",") if b and b != "-")
     return {
         "baris": len(data),
         "mulai": data[0]["waktu"] if data else None,
         "akhir": data[-1]["waktu"] if data else None,
         "pengunjung": len({d["pid"] for d in data}),
-        "kuis_awal": per_aksi["kuis-awal"],
-        "rata_awal": _rata(nilai("kuis-awal", "skor")),
-        "rata_durasi": _rata(nilai("kuis-awal", "durasi")),
-        "kuis_ulang": len(selisih),
-        "rata_selisih": _rata(selisih),
-        "naik": sum(1 for s in selisih if s > 0),
         "penilaian": per_aksi["penilaian"],
         "rata_kejelasan": _rata(nilai("penilaian", "kejelasan")),
         "detektif_mulai": per_aksi["game-mulai"],
         "detektif_selesai": per_aksi["game-selesai"],
         "detektif_rata": _rata(nilai("game-selesai", "skor")),
+        "kasus_dijawab": len(jawab),
+        "persen_tepat": round(100 * sum(1 for d in jawab if d["isi"].get("tepat") == "1") / len(jawab)) if jawab else None,
+        "persen_bukti": round(100 * ketemu / total_bukti) if total_bukti else None,
+        "rata_petunjuk": _rata(nilai("game-jawab", "petunjuk")),
+        "kasus_keliru": kasus_keliru.most_common(),
         "fw_mulai": per_aksi["fw-mulai"],
         "fw_lulus": sum(1 for d in fw_selesai if d["isi"].get("lulus") == "1"),
         "fw_bos": sum(1 for d in fw_selesai if d["isi"].get("lulus") == "1" and d["isi"].get("level") == "bos"),
         "fw_tokoh": tokoh.most_common(),
-        "bab_lemah": bab_lemah.most_common(),
         "tools": per_aksi["virustotal"] + per_aksi["whois"] + per_aksi["analisis-pesan"],
         "dibatasi": sum(1 for d in data if d["detail"].strip() == "dibatasi"),
     }

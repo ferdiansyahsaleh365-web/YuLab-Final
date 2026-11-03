@@ -26,24 +26,10 @@ echo "=== Ringkasan stand YuLab ==="
 echo "File log      : $LOG"
 echo "Baris log     : $(wc -l < "$LOG")"
 echo
-echo "--- Pengunjung dan kuis awal ---"
-echo "Kuis awal selesai        : $(grep -cF '| kuis-awal |' "$LOG")"
-echo "Pengunjung (ID unik)     : $(grep -F '| kuis-awal |' "$LOG" | awk -F ' [|] ' '{print $2}' | sort -u | wc -l)"
-echo "Rata-rata skor awal      : $(ambil_angka kuis-awal skor | rata)"
-echo "Rata-rata waktu (detik)  : $(ambil_angka kuis-awal durasi | rata)"
+echo "--- Pengunjung ---"
+echo "Pengunjung (ID unik)     : $(awk -F ' [|] ' 'NF >= 3 {print $2}' "$LOG" | sort -u | wc -l)"
 echo
-echo "--- Bab yang paling sering lemah (skor awal di bawah 50%) ---"
-awk -F ' [|] ' '$3 == "kuis-awal" && match($4, /lemah=[^ ]+/) {
-    n = split(substr($4, RSTART + 6, RLENGTH - 6), a, ",")
-    for (i = 1; i <= n; i++) if (a[i] != "-") print a[i]
-  }' "$LOG" | sort | uniq -c | sort -rn | awk '{printf "  %-12s %d pengunjung\n", $2, $1}'
-echo
-echo "--- Peningkatan setelah belajar (kuis ulang bab) ---"
-echo "Kuis ulang dikerjakan    : $(ambil_angka kuis-bab selisih | wc -l)"
-echo "Rata-rata peningkatan    : $(ambil_angka kuis-bab selisih | rata) poin"
-echo "Yang skornya naik        : $(ambil_angka kuis-bab selisih | awk '$1 > 0' | wc -l)"
-echo
-echo "--- Penilaian kejelasan (1 sampai 5) ---"
+echo "--- Penilaian kejelasan di akhir game (1 sampai 5) ---"
 echo "Jumlah penilaian         : $(ambil_angka penilaian kejelasan | wc -l)"
 echo "Rata-rata kejelasan      : $(ambil_angka penilaian kejelasan | rata)"
 echo
@@ -51,9 +37,16 @@ echo "--- Game Detektif Website ---"
 echo "Permainan dimulai        : $(grep -cF '| game-mulai |' "$LOG")"
 echo "Permainan selesai        : $(grep -cF '| game-selesai |' "$LOG")"
 echo "Rata-rata skor akhir     : $(ambil_angka game-selesai skor | rata)"
-echo "Rata-rata petunjuk dibuka: $(ambil_angka game-jawab petunjuk | rata) per teka-teki"
-echo "Teka-teki paling sering keliru:"
-awk -F ' [|] ' '$3 == "game-jawab" && $4 ~ /tepat=0/ && match($4, /id=[^ ]+/) {
+echo "Kasus dijawab            : $(grep -cF '| game-jawab |' "$LOG")"
+echo "Keputusan tepat          : $(grep -F '| game-jawab |' "$LOG" | grep -cF 'tepat=1')"
+echo "Salah jenis (nyaris)     : $(grep -F '| game-jawab |' "$LOG" | grep -cF 'nyaris=1')"
+echo "Rata-rata petunjuk dibuka: $(ambil_angka game-jawab petunjuk | rata) per kasus"
+# detail log: bukti=3/6 artinya 3 dari 6 bukti ditandai dengan benar
+awk -F ' [|] ' '$3 == "game-jawab" && match($4, /bukti=[0-9]+\/[0-9]+/) {
+    split(substr($4, RSTART + 6, RLENGTH - 6), b, "/"); ketemu += b[1]; total += b[2]
+  } END { if (total) printf "Bukti ditemukan          : %d dari %d (%.0f%%)\n", ketemu, total, 100 * ketemu / total }' "$LOG"
+echo "Kasus yang paling sering bikin tertipu:"
+awk -F ' [|] ' '$3 == "game-jawab" && $4 ~ /tepat=0/ && $4 !~ /nyaris=1/ && match($4, /id=[^ ]+/) {
     print substr($4, RSTART + 3, RLENGTH - 3)
   }' "$LOG" | sort | uniq -c | sort -rn | head -n 3 | awk '{printf "  %-16s %d kali\n", $2, $1}'
 echo

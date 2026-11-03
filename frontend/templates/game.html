@@ -3,27 +3,23 @@
 {% block isi %}
 <div class="sempit">
   <h1>Detektif Website</h1>
-  <p class="pembuka">Periksa website tiruan, buka petunjuk kalau ragu, lalu putuskan apakah situs itu aman, phishing, atau penipuan. Keputusan yang tepat memberimu flag <code>YULAB{...}</code>.</p>
-
-  <a class="kotak fw-ajakan" href="{{ url_for('fw_gerbang') }}">
-    <strong>Game lain: Human Firewall Challenge</strong>
-    <span class="redup">Buka gerbang, pilih tokoh dengan kemampuan berbeda, lewati level password, MFA, dan privasi, lalu kalahkan bos deepfake.</span>
-  </a>
+  <p class="pembuka">Pesan dan website tiruan menunggumu. Periksa, tandai buktinya, lalu putuskan apakah itu aman, phishing, atau penipuan. Keputusan yang tepat memberimu flag <code>YULAB{...}</code>.</p>
 
   {% if aktif %}
   <div class="kotak">
     <strong>Permainanmu belum selesai.</strong>
-    <p class="redup">Level {{ info_level[state.level].nama }}, teka-teki {{ state.ke + 1 }} dari {{ state.urutan|length }}, skor {{ state.skor }}.</p>
+    <p class="redup">Level {{ info_level[state.level].nama }}, kasus {{ state.ke + 1 }} dari {{ state.urutan|length }}, skor {{ state.skor|angka }}.</p>
     <a class="btn" href="{{ url_for('game_main') }}">Lanjutkan permainan</a>
   </div>
   {% endif %}
 
   <h2>Cara bermain</h2>
-  <ol class="langkah">
-    <li>Baca situasinya: dari mana kamu sampai ke halaman itu.</li>
-    <li>Periksa website tiruan, terutama alamat di bilah atas.</li>
-    <li>Buka petunjuk tambahan kalau ragu. Tiap petunjuk mengurangi poin.</li>
-    <li>Pilih keputusanmu. Keputusan yang keliru mengurangi satu dari tiga nyawa.</li>
+  <ol class="langkah cara-main">
+    <li><strong>Baca pesannya.</strong> Tiap kasus dimulai dari email, chat, SMS, DM, iklan, atau notifikasi tiruan yang membawamu ke sebuah situs.</li>
+    <li><strong>Periksa sebelum percaya.</strong> Ketuk bagian mana pun: pengirim, tautan, alamat situs, tombol. Seperti di browser asli, kamu bisa melihat alamat asli tautan sebelum membukanya.</li>
+    <li><strong>Tandai buktinya 🚩.</strong> Tiap tanda bahaya yang kamu tandai dengan benar menambah poin, tiap tanda yang salah mengurangi poin. Jadi jangan asal tandai.</li>
+    <li><strong>Cari petunjuk tersembunyi 🥚.</strong> Di beberapa bagian ada petunjuk rahasia, misalnya hasil WHOIS. Kalau ketemu, kamu boleh membukanya, tapi poinmu dipotong. Tidak dibuka juga tidak apa-apa.</li>
+    <li><strong>Putuskan.</strong> Salah pilih, kamu lihat simulasi akibatnya dan satu dari tiga nyawa hilang. Kalau cuma salah jenis (phishing tertukar penipuan), kamu dapat setengah poin dan nyawamu aman.</li>
   </ol>
 
   <h2>Tiga keputusan</h2>
@@ -44,7 +40,7 @@
         <span class="isi-level">
           <strong>{{ lv.nama }}</strong>
           <span>{{ lv.desk }}</span>
-          <span class="meta">{{ lv.jumlah }} teka-teki, skor maksimal {{ lv.maks }}</span>
+          <span class="meta">{{ lv.jumlah }} kasus, skor maksimal {{ lv.maks|angka }}</span>
         </span>
       </label>
       {% endfor %}
@@ -55,6 +51,20 @@
     </div>
   </form>
 
-  <p class="redup">Skor tiap teka-teki adalah poin dasar (Mudah 100, Menengah 200, Sulit 300) dikurangi biaya petunjuk yang dibuka, ditambah bonus kalau kamu menjawab dalam 45 detik (+20%) atau 90 detik (+10%). Semua merek, nama, dan alamat di game ini fiktif, dan isian di website tiruan tidak bisa diketik.</p>
+  <h2>Hitungan poin</h2>
+  <table class="rincian-poin">
+    <tr><td>Keputusan tepat (Mudah / Menengah / Sulit)</td><td>{{ info_level.mudah.poin }} / {{ info_level.menengah.poin }} / {{ info_level.sulit.poin }}</td></tr>
+    <tr><td>Tiap bukti yang ditandai dengan benar</td><td>+{{ info_level.mudah.bukti }} / +{{ info_level.menengah.bukti }} / +{{ info_level.sulit.bukti }}</td></tr>
+    <tr><td>Tiap tanda yang salah</td><td>&minus;{{ info_level.mudah.bukti }} / &minus;{{ info_level.menengah.bukti }} / &minus;{{ info_level.sulit.bukti }}</td></tr>
+    <tr><td>Bonus teliti: semua bukti ketemu tanpa salah tandai</td><td>{{ bonus_teliti }}&times; nilai bukti</td></tr>
+    <tr><td>Bonus cepat: dijawab dalam {{ bonus_cepat[0][0] }} / {{ bonus_cepat[1][0] }} detik</td><td>+{{ bonus_cepat[0][1] }}% / +{{ bonus_cepat[1][1] }}%</td></tr>
+    <tr><td>Petunjuk tersembunyi yang dibuka</td><td>&minus;10 sampai &minus;40</td></tr>
+  </table>
+  <p class="redup">Di akhir permainan kamu mendapat pangkat detektif dan kartu untuk dibagikan ke story. Semua merek, nama, nomor, aplikasi, dan alamat di game ini fiktif, dan isian di website tiruan tidak bisa diketik.</p>
+
+  <a class="kotak fw-ajakan" href="{{ url_for('fw_gerbang') }}">
+    <strong>Game lain: Human Firewall Challenge</strong>
+    <span class="redup">Buka gerbang, pilih tokoh dengan kemampuan berbeda, lewati level password, MFA, dan privasi, lalu kalahkan bos deepfake.</span>
+  </a>
 </div>
 {% endblock %}

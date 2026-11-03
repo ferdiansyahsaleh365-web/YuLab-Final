@@ -3,13 +3,12 @@
 <section class="hero">
   <div class="hero-muncul">
     <h1><span>Penipu jarang membobol sistem.</span> <span>Mereka membujukmu.</span></h1>
-    <p class="pembuka">Uji kewaspadaanmu lewat kuis singkat, pelajari materi sesuai kekuranganmu, lalu latih matamu di game menebak website palsu.</p>
+    <p class="pembuka">Belajar keamanan siber lewat game simulasi. Bongkar pesan dan website palsu, lihat akibatnya kalau sampai tertipu, lalu pamerin pangkat detektifmu.</p>
     <div class="aksi">
-      {% if punya_hasil %}<a class="btn" href="{{ url_for('hasil') }}">Lihat hasil dan jalur belajarku</a>
-      {% else %}<a class="btn" href="{{ url_for('kuis_awal') }}">Mulai kuis awal</a>{% endif %}
-      <a class="btn ghost" href="{{ url_for('game_awal') }}">Main Detektif Website</a>
+      <a class="btn" href="{{ url_for('game_awal') }}">Main Detektif Website</a>
+      <a class="btn ghost" href="{{ url_for('fw_gerbang') }}">Human Firewall Challenge</a>
     </div>
-    <p class="meta">{% if punya_hasil %}Kuis awal bisa diulang kapan saja untuk melihat perubahanmu.{% else %}21 soal, sekitar 5 menit, tanpa daftar akun.{% endif %}</p>
+    <p class="meta">Tanpa daftar akun. Semua pesan dan website di game ini tiruan.</p>
   </div>
 
   {# Latihan singkat membaca URL. Pesan tiap bagian ditulis di atribut data-* supaya mudah diedit. #}
@@ -34,25 +33,18 @@
 </section>
 
 <section aria-labelledby="judul-jalur">
-  <h2 id="judul-jalur">Cara belajar di YuLab</h2>
-  {% set tautan_langkah = [
-    url_for('kuis_awal'),
-    url_for('hasil') if punya_hasil else url_for('kuis_awal'),
-    url_for('hasil') ~ '#jalur' if punya_hasil else '#materi',
-    url_for('kuis', bab_id=bab_berikut) if bab_berikut else (url_for('hasil') if punya_hasil else url_for('kuis_awal'))
-  ] %}
+  <h2 id="judul-jalur">Cara main Detektif Website</h2>
   {% set isi_langkah = [
-    ("Kuis awal", "21 soal bernalar dari semua bab."),
-    ("Lihat letak kesalahan", "Skor tiap bab dan alasan tiap jawaban."),
-    ("Pelajari yang perlu", "Materi diurutkan dari bab terlemah."),
-    ("Kuis ulang", "Bandingkan skormu sebelum dan sesudah belajar.")
+    ("Baca pesannya", "Email, chat, SMS, atau iklan tiruan membawamu ke sebuah situs."),
+    ("Periksa dan tandai", "Cek alamat asli tautan, tandai bagian yang mencurigakan, cari petunjuk tersembunyi."),
+    ("Putuskan", "Aman, phishing, atau penipuan? Salah pilih, kamu lihat akibatnya."),
+    ("Pamerin hasilmu", "Dapatkan pangkat detektif dan bagikan kartunya ke story.")
   ] %}
   <ol class="jalur-langkah">
     {% for judul, ket in isi_langkah %}
-    {% set i = loop.index0 %}
-    <li{% if i < langkah %} class="selesai"{% elif i == langkah %} class="sekarang"{% endif %}>
-      <span class="simpul" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M2.5 6.2l2.2 2.2 4.8-4.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <a href="{{ tautan_langkah[i] }}">{{ judul }}</a>{% if i < langkah %}<span class="sr-only"> (sudah)</span>{% elif i == langkah %}<span class="sr-only"> (langkah berikutnya)</span>{% endif %}
+    <li>
+      <span class="simpul" aria-hidden="true">{{ loop.index }}</span>
+      <a href="{{ url_for('game_awal') }}">{{ judul }}</a>
       <p>{{ ket }}</p>
     </li>
     {% endfor %}
@@ -67,7 +59,7 @@
         <circle cx="24" cy="30" r="7"/><path d="M29 35l6 6"/>
       </svg>
       <h3>Detektif Website</h3>
-      <p>Periksa website tiruan, buka petunjuk, lalu putuskan: aman, phishing, atau penipuan.</p>
+      <p>Periksa pesan dan website tiruan, tandai buktinya, lalu putuskan: aman, phishing, atau penipuan.</p>
     </a>
     <a class="kartu" href="{{ url_for('fw_gerbang') }}">
       <svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -88,7 +80,7 @@
 
 <section id="materi">
   <h2>Semua materi</h2>
-  <p class="redup">{% if punya_hasil %}Status tiap bab berasal dari kuis awalmu. Urutan belajar yang disarankan ada di halaman hasil.{% else %}Belum mau kuis? Materi tetap bisa dibuka bebas, urutannya tidak wajib.{% endif %}</p>
+  <p class="redup">Mau tahu lebih dalam setelah main? Tiap kasus di game menautkan sub-bab yang membahasnya. Materi bisa dibuka bebas, urutannya tidak wajib.</p>
   <ol class="daftar-bab">
     {% for b in bab_list %}
     <li>
@@ -96,13 +88,7 @@
         <span class="no" aria-hidden="true">{{ loop.index }}</span>
         <h3>{{ b.judul }}</h3>
         <p>{{ b.ringkas }}</p>
-        <span class="ket">
-          <span>{{ b.sub|length }} sub-bab, {{ b.kuis|length }} soal</span>
-          {% if status_bab.get(b.id) %}<span class="status s-{{ status_bab[b.id] }}">{{ status_bab[b.id]|capitalize }}</span>{% endif %}
-          {% if skor.get(b.id) %}{% set p = 100 * skor[b.id].benar // skor[b.id].total %}
-          <span><span class="mini-bar" aria-hidden="true"><i style="width: {{ p }}%"></i></span> Kuis {{ skor[b.id].benar }}/{{ skor[b.id].total }}</span>
-          {% endif %}
-        </span>
+        <span class="ket"><span>{{ b.sub|length }} sub-bab</span></span>
       </a>
     </li>
     {% endfor %}

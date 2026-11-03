@@ -25,14 +25,19 @@
     <p class="meta">Dihitung dari log aktivitas anonim{% if st.mulai %}, {{ st.mulai }} sampai {{ st.akhir }}{% endif %}. Sama dengan hasil <code>bash linux/skrip/analisis-stand.sh</code>.</p>
     <div class="grid-statistik">
       <div class="kartu-angka"><span class="angka">{{ st.pengunjung }}</span><span>pengunjung (ID acak unik)</span></div>
-      <div class="kartu-angka"><span class="angka">{{ st.kuis_awal }}</span><span>kuis awal selesai{% if st.rata_awal is not none %}, rata-rata skor {{ st.rata_awal }}{% endif %}</span></div>
-      <div class="kartu-angka"><span class="angka">{{ st.kuis_ulang }}</span><span>kuis ulang{% if st.rata_selisih is not none %}, rata-rata {{ '%+.1f'|format(st.rata_selisih) }} poin, {{ st.naik }} naik{% endif %}</span></div>
-      <div class="kartu-angka"><span class="angka">{{ st.rata_kejelasan if st.rata_kejelasan is not none else '-' }}</span><span>rata-rata kejelasan (1 sampai 5) dari {{ st.penilaian }} penilaian</span></div>
+      <div class="kartu-angka"><span class="angka">{{ st.rata_kejelasan if st.rata_kejelasan is not none else '-' }}</span><span>rata-rata kejelasan (1 sampai 5) dari {{ st.penilaian }} penilaian di akhir game</span></div>
       <div class="kartu-angka"><span class="angka">{{ st.detektif_selesai }}/{{ st.detektif_mulai }}</span><span>Detektif Website selesai/dimulai{% if st.detektif_rata is not none %}, rata-rata skor {{ st.detektif_rata }}{% endif %}</span></div>
+      <div class="kartu-angka"><span class="angka">{{ (st.persen_tepat ~ '%') if st.persen_tepat is not none else '-' }}</span><span>keputusan tepat dari {{ st.kasus_dijawab }} kasus dijawab</span></div>
+      <div class="kartu-angka"><span class="angka">{{ (st.persen_bukti ~ '%') if st.persen_bukti is not none else '-' }}</span><span>bukti ditemukan{% if st.rata_petunjuk is not none %}, rata-rata {{ st.rata_petunjuk }} petunjuk tersembunyi dibuka per kasus{% endif %}</span></div>
       <div class="kartu-angka"><span class="angka">{{ st.fw_lulus }}/{{ st.fw_mulai }}</span><span>level Human Firewall lulus/dimulai</span></div>
       <div class="kartu-angka"><span class="angka">{{ st.fw_bos }}</span><span>kali bos deepfake dikalahkan</span></div>
       <div class="kartu-angka"><span class="angka">{{ st.tools }}</span><span>pemakaian Tools, {{ st.dibatasi }} ditahan pembatas</span></div>
     </div>
+    {% if st.kasus_keliru %}
+    <p>Kasus Detektif Website yang paling sering bikin tertipu:
+      {% for kid, n in st.kasus_keliru[:5] %}<span class="status">{{ nama_kasus.get(kid, kid) }} {{ n }}×</span>{% if not loop.last %} {% endif %}{% endfor %}
+    </p>
+    {% endif %}
     {% if st.fw_tokoh %}
     <p>Tokoh Human Firewall yang dipilih:
       {% for nama, n in st.fw_tokoh %}<span class="status">{{ nama }} {{ n }}×</span>{% if not loop.last %} {% endif %}{% endfor %}

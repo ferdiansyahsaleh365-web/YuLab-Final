@@ -3,11 +3,11 @@
 //
 // Service worker adalah skrip kecil yang dipasang browser dan berjalan di antara aplikasi dan server.
 // Aturannya dibuat sederhana dan aman:
-//   - Halaman SELALU diambil dari server (kuis, game, dan Tools memang diperiksa di server).
+//   - Halaman SELALU diambil dari server (game dan Tools memang diperiksa di server).
 //     Kalau internet putus atau server mati, yang tampil halaman /offline yang sudah disimpan.
 //   - File tampilan (/static/: CSS, JS, gambar) diambil dari server dulu, salinannya disimpan.
 //     Salinan hanya dipakai kalau internet putus, jadi setelah update-yulab tampilan baru langsung terpakai.
-//   - Halaman yang berisi data pengunjung (hasil kuis, skor, admin) dan foto upload TIDAK disimpan di HP.
+//   - Halaman yang berisi data pengunjung (hasil game, skor, admin) dan foto upload TIDAK disimpan di HP.
 //   - Permintaan selain GET (kirim jawaban, login) tidak disentuh sama sekali.
 
 var VERSI = "yulab-v1"; // naikkan angkanya kalau daftar SIAPKAN diubah, supaya simpanan lama dibuang

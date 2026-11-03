@@ -1,0 +1,27 @@
+{# Kartu story (1080 x 1920) di akhir game. Gambarnya dibuat di browser pengunjung oleh frontend/static/js/kartu.js
+   dari atribut data-* di bawah, jadi tidak ada data yang dikirim ke server. Disembunyikan kalau JavaScript mati.
+   Pakai:  {% from "_kartu.html" import kartu_story with context %}
+           {{ kartu_story(label, judul, sub, skor, persen, baris, teks_bagikan, nama_file) }}
+     baris: daftar [label, nilai] yang tampil di kartu (maksimal 4). Kolom nama tidak punya atribut name,
+            jadi tidak pernah ikut terkirim ke server. #}
+{% macro kartu_story(label, judul, sub, skor, persen, baris, teks_bagikan, nama_file) %}
+<section class="kotak kartu-bagikan" id="story" aria-labelledby="judul-bagikan" data-kartu-hasil hidden
+         data-label="{{ label }}" data-judul="{{ judul }}" data-sub="{{ sub }}" data-skor="{{ skor }}" data-persen="{{ persen }}"
+         data-baris='{{ baris|tojson }}' data-teks-bagikan="{{ teks_bagikan }}" data-nama-file="{{ nama_file }}"
+         data-alamat="{{ request.host }}"
+         data-logo="{{ url_for('static', filename='img/logo/yulab-latar-gelap.png') }}"
+         data-qr="{{ url_for('static', filename='img/qr-yulab.png') }}">
+  <canvas class="pratinjau-kartu" width="1080" height="1920" role="img" aria-label="Pratinjau kartu story: {{ judul }}, skor {{ skor }}"></canvas>
+  <div>
+    <h2 id="judul-bagikan">Upload ke story</h2>
+    <p class="redup">Pamerin hasilmu di story IG atau WA, terus tantang temanmu. Kartunya dibuat langsung di perangkatmu, tidak ada data yang dikirim ke mana pun.</p>
+    <label class="label-nama-kartu" for="nama-kartu">Nama di kartu (opsional, cukup nama panggilan)</label>
+    <input id="nama-kartu" data-nama-kartu maxlength="20" value="{{ panggilan }}" autocomplete="off" placeholder="Kosongkan kalau tidak mau">
+    <div class="aksi">
+      <button class="btn" type="button" data-bagikan hidden>Bagikan ke story</button>
+      <button class="btn ghost" type="button" data-simpan>Simpan gambar</button>
+    </div>
+    <p class="meta">Di HP: ketuk Bagikan, lalu pilih Instagram atau WhatsApp. Kalau tombolnya tidak muncul, simpan gambarnya lalu unggah dari galeri.</p>
+  </div>
+</section>
+{% endmacro %}

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Cek integritas file materi, kuis, isi game (kunci jawaban), dan kode dengan sha256sum.
+# Cek integritas file materi, isi game (kunci jawaban), dan kode dengan sha256sum.
 #   bash linux/skrip/cek-integritas.sh simpan    -> simpan hash sekarang
 #   bash linux/skrip/cek-integritas.sh           -> bandingkan dengan hash tersimpan
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
-DAFTAR=$(ls backend/*.py ide/*.py ide/materi/*.py ide/kuis/*.py ide/game/*.py linux/*.py run.py)
+DAFTAR=$(ls backend/*.py ide/*.py ide/materi/*.py ide/game/*.py linux/*.py run.py)
 HASIL="linux/logs/checksums.sha256"
 if [ "${1:-}" = "simpan" ]; then
   sha256sum $DAFTAR > "$HASIL"; chmod 600 "$HASIL"

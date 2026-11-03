@@ -1,7 +1,9 @@
 // frontend/static/js/kartu.js
-// Tim Front End: kartu hasil kuis untuk story IG/WA (ukuran 1080 x 1920), di halaman Hasilku.
-// Gambar dibuat di browser dengan <canvas> dari data di atribut data-* (lihat hasil.html).
-// Tidak ada data yang dikirim ke server. Pengunjung bisa membagikan langsung (HP) atau menyimpan gambarnya.
+// Tim Front End: kartu hasil game untuk story IG/WA (ukuran 1080 x 1920), di akhir Detektif Website
+// (game_selesai.html) dan Human Firewall Challenge (fw_hasil.html).
+// Gambar dibuat di browser dengan <canvas> dari data di atribut data-* (lihat templates/_kartu.html).
+// Tidak ada data yang dikirim ke server, termasuk nama di kartu. Pengunjung bisa membagikan langsung (HP)
+// lewat Web Share API, atau menyimpan gambarnya lalu mengunggah dari galeri.
 (function () {
   "use strict";
 
@@ -51,7 +53,9 @@
     c.closePath();
   }
 
-  function gambar(c, d, gbr, pakaiNama) {
+  function ribuan(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+
+  function gambar(c, d, gbr, nama) {
     c.textAlign = "left";
     c.textBaseline = "alphabetic";
     if ("letterSpacing" in c) c.letterSpacing = "0px";
@@ -82,83 +86,71 @@
     if (gbr.logo) c.drawImage(gbr.logo, X, 110, 380, 380 * gbr.logo.height / gbr.logo.width);
     else { c.fillStyle = WARNA.aksen; huruf(c, 900, 80); c.fillText("YuLab", X, 190); }
 
-    // judul kecil, nama panggilan, tipe keamanan
+    // label game, nama (opsional), pangkat, dan keterangan
     var y = 330;
     c.fillStyle = WARNA.aksen;
-    huruf(c, 800, 34);
+    pasLebar(c, d.label || "", LEBAR, 34, 800);
     if ("letterSpacing" in c) c.letterSpacing = "6px";
-    c.fillText("HASIL KUIS KEAMANANKU", X, y);
+    c.fillText(d.label || "", X, y);
     if ("letterSpacing" in c) c.letterSpacing = "0px";
-    if (pakaiNama && d.panggilan) {
+    if (nama) {
       c.fillStyle = WARNA.redup;
-      pasLebar(c, d.panggilan, LEBAR, 52, 700);
+      pasLebar(c, nama, LEBAR, 52, 700);
       y += 82;
-      c.fillText(d.panggilan, X, y);
+      c.fillText(nama, X, y);
     }
-    var bagian = d.judul.split(": ");
-    var tipe = bagian.length > 1 ? bagian.slice(1).join(": ") : bagian[0];
-    var level = bagian.length > 1 ? bagian[0] : "";
     c.fillStyle = WARNA.teks;
     huruf(c, 900, 104);
-    var baris = bungkus(c, tipe, LEBAR);
+    var baris = bungkus(c, d.judul || "", LEBAR);
     var tinggi = 112;
-    if (baris.length > 2) { huruf(c, 900, 84); baris = bungkus(c, tipe, LEBAR); tinggi = 92; }
+    if (baris.length > 2) { huruf(c, 900, 84); baris = bungkus(c, d.judul, LEBAR); tinggi = 92; }
     y += 30;
     baris.forEach(function (b) { y += tinggi; c.fillText(b, X, y); });
-    if (level) {
+    if (d.sub) {
       c.fillStyle = WARNA.kuning;
       huruf(c, 700, 46);
-      bungkus(c, level, LEBAR).forEach(function (b) { y += 64; c.fillText(b, X, y); });
+      bungkus(c, d.sub, LEBAR).forEach(function (b) { y += 64; c.fillText(b, X, y); });
     }
 
-    // cincin skor, di tengah ruang kosong antara teks dan bar bab
-    var ATAS_BAR = 1270, R = 150;
-    var ruang = ATAS_BAR - (y + 40);
-    var pusat = y + 40 + Math.max((ruang - 400) / 2, 0) + R + 15;
-    var skor = Math.max(0, Math.min(100, parseInt(d.skor, 10) || 0));
+    // cincin skor (terisi sesuai persentase skor dari skor maksimal)
+    var statistik = bacaBaris(d.baris);
+    var ATAS_BARIS = 1600 - 40 - statistik.length * 110, R = 165;
+    var ruang = ATAS_BARIS - (y + 40);
+    var pusat = y + 40 + Math.max((ruang - 2 * R - 60) / 2, 0) + R + 15;
+    var persen = Math.max(0, Math.min(100, parseInt(d.persen, 10) || 0));
     c.lineCap = "round";
     c.lineWidth = 30;
     c.strokeStyle = WARNA.garis;
     c.beginPath(); c.arc(W / 2, pusat, R, 0, Math.PI * 2); c.stroke();
-    if (skor > 0) {
+    if (persen > 0) {
       c.strokeStyle = WARNA.aksen;
-      c.beginPath(); c.arc(W / 2, pusat, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * skor / 100); c.stroke();
+      c.beginPath(); c.arc(W / 2, pusat, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * persen / 100); c.stroke();
     }
     c.textAlign = "center";
     c.fillStyle = WARNA.teks;
-    huruf(c, 900, 120);
-    c.fillText(String(skor), W / 2, pusat + 34);
+    pasLebar(c, ribuan(d.skor || 0), 2 * R - 60, 112, 900);
+    c.fillText(ribuan(d.skor || 0), W / 2, pusat + 30);
     c.fillStyle = WARNA.redup;
     huruf(c, 700, 34);
-    c.fillText("dari 100", W / 2, pusat + 84);
-    huruf(c, 600, 36);
-    c.fillText(d.benar + " benar dari " + d.n + " soal", W / 2, pusat + R + 80);
+    c.fillText("poin", W / 2, pusat + 82);
     c.textAlign = "left";
 
-    // bab terkuat dan bab yang perlu dipelajari
-    function barisBab(label, warna, nama, persen, yy) {
-      persen = Math.max(0, Math.min(100, parseInt(persen, 10) || 0));
-      c.fillStyle = warna;
-      huruf(c, 800, 30);
-      c.fillText(label, X, yy);
-      c.fillStyle = WARNA.teks;
-      pasLebar(c, nama, LEBAR - 170, 42, 800);
-      c.fillText(nama, X, yy + 54);
-      huruf(c, 900, 42);
-      c.textAlign = "right";
-      c.fillText(persen + "%", X + LEBAR, yy + 54);
-      c.textAlign = "left";
-      kotakBulat(c, X, yy + 76, LEBAR, 16, 8);
-      c.fillStyle = WARNA.garis;
+    // baris statistik: label di kiri, angka di kanan
+    var yy = ATAS_BARIS;
+    statistik.slice(0, 4).forEach(function (b) {
+      kotakBulat(c, X - 20, yy, LEBAR + 40, 88, 22);
+      c.fillStyle = WARNA.kartu;
       c.fill();
-      if (persen > 0) {
-        kotakBulat(c, X, yy + 76, Math.max(16, LEBAR * persen / 100), 16, 8);
-        c.fillStyle = warna;
-        c.fill();
-      }
-    }
-    barisBab("PALING KUAT", WARNA.aksen, d.kuat, d.kuatPersen, ATAS_BAR + 30);
-    barisBab("PERLU DIPELAJARI", WARNA.kuning, d.lemah, d.lemahPersen, ATAS_BAR + 190);
+      c.fillStyle = WARNA.redup;
+      pasLebar(c, String(b[0]), LEBAR - 260, 38, 700);
+      c.fillText(String(b[0]), X + 12, yy + 57);
+      c.fillStyle = WARNA.teks;
+      c.textAlign = "right";
+      pasLebar(c, String(b[1]), 230, 46, 900);
+      c.fillText(String(b[1]), X + LEBAR - 12, yy + 59);
+      c.textAlign = "left";
+      yy += 110;
+    });
 
     // ajakan dan QR code
     kotakBulat(c, 60, 1600, 960, 260, 36);
@@ -177,16 +169,20 @@
     }
     var maks = 1000 - tx;
     c.fillStyle = WARNA.teks;
-    huruf(c, 900, 56);
-    c.fillText("Coba juga!", tx, 1708);
+    pasLebar(c, "Berani coba?", maks, 56, 900);
+    c.fillText("Berani coba?", tx, 1708);
     c.fillStyle = WARNA.redup;
-    pasLebar(c, "Scan, ikut kuis, lalu pamerin tipemu.", maks, 34, 600);
-    c.fillText("Scan, ikut kuis, lalu pamerin tipemu.", tx, 1760);
+    pasLebar(c, "Scan, main gamenya, lalu pamerin hasilmu.", maks, 34, 600);
+    c.fillText("Scan, main gamenya, lalu pamerin hasilmu.", tx, 1760);
     if (d.alamat) {
       c.fillStyle = WARNA.aksen;
       pasLebar(c, d.alamat, maks, 28, 700);
       c.fillText(d.alamat, tx, 1808);
     }
+  }
+
+  function bacaBaris(teks) {
+    try { var b = JSON.parse(teks || "[]"); return Array.isArray(b) ? b : []; } catch (e) { return []; }
   }
 
   function aturKartu() {
@@ -197,17 +193,26 @@
     akar.hidden = false;
     var c = kanvas.getContext("2d");
     var d = akar.dataset;
-    var centang = akar.querySelector("[data-tampil-nama]");
+    var kolomNama = akar.querySelector("[data-nama-kartu]");
     var tombolBagikan = akar.querySelector("[data-bagikan]");
     var tombolSimpan = akar.querySelector("[data-simpan]");
     var gbr = {};
     var berkas = null; // file PNG yang siap dibagikan (dibuat ulang setiap kartu digambar)
+    var namaFile = d.namaFile || "hasil-yulab.png";
 
+    function nama() { // nama di kartu: disaring sama seperti nama papan skor, maksimal 20 karakter
+      return kolomNama ? kolomNama.value.replace(/[^\w .\-]/g, "").slice(0, 20).trim() : "";
+    }
+
+    var jeda = null;
     function gambarUlang() {
-      gambar(c, d, gbr, centang ? centang.checked : false);
-      kanvas.toBlob(function (b) {
-        if (b && window.File) berkas = new File([b], "hasil-kuis-yulab.png", { type: "image/png" });
-      }, "image/png");
+      gambar(c, d, gbr, nama());
+      clearTimeout(jeda);
+      jeda = setTimeout(function () { // tunggu sebentar saat mengetik nama, baru buat file PNG-nya
+        kanvas.toBlob(function (b) {
+          if (b && window.File) berkas = new File([b], namaFile, { type: "image/png" });
+        }, "image/png");
+      }, 250);
     }
 
     gambarUlang(); // tampil dulu, lalu digambar ulang setelah logo, QR, dan huruf siap
@@ -216,7 +221,7 @@
       gbr.qr = h[1];
       gambarUlang();
     });
-    if (centang) centang.addEventListener("change", gambarUlang);
+    if (kolomNama) kolomNama.addEventListener("input", gambarUlang);
 
     // tombol Bagikan hanya muncul kalau browser bisa membagikan file (biasanya di HP)
     try {
@@ -227,7 +232,7 @@
 
     tombolBagikan.addEventListener("click", function () {
       if (!berkas) return;
-      navigator.share({ files: [berkas], title: "Hasil kuis YuLab", text: "Tipe keamananku: " + d.judul + ". Kamu tipe apa? Coba kuis YuLab!" })
+      navigator.share({ files: [berkas], title: "Hasil game YuLab", text: d.teksBagikan || "" })
         .catch(function () { /* dibatalkan pengguna */ });
     });
 
@@ -236,7 +241,7 @@
         if (!b) return;
         var a = document.createElement("a");
         a.href = URL.createObjectURL(b);
-        a.download = "hasil-kuis-yulab.png";
+        a.download = namaFile;
         document.body.appendChild(a);
         a.click();
         a.remove();

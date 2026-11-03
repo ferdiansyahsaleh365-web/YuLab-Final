@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% import "_fw_ikon.html" as fwi %}
+{% from "_kartu.html" import kartu_story with context %}
+{% from "_nilai.html" import form_nilai with context %}
 {% block title %}Hasil {{ r.level.nama }}{% endblock %}
 {% block isi %}
 <div class="sempit"{% if r.lulus %} data-rayakan="{{ 'besar' if tamat and r.level.bos else 'kecil' }}"{% endif %}>
@@ -54,6 +56,19 @@
   </section>
   {% endif %}
 
+  {% if r.lulus %}
+  {% set bos_tamat = tamat and r.level.bos %}
+  {{ kartu_story("HUMAN FIREWALL CHALLENGE",
+                 "Human Firewall Sejati" if bos_tamat else r.level.nama ~ " lulus!",
+                 r.level.tingkat ~ " · tokoh " ~ tk.nama, r.total, (r.total * 100 // r.maks) if r.maks else 0,
+                 [["Nyawa tersisa", r.nyawa ~ "/" ~ nyawa_awal],
+                  ["Level lulus", progres|length ~ "/" ~ jumlah_level],
+                  ["Skor total semua level", total|angka]],
+                 ("Aku mengalahkan bos deepfake di Human Firewall Challenge YuLab!" if bos_tamat
+                  else "Aku lulus " ~ r.level.nama ~ " di Human Firewall Challenge YuLab.") ~ " Kamu bisa?",
+                 "human-firewall-yulab.png") }}
+  {% endif %}
+
   <h2>Rincian</h2>
   <ul class="daftar-ringan">
     {% for b in r.baris %}
@@ -61,6 +76,8 @@
     {% endfor %}
   </ul>
   <p class="meta">Tokoh: {{ tk.nama }} ({{ tk.kemampuan }}).</p>
+
+  {{ form_nilai("firewall") }}
 
   <div class="aksi">
     {% if r.lulus and berikut %}<a class="btn" href="{{ url_for('fw_tokoh', level_id=berikut.id) }}">Lanjut ke {{ berikut.nama }}</a>{% endif %}

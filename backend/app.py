@@ -14,8 +14,8 @@ from flask import Flask, render_template, request, session, redirect, url_for, a
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import ide
-from backend import admin, analisis as skor_pesan, diagnostik, firewall, game, konfigurasi, pembatas, statistik, tools_api
-from ide.game import KEPUTUSAN, LEVEL
+from backend import admin, analisis as skor_pesan, firewall, game, konfigurasi, pembatas, statistik, tools_api
+from ide.game import KEPUTUSAN, LEVEL, TEKA_TEKI
 from linux import logger, papan_skor, terminal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -98,34 +98,10 @@ def cari_bab(bab_id):
     abort(404)
 
 
-def nilai(daftar_soal, form, awalan):
-    """Periksa jawaban. Mengembalikan (hasil per soal, jumlah benar)."""
-    hasil = []
-    benar = 0
-    for i, soal in enumerate(daftar_soal):
-        pilih = form.get(f"{awalan}{i}")
-        pilih = int(pilih) if pilih and pilih.isdigit() else None
-        ok = pilih == soal["benar"]
-        benar += 1 if ok else 0
-        hasil.append({"soal": soal, "pilih": pilih, "ok": ok})
-    return hasil, benar
-
-
-def analisis(persen_bab, total):
-    """Buat analisis kepribadian dari skor kuis awal (bab dengan skor terendah menentukan tipenya)."""
-    if total == 100:
-        return {"judul": "Human Firewall Sejati",
-                "desk": "Semua jawabanmu tepat. Kamu tenang, teliti, dan tidak mudah dibujuk.",
-                "saran": "Bantu teman-temanmu juga. Jadi firewall untuk lingkunganmu."}
-    terlemah = min(persen_bab, key=persen_bab.get)
-    if total >= 85:
-        level = "Penjaga Tangguh"
-    elif total >= 60:
-        level = "Waspada, Tapi Kadang Lengah"
-    else:
-        level = "Masih Mudah Dibujuk"
-    profil = ide.PROFIL[terlemah]
-    return {"judul": f"{level}: {profil['tipe']}", "desk": profil["desk"], "saran": profil["saran"]}
+@app.template_filter("angka")
+def format_angka(n):
+    """1499000 -> 1.499.000 (pemisah ribuan gaya Indonesia)."""
+    return f"{int(n):,}".replace(",", ".")
 
 
 @app.context_processor
@@ -141,7 +117,7 @@ def data_umum():
                 avatar = {"emoji": c["emoji"], "foto": None}
     session.setdefault("csrf", secrets.token_hex(16))
     return {"csrf": session["csrf"], "avatar": avatar, "daftar_karakter": ide.KARAKTER, "pilihan_karakter": k,
-            "punya_hasil": "diag" in session, "panggilan": session.get("panggilan", ""),
+            "panggilan": session.get("panggilan", ""),
             "admin_aktif": "admin" in session and admin.aktif(session)}
 
 
@@ -153,6 +129,14 @@ def cek_csrf():
         kiriman = request.form.get("_t", "") or request.headers.get("X-CSRF-Token", "")
         if not token or not secrets.compare_digest(token, kiriman):
             abort(400)
+
+
+@app.before_request
+def buang_data_kuis_lama():
+    """Fitur kuis sudah dihapus. Data kuis dari kunjungan sebelum update dibuang dari session."""
+    for kunci in ("diag", "skor", "kuis_kunci", "mulai"):
+        if kunci in session:
+            session.pop(kunci)
 
 
 @app.after_request
@@ -167,31 +151,9 @@ def header_aman(resp):
 
 # ---------- Halaman ----------
 
-def _status_bab():
-    """Status tiap bab (lemah/sedang/cukup) dari kuis awal, kosong kalau pengunjung belum mengerjakannya."""
-    diag = session.get("diag")
-    if not diag:
-        return {}
-    kini = diagnostik.persen_sekarang(diag, session.get("skor", {}))
-    return {bid: diagnostik.status(p) for bid, p in kini.items()}
-
-
-def _langkah_belajar():
-    """Posisi pengunjung di jalur belajar beranda (0 sampai 4) dan bab kuis ulang berikutnya."""
-    diag = session.get("diag")
-    if not diag:
-        return 0, None
-    belum, _, _ = diagnostik.jalur_belajar(diag, session.get("skor", {}))
-    if not belum:
-        return 4, None
-    return (3 if session.get("skor") else 2), belum[0]["id"]
-
-
 @app.route("/")
 def beranda():
-    langkah, bab_berikut = _langkah_belajar()
-    return render_template("index.html", bab_list=ide.BAB, skor=session.get("skor", {}), status_bab=_status_bab(),
-                           langkah=langkah, bab_berikut=bab_berikut)
+    return render_template("index.html", bab_list=ide.BAB)
 
 
 @app.route("/materi/<bab_id>")
@@ -200,171 +162,36 @@ def materi(bab_id):
     idx = ide.BAB.index(bab)
     sebelum = ide.BAB[idx - 1] if idx > 0 else None
     sesudah = ide.BAB[idx + 1] if idx < len(ide.BAB) - 1 else None
-    diag = session.get("diag")
-    prioritas = disarankan = status_bab = None
-    if diag:
-        belum, tuntas, cukup = diagnostik.jalur_belajar(diag, session.get("skor", {}))
-        prioritas = next((b["prioritas"] for b in belum if b["id"] == bab_id), None)
-        status_bab = _status_bab().get(bab_id)
-        disarankan = diagnostik.sub_disarankan(diag, bab_id)
+    # kasus Detektif Website yang memakai bab ini (tampil di kotak "Praktikkan di game")
+    kasus = [t["judul"] for t in TEKA_TEKI if any(m[0] == bab_id for m in t["materi"])]
     return render_template("materi.html", bab=bab, sebelum=sebelum, sesudah=sesudah,
-                           nomor=idx + 1, total=len(ide.BAB), prioritas=prioritas,
-                           disarankan=disarankan or set(), status_bab=status_bab, punya_hasil=bool(diag))
+                           nomor=idx + 1, total=len(ide.BAB), kasus=kasus)
 
 
-# ---------- Kuis mode kartu: jawaban diperiksa satu per satu ----------
-# Kalau JavaScript aktif, frontend/static/js/kuis.js menampilkan satu soal per layar. Setiap jawaban dikirim
-# ke /kuis/cek, server memeriksa, lalu MENGUNCI jawaban itu di session:
-#   - kunci jawaban tidak pernah ada di halaman (baru dikirim setelah pengunjung menjawab)
-#   - jawaban yang sudah dipilih tidak bisa diganti, walaupun /kuis/cek dipanggil lagi
-# Saat form dikirim di akhir, jawaban yang terkunci itulah yang dinilai (lihat _form_terkunci).
-# Tanpa JavaScript, kuis tetap berupa satu form panjang seperti biasa.
-
-def _soal_kuis(kuis_id):
-    """Daftar soal untuk id kuis: "awal" (kuis awal) atau id bab. None kalau tidak dikenal."""
-    if kuis_id == "awal":
-        return ide.DIAGNOSTIK
-    bab = next((b for b in ide.BAB if b["id"] == kuis_id), None)
-    return bab["kuis"] if bab else None
-
-
-def _mulai_kuis(kuis_id):
-    """Halaman kuis dibuka = percobaan baru: jawaban yang terkunci sebelumnya dihapus."""
-    semua = session.get("kuis_kunci", {})
-    semua[kuis_id] = {}
-    session["kuis_kunci"] = semua
-
-
-def _form_terkunci(kuis_id):
-    """Isi form kuis, dengan jawaban yang sudah dikunci lewat /kuis/cek menggantikan isian form."""
-    isi = request.form.to_dict()
-    semua = session.get("kuis_kunci", {})
-    for nomor, pilihan in semua.pop(kuis_id, {}).items():
-        isi[f"q{nomor}"] = str(pilihan)
-    session["kuis_kunci"] = semua
-    return isi
-
-
-@app.route("/kuis/cek", methods=["POST"])
-def kuis_cek():
-    kuis_id = request.form.get("kuis", "")
-    soal = _soal_kuis(kuis_id)
-    nomor, pilihan = request.form.get("nomor", ""), request.form.get("pilihan", "")
-    if not soal or not nomor.isdigit() or not pilihan.isdigit() or int(nomor) >= len(soal) \
-            or int(pilihan) >= len(soal[int(nomor)]["opsi"]):
-        return jsonify(ok=False), 400
-    s = soal[int(nomor)]
-    semua = session.get("kuis_kunci", {})
-    kunci = semua.setdefault(kuis_id, {})
-    kunci.setdefault(nomor, int(pilihan))  # hanya jawaban PERTAMA yang dipakai
-    session["kuis_kunci"] = semua
-    dipilih = kunci[nomor]
-    return jsonify(ok=True, pilihan=dipilih, benar=dipilih == s["benar"], tepat=s["benar"], jelas=s["jelas"])
-
-
-@app.route("/kuis/<bab_id>", methods=["GET", "POST"])
-def kuis(bab_id):
-    """Kuis bab (10 soal). Setelah belajar, ini berfungsi sebagai kuis ulang dan dibandingkan dengan skor awal."""
-    bab = cari_bab(bab_id)
-    diag = session.get("diag")
-    hasil = None
-    benar = 0
-    banding = None
-    if request.method == "POST":
-        hasil, benar = nilai(bab["kuis"], _form_terkunci(bab_id), "q")
-        persen_ulang = 100 * benar // len(bab["kuis"])
-        tersimpan = session.get("skor", {})
-        tersimpan[bab_id] = {"benar": benar, "total": len(bab["kuis"])}
-        session["skor"] = tersimpan
-        detail = f"bab={bab_id} skor={persen_ulang}"
-        if diag:
-            awal = diagnostik.persen_awal(diag)[bab_id]
-            banding = {"awal": awal, "sekarang": persen_ulang, "selisih": persen_ulang - awal}
-            detail += f" awal={awal} selisih={persen_ulang - awal}"
-        logger.tulis_log(pseudonim(), "kuis-bab", detail)
-
-    # tombol setelah kuis: Ulangi Soal, langkah berikutnya, dan Selesai
-    if diag:  # lanjut ke bab prioritas berikutnya yang belum tuntas
-        belum, _, _ = diagnostik.jalur_belajar(diag, session.get("skor", {}))
-        berikut = next((b for b in belum if b["id"] != bab_id and not b["sudah_kuis_ulang"]), None)
-        if berikut:
-            lanjut = {"url": url_for("materi", bab_id=berikut["id"]), "label": "Materi Selanjutnya", "ket": berikut["judul"]}
-        else:
-            lanjut = {"url": url_for("hasil"), "label": "Lihat Perkembanganku", "ket": ""}
-    else:
-        idx = ide.BAB.index(bab)
-        if idx < len(ide.BAB) - 1:
-            nxt = ide.BAB[idx + 1]
-            lanjut = {"url": url_for("materi", bab_id=nxt["id"]), "label": "Materi Selanjutnya", "ket": nxt["judul"]}
-        else:
-            lanjut = {"url": url_for("kuis_awal"), "label": "Ikut Kuis Awal", "ket": ""}
-    if request.method == "GET":
-        _mulai_kuis(bab_id)
-    return render_template("kuis.html", judul="Kuis: " + bab["judul"], soal=bab["kuis"], kuis_id=bab_id,
-                           aksi=url_for("kuis", bab_id=bab_id), hasil=hasil, benar=benar, banding=banding,
-                           kembali=url_for("materi", bab_id=bab_id), lanjut=lanjut,
-                           selesai=url_for("hasil") if diag else url_for("beranda"))
-
-
-@app.route("/kuis-awal", methods=["GET", "POST"])
-def kuis_awal():
-    """Kuis diagnostik: 21 soal bernalar dari semua bab. Hasilnya menentukan materi yang disarankan."""
-    if request.method == "POST":
-        diag = diagnostik.nilai_diagnostik(_form_terkunci("awal"))
-        session["diag"] = diag
-        # nama panggilan bebas dan opsional, hanya tampil di layar pengguna (tidak dicatat di log)
-        session["panggilan"] = re.sub(r"[^\w .\-]", "", request.form.get("panggilan", ""))[:20].strip()
-        mulai = session.pop("mulai", None)
-        durasi = int(min(max(time.time() - mulai, 0), 3600)) if mulai else 0
-        persen = diagnostik.persen_awal(diag)
-        lemah = ",".join(b for b, p in persen.items() if diagnostik.status(p) == "lemah") or "-"
-        sedang = ",".join(b for b, p in persen.items() if diagnostik.status(p) == "sedang") or "-"
-        logger.tulis_log(pseudonim(), "kuis-awal", f"skor={diag['total']} lemah={lemah} sedang={sedang} durasi={durasi}s")
-        return redirect(url_for("hasil"))
-    session["mulai"] = time.time()
-    _mulai_kuis("awal")
-    return render_template("kuis.html", judul="Kuis Awal", soal=ide.DIAGNOSTIK, kuis_id="awal", aksi=url_for("kuis_awal"),
-                           hasil=None, benar=0, banding=None, kembali=url_for("beranda"), lanjut=None,
-                           selesai=url_for("beranda"), awal=True)
-
-
+@app.route("/kuis-awal")
 @app.route("/kuis-akhir")
-def kuis_akhir():
-    """Alamat lama: kuis akhir sudah digantikan kuis awal."""
-    return redirect(url_for("kuis_awal"))
-
-
 @app.route("/hasil")
-def hasil():
-    """Hasil kuis awal: skor, letak kesalahan, tipe kepribadian, dan jalur belajar sesuai kekurangan."""
-    diag = session.get("diag")
-    if not diag:
-        return redirect(url_for("kuis_awal"))
-    skor_bab = session.get("skor", {})
-    awal = diagnostik.persen_awal(diag)
-    ana = analisis(awal, diag["total"])
-    belum, tuntas, cukup = diagnostik.jalur_belajar(diag, skor_bab)
-    per_bab = [{"id": b["id"], "judul": b["judul"], "persen": awal[b["id"]],
-                "benar": diag["bab"][b["id"]][0], "total": diag["bab"][b["id"]][1],
-                "status": diagnostik.status(awal[b["id"]])} for b in ide.BAB]
-    banding = diagnostik.perkembangan(diag, skor_bab)
-    yang_dipelajari = [b for b in belum + tuntas]
-    selesai_semua = bool(yang_dipelajari) and not belum
-    rata_naik = round(sum(r["selisih"] for r in banding) / len(banding)) if banding else None
-    return render_template("hasil.html", diag=diag, ana=ana, per_bab=per_bab, salah=diagnostik.letak_kesalahan(diag),
-                           belum=belum, tuntas=tuntas, cukup=cukup, banding=banding, selesai_semua=selesai_semua,
-                           rata_naik=rata_naik, dinilai=session.get("dinilai", False), batas=diagnostik.BATAS_CUKUP)
+@app.route("/kuis/<path:lama>")
+def alamat_lama(lama=None):
+    """Fitur kuis sudah dihapus (belajar sekarang lewat game simulasi). Alamat lamanya diarahkan ke game."""
+    return redirect(url_for("game_awal"))
+
+
+# halaman akhir game tempat form penilaian berada: nilai asal -> nama rute
+ASAL_NILAI = {"detektif": "game_selesai", "firewall": "fw_hasil"}
 
 
 @app.route("/nilai", methods=["POST"])
 def nilai_kejelasan():
-    """Penilaian kejelasan penjelasan (1 sampai 5) dari pengunjung. Hanya angkanya yang dicatat."""
-    angka = request.form.get("kejelasan", "")
+    """Penilaian kejelasan (1 sampai 5) di akhir game, untuk user testing. Hanya angka dan nama game yang dicatat."""
+    angka, asal = request.form.get("kejelasan", ""), request.form.get("asal", "")
+    if asal not in ASAL_NILAI:
+        return redirect(url_for("game_awal"))
     if angka in ("1", "2", "3", "4", "5") and not session.get("dinilai"):
         session["dinilai"] = True
-        logger.tulis_log(pseudonim(), "penilaian", f"kejelasan={angka}")
+        logger.tulis_log(pseudonim(), "penilaian", f"kejelasan={angka} game={asal}")
         flash("Terima kasih atas penilaianmu.")
-    return redirect(url_for("hasil"))
+    return redirect(url_for(ASAL_NILAI[asal]) + "#nilai")
 
 
 @app.route("/mulai-ulang", methods=["POST"])
@@ -502,12 +329,21 @@ def _materi_teka(teka):
     return hasil
 
 
+def _state_game():
+    """Permainan yang sedang berjalan. Permainan dari versi game lama (sebelum update) dibuang."""
+    state = session.get("game")
+    if state is not None and not game.sah(state):
+        session.pop("game")
+        return None
+    return state
+
+
 @app.route("/game")
 def game_awal():
-    state = session.get("game")
+    state = _state_game()
     aktif = bool(state) and state["fase"] != "selesai"
     return render_template("game.html", level=game.ringkasan_level(), keputusan=KEPUTUSAN, aktif=aktif,
-                           state=state, info_level=LEVEL)
+                           state=state, info_level=LEVEL, bonus_teliti=game.BONUS_TELITI, bonus_cepat=game.BONUS_CEPAT)
 
 
 @app.route("/game/mulai", methods=["POST"])
@@ -523,71 +359,98 @@ def game_mulai():
 
 @app.route("/game/main")
 def game_main():
-    state = session.get("game")
+    state = _state_game()
     if not state:
         return redirect(url_for("game_awal"))
     if state["fase"] == "selesai":
         return redirect(url_for("game_selesai"))
     teka = game.teka_sekarang(state)
-    return render_template("game_main.html", state=state, teka=teka, level=LEVEL[teka["level"]],
-                           keputusan=KEPUTUSAN, hasil=state["terakhir"], materi=_materi_teka(teka),
-                           biaya=game.biaya_dibuka(state), lanjut_ada=game.masih_lanjut(state),
-                           nyawa_awal=game.NYAWA_AWAL)
+    hasil = state["terakhir"]
+    bagian = game.semua_bagian(teka)
+    tanda = set(hasil["tanda"]) if hasil else set()
+    # setelah menjawab: status tiap bagian (ketemu, terlewat, salah) untuk ditandai di website tiruan
+    status = {b["id"]: game.status_bagian(b, tanda) for b in bagian} if hasil else {}
+    return render_template("game_main.html", state=state, teka=teka, t=game.tampilan(teka), level=LEVEL[teka["level"]],
+                           keputusan=KEPUTUSAN, hasil=hasil, materi=_materi_teka(teka),
+                           biaya=game.biaya_dibuka(state), lanjut_ada=game.masih_lanjut(state), nyawa_awal=game.NYAWA_AWAL,
+                           telur=game.petunjuk_per_bagian(teka), status=status,
+                           jenis_bagian={b["id"]: b["jenis"] for b in bagian},
+                           daftar_bukti=[b for b in bagian if status.get(b["id"])],
+                           info_petunjuk=[{"nama": p["nama"], "biaya": p["biaya"]} for p in teka["petunjuk"]])
 
 
 @app.route("/game/petunjuk", methods=["POST"])
 def game_petunjuk():
-    state = session.get("game")
+    """Buka petunjuk tersembunyi (poin dipotong). Dari detektif.js (header X-Game: 1) dibalas JSON,
+    tanpa JavaScript diarahkan kembali ke halaman main."""
+    state = _state_game()
     nomor = request.form.get("nomor", "")
-    if state and nomor.isdigit() and game.buka_petunjuk(state, int(nomor)):
-        session["game"] = state
-    return redirect(url_for("game_main") + "#petunjuk")
+    ok = False
+    if state and nomor.isdigit():
+        nomor = int(nomor)
+        if game.buka_petunjuk(state, nomor):
+            session["game"] = state
+        ok = state["fase"] == "main" and nomor in state["buka"]
+    if request.headers.get("X-Game") != "1":
+        return redirect(url_for("game_main") + "#petunjuk")
+    if not ok:
+        return jsonify(ok=False), 400
+    p = game.teka_sekarang(state)["petunjuk"][nomor]
+    return jsonify(ok=True, nomor=nomor, nama=p["nama"], isi=p["isi"], biaya=p["biaya"], terpakai=game.biaya_dibuka(state))
 
 
 @app.route("/game/jawab", methods=["POST"])
 def game_jawab():
-    state = session.get("game")
+    state = _state_game()
     if state:
-        hasil = game.jawab(state, request.form.get("keputusan", ""))
+        telur = request.form.get("telur", "")
+        hasil = game.jawab(state, request.form.get("keputusan", ""), request.form.getlist("tanda")[:60],
+                           int(telur) if telur.isdigit() else None)
         if hasil:
             session["game"] = state
-            logger.tulis_log(pseudonim(), "game-jawab", f"id={hasil['id']} tepat={int(hasil['tepat'])} poin={hasil['poin']} "
-                                                       f"petunjuk={len(state['buka'])} detik={hasil['detik']}")
+            logger.tulis_log(pseudonim(), "game-jawab", f"id={hasil['id']} tepat={int(hasil['tepat'])} nyaris={int(hasil['nyaris'])} "
+                                                       f"poin={hasil['poin']} petunjuk={len(state['buka'])} "
+                                                       f"bukti={hasil['ketemu']}/{hasil['jumlah_bukti']} salahtanda={hasil['salah']} "
+                                                       f"detik={hasil['detik']}")
     return redirect(url_for("game_main") + "#vonis")
 
 
 @app.route("/game/lanjut", methods=["POST"])
 def game_lanjut():
-    state = session.get("game")
+    state = _state_game()
     if state and game.lanjut(state):
         session["game"] = state
         if state["fase"] == "selesai":
             rek = game.rekap(state)
             logger.tulis_log(pseudonim(), "game-selesai", f"level={state['level']} skor={rek['skor']} "
-                                                         f"benar={rek['benar']}/{rek['total']} nyawa={rek['nyawa']}")
+                                                         f"benar={rek['benar']}/{rek['total']} nyawa={rek['nyawa']} "
+                                                         f"bukti={rek['bukti_ketemu']}/{rek['bukti_total']}")
             return redirect(url_for("game_selesai"))
     return redirect(url_for("game_main"))
 
 
 @app.route("/game/selesai")
 def game_selesai():
-    state = session.get("game")
+    state = _state_game()
     if not state:
         return redirect(url_for("game_awal"))
     if state["fase"] != "selesai":
         return redirect(url_for("game_main"))
-    return render_template("game_selesai.html", state=state, rekap=game.rekap(state), flag=game.flag_didapat(state))
+    return render_template("game_selesai.html", state=state, rekap=game.rekap(state), flag=game.flag_didapat(state),
+                           dinilai=session.get("dinilai", False))
 
 
 @app.route("/game/papan", methods=["POST"])
 def game_papan():
     """Masukkan skor game yang sudah selesai ke papan skor (sekali per permainan)."""
-    state = session.get("game")
+    state = _state_game()
     if state and state["fase"] == "selesai" and not state["dikirim"]:
         rek = game.rekap(state)
         nama, peringkat = papan_skor.tambah(request.form.get("nama", ""), rek["skor"], rek["benar"], rek["total"], state["level"])
         state.update(dikirim=True, nama_papan=nama, peringkat=peringkat)
         session["game"] = state
+        if not nama.startswith("Anonim-"):
+            session["panggilan"] = nama  # dipakai lagi sebagai nama di kartu story dan papan skor berikutnya
         logger.tulis_log(pseudonim(), "game-papan", f"skor={rek['skor']} peringkat={peringkat}")  # nama tidak dicatat
     return redirect(url_for("game_selesai") + "#papan")
 
@@ -761,7 +624,8 @@ def fw_hasil():
     return render_template("fw_hasil.html", r=firewall.rekap(state), state=state, tk=firewall.TOKOH[state["tk"]],
                            berikut=firewall.cari_level(berikut) if berikut else None, progres=progres,
                            total=firewall.total_progres(progres), tamat=firewall.tamat(progres),
-                           kirim=session.get("fw_kirim"),
+                           kirim=session.get("fw_kirim"), dinilai=session.get("dinilai", False),
+                           nyawa_awal=firewall.NYAWA_AWAL, jumlah_level=len(firewall.URUTAN),
                            semua_flag=[lv["flag"] for lv in firewall.LEVEL if lv["id"] in progres])
 
 
@@ -774,6 +638,8 @@ def fw_papan():
         nama, peringkat = papan_skor.tambah(request.form.get("nama", ""), total, len(progres), len(firewall.URUTAN),
                                             "tamat", jenis="firewall")
         session["fw_kirim"] = {"nama": nama, "peringkat": peringkat}
+        if not nama.startswith("Anonim-"):
+            session["panggilan"] = nama
         logger.tulis_log(pseudonim(), "fw-papan", f"skor={total} peringkat={peringkat}")  # nama tidak dicatat
     return redirect(url_for("fw_hasil") + "#papan")
 
@@ -809,6 +675,7 @@ def perlu_admin(fungsi):
 
 
 NAMA_PAPAN = {"detektif": "Detektif Website", "firewall": "Human Firewall Challenge"}
+NAMA_KASUS = {t["id"]: t["judul"] for t in TEKA_TEKI}
 
 
 @app.route("/admin/masuk", methods=["GET", "POST"])
@@ -846,7 +713,7 @@ def admin_keluar():
 @perlu_admin
 def admin_dasbor():
     baris_log = logger.baca_log()
-    return render_template("admin.html", st=statistik.ringkas(baris_log), nama_papan=NAMA_PAPAN,
+    return render_template("admin.html", st=statistik.ringkas(baris_log), nama_papan=NAMA_PAPAN, nama_kasus=NAMA_KASUS,
                            papan={j: papan_skor.teratas(100, j) for j in papan_skor.JENIS},
                            jumlah={j: papan_skor.jumlah(j) for j in papan_skor.JENIS},
                            log_izin=logger.izin_log(), log_hash=logger.hash_log(), log_baris=len(baris_log),
@@ -928,9 +795,9 @@ def favicon():
 def stand():
     hari_ini = time.strftime("%Y-%m-%d")
     st = statistik.ringkas([b for b in logger.baca_log() if b.startswith(hari_ini)])
-    nama_bab = {b["id"]: b["judul"].split(":")[0] for b in ide.BAB}
-    bab_lemah = [(nama_bab.get(i, i), n) for i, n in st["bab_lemah"][:3]]
-    return render_template("stand.html", st=st, bab_lemah=bab_lemah,
+    # kasus Detektif Website yang paling sering membuat pengunjung tertipu hari ini
+    kasus_keliru = [(NAMA_KASUS.get(i, i), n) for i, n in st["kasus_keliru"][:3]]
+    return render_template("stand.html", st=st, kasus_keliru=kasus_keliru,
                            papan_detektif=papan_skor.teratas(5, "detektif"), papan_firewall=papan_skor.teratas(5, "firewall"),
                            alamat=request.host, tanggal=time.strftime("%d-%m-%Y"))
 
@@ -949,7 +816,7 @@ def manifest():
         "id": "/",
         "name": "YuLab: Cybersecurity for Humans",
         "short_name": "YuLab",
-        "description": "Belajar mengenali penipuan online lewat kuis, materi, dan game.",
+        "description": "Belajar mengenali penipuan online lewat game simulasi dan materi.",
         "lang": "id",
         "start_url": "/",
         "scope": "/",
@@ -965,9 +832,8 @@ def manifest():
         ],
         # pintasan saat ikon aplikasi ditekan lama
         "shortcuts": [
-            {"name": "Kuis awal", "url": url_for("kuis_awal"), "icons": [{"src": ikon("ikon-192.png"), "sizes": "192x192"}]},
-            {"name": "Human Firewall Challenge", "url": url_for("fw_gerbang"), "icons": [{"src": ikon("ikon-192.png"), "sizes": "192x192"}]},
             {"name": "Detektif Website", "url": url_for("game_awal"), "icons": [{"src": ikon("ikon-192.png"), "sizes": "192x192"}]},
+            {"name": "Human Firewall Challenge", "url": url_for("fw_gerbang"), "icons": [{"src": ikon("ikon-192.png"), "sizes": "192x192"}]},
         ],
     }
     resp = jsonify(data)

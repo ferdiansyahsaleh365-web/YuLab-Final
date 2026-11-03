@@ -1,0 +1,24 @@
+FILE YANG HARUS DIHAPUS DI GITHUB (fitur kuis dihapus permanen)
+================================================================
+Cara hapus di GitHub web: buka filenya, klik tombol ... (titik tiga) di kanan atas, pilih "Delete file", lalu "Commit changes".
+Untuk folder ide/kuis: buka folder itu, klik ... di kanan atas, pilih "Delete directory".
+Setelah itu jalankan update-yulab di server seperti biasa, file-file ini ikut terhapus di server.
+
+backend/diagnostik.py
+frontend/static/img/yulab.png
+frontend/static/js/kuis.js
+frontend/templates/_apikey.html
+frontend/templates/hasil.html
+frontend/templates/kuis.html
+frontend/templates/terkunci.html
+ide/kuis/__init__.py
+ide/kuis/akhir.py
+ide/kuis/dasar.py
+ide/kuis/diagnostik.py
+ide/kuis/firewall.py
+ide/kuis/imp.py
+ide/kuis/investigasi.py
+ide/kuis/perangkat.py
+ide/kuis/qr.py
+ide/kuis/scam.py
+ide/profil.py

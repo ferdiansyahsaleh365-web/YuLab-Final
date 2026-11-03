@@ -8,9 +8,9 @@
     <p class="meta">Bab {{ nomor }} dari {{ total }}</p>
     <ol class="daftar-isi">
       {% for s in bab.sub %}
-      <li><a href="#sub{{ loop.index }}"><span class="titik t-{{ s.tingkat|lower }}" aria-hidden="true"></span>{{ s.judul }}{% if loop.index0 in disarankan %}<span class="disarankan">Disarankan</span>{% endif %}</a></li>
+      <li><a href="#sub{{ loop.index }}"><span class="titik t-{{ s.tingkat|lower }}" aria-hidden="true"></span>{{ s.judul }}</a></li>
       {% endfor %}
-      <li><a href="#kuis">{% if punya_hasil %}Kuis ulang bab{% else %}Kuis bab{% endif %}</a></li>
+      <li><a href="#praktik">Praktikkan di game</a></li>
     </ol>
   </aside>
 
@@ -19,27 +19,18 @@
     <h1>{{ bab.judul }}</h1>
     <p class="pembuka">{{ bab.ringkas }}</p>
 
-    {% if punya_hasil %}
-    <div class="kotak saran-bab">
-      {% if prioritas %}<strong>Prioritas {{ prioritas }} untukmu.</strong> Bab ini masih {{ status_bab }} di kuis awal. Sub-bab yang ditandai "Disarankan" terkait soal yang kamu jawab salah.
-      {% elif status_bab == 'cukup' %}<strong>Bab ini sudah cukup kuat.</strong> Boleh dibaca ulang, tetapi tidak diprioritaskan.
-      {% else %}<strong>Skormu di bab ini sudah naik ke atas batas cukup.</strong> Lihat perkembanganmu di halaman hasil.{% endif %}
-      <a href="{{ url_for('hasil') }}">Lihat hasilku</a>
-    </div>
-    {% endif %}
-
     {# Daftar isi versi HP: bisa dilipat supaya tidak memakan layar #}
     <details class="toc toc-hp">
       <summary>Isi bab ini ({{ bab.sub|length }} sub-bab)</summary>
       <ol>
-        {% for s in bab.sub %}<li><a href="#sub{{ loop.index }}">{{ s.judul }}</a> <span class="tingkat t-{{ s.tingkat|lower }}">{{ s.tingkat }}</span>{% if loop.index0 in disarankan %} <span class="status s-lemah">Disarankan</span>{% endif %}</li>{% endfor %}
-        <li><a href="#kuis">{% if punya_hasil %}Kuis ulang bab{% else %}Kuis bab{% endif %}</a></li>
+        {% for s in bab.sub %}<li><a href="#sub{{ loop.index }}">{{ s.judul }}</a> <span class="tingkat t-{{ s.tingkat|lower }}">{{ s.tingkat }}</span></li>{% endfor %}
+        <li><a href="#praktik">Praktikkan di game</a></li>
       </ol>
     </details>
 
     {% for s in bab.sub %}
     <section class="level" id="sub{{ loop.index }}">
-      <h2>{{ s.judul }} <span class="tingkat t-{{ s.tingkat|lower }}">{{ s.tingkat }}</span>{% if loop.index0 in disarankan %} <span class="status s-lemah">Disarankan untukmu</span>{% endif %}</h2>
+      <h2>{{ s.judul }} <span class="tingkat t-{{ s.tingkat|lower }}">{{ s.tingkat }}</span></h2>
       {% for p in s.isi %}<p>{{ p }}</p>{% endfor %}
       {% if s.gambar %}
       <figure class="gambar">
@@ -59,25 +50,29 @@
       <a class="btn ghost" href="{{ url_for('tools') }}">Buka Tools</a>
     </div>
     {% endif %}
-    {% if bab.id == 'firewall' %}
-    <div class="kotak">
-      <strong>Uji kebiasaanmu di game Human Firewall Challenge</strong>
-      <p class="redup">Buka gerbangnya, pilih tokoh, lewati level password, MFA, dan privasi, lalu kalahkan bos deepfake.</p>
-      <a class="btn ghost" href="{{ url_for('fw_gerbang') }}">Main Human Firewall Challenge</a>
-    </div>
-    {% endif %}
-
-    <div class="kotak" id="kuis">
-      <h2>Sudah selesai membaca?</h2>
-      <p class="redup">Kerjakan {{ bab.kuis|length }} soal bab ini untuk mengukur pemahamanmu{% if punya_hasil %} dan membandingkannya dengan skor awalmu{% endif %}.</p>
-      <a class="btn" href="{{ url_for('kuis', bab_id=bab.id) }}">{% if punya_hasil %}Kuis ulang bab ini{% else %}Kerjakan kuis bab ini{% endif %}</a>
+    {# Tidak ada kuis lagi: pemahaman diuji lewat game simulasi #}
+    <div class="kotak" id="praktik">
+      <h2>Sudah selesai membaca? Praktikkan di game</h2>
+      {% if bab.id == 'firewall' %}
+      <p class="redup">Buka gerbang Human Firewall Challenge, pilih tokoh, lewati level password, MFA, dan privasi, lalu kalahkan bos deepfake.</p>
+      <div class="aksi">
+        <a class="btn" href="{{ url_for('fw_gerbang') }}">Main Human Firewall Challenge</a>
+        <a class="btn ghost" href="{{ url_for('game_awal') }}">Detektif Website</a>
+      </div>
+      {% else %}
+      <p class="redup">Di Detektif Website kamu memeriksa pesan dan website tiruan, menandai buktinya, lalu memutuskan apakah itu aman, phishing, atau penipuan.{% if kasus %} Kasus yang memakai bab ini: {{ kasus|join(', ') }}.{% endif %}</p>
+      <div class="aksi">
+        <a class="btn" href="{{ url_for('game_awal') }}">Main Detektif Website</a>
+        <a class="btn ghost" href="{{ url_for('fw_gerbang') }}">Human Firewall Challenge</a>
+      </div>
+      {% endif %}
     </div>
     <p class="meta">Mau pembahasan yang lebih lengkap? Cocokkan dengan materi Introduction to Cybersecurity di akun Netacad kamu.</p>
 
     <nav class="pindah" aria-label="Bab lain">
       {% if sebelum %}<a href="{{ url_for('materi', bab_id=sebelum.id) }}">Sebelumnya: {{ sebelum.judul }}</a>{% else %}<span></span>{% endif %}
       {% if sesudah %}<a href="{{ url_for('materi', bab_id=sesudah.id) }}">Berikutnya: {{ sesudah.judul }}</a>
-      {% else %}<a href="{{ url_for('kuis_awal') }}">Kuis awal</a>{% endif %}
+      {% else %}<a href="{{ url_for('game_awal') }}">Main Detektif Website</a>{% endif %}
     </nav>
   </article>
 </div>

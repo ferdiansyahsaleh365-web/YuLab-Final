@@ -4,13 +4,13 @@ Dokumen ini membantu bagian "analisis cybersecurity" pada laporan. Sesuaikan den
 
 ## Masalah yang diangkat
 Banyak insiden siber terjadi karena manusia dibujuk (social engineering), bukan karena sistem ditembus.
-Tujuan YuLab: mengubah kebiasaan pengguna lewat materi bertahap, kuis bernalar, dan tools investigasi.
+Tujuan YuLab: mengubah kebiasaan pengguna lewat game simulasi (pesan dan website tiruan, simulasi akibat), materi bertahap, dan tools investigasi.
 
 ## Aset, ancaman, kerentanan, risiko, kontrol
 
 | Aset | Ancaman | Kerentanan | Risiko dan dampak | Kontrol (fitur YuLab) |
 |---|---|---|---|---|
-| Akun dan password pengguna | Phishing, impersonation | Mudah percaya, password dipakai ulang | Akun diambil alih (tinggi) | Bab Human Firewall, kuis logika, analisis pesan |
+| Akun dan password pengguna | Phishing, impersonation | Mudah percaya, password dipakai ulang | Akun diambil alih (tinggi) | Game Detektif Website dan Human Firewall, analisis pesan |
 | Uang dan e-wallet | Scam (giveaway, lowongan, investasi) | Tergiur imbalan, terburu-buru | Kehilangan uang (tinggi) | Bab Scam, diagram alur penipuan |
 | Data pribadi | Oversharing, QR palsu | Kurang menyaring informasi | Penyalahgunaan identitas (sedang-tinggi) | Bab Privasi dan QR |
 | Perangkat dan data | Malware, USB asing, Wi-Fi palsu | Tidak update, unduhan sembarang | Data hilang atau bocor (tinggi) | Bab Perangkat dan Jaringan |
@@ -22,7 +22,7 @@ Tujuan YuLab: mengubah kebiasaan pengguna lewat materi bertahap, kuis bernalar, 
 ## Tujuan keamanan (CIA) pada aplikasi
 - Confidentiality: API key di file ber-izin 600, log hanya mencatat hasil, bukan teks pengguna.
 - Integrity: hash sha256 untuk file materi dan kode (`linux/skrip/cek-integritas.sh`), cadangan papan skor disertai file sha256, dan jawaban game diperiksa di server sehingga skor tidak bisa diubah dari browser.
-- Availability: aplikasi berjalan lokal, kuis dan materi tidak bergantung internet (kecuali VirusTotal dan WHOIS). Pembatas pemakaian menjaga kuota key bersama agar tool tetap tersedia.
+- Availability: aplikasi berjalan lokal, game dan materi tidak bergantung internet (kecuali VirusTotal dan WHOIS). Pembatas pemakaian menjaga kuota key bersama agar tool tetap tersedia.
 
 ## Batasan etika
 Data contoh adalah dummy. Pengguna dilarang memasukkan password, OTP, atau data pribadi asli.

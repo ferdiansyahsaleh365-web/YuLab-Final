@@ -1,32 +1,49 @@
 {% extends "base.html" %}
+{% from "_kartu.html" import kartu_story with context %}
+{% from "_nilai.html" import form_nilai with context %}
 {% block title %}Skor akhir Detektif Website{% endblock %}
 {% block isi %}
-<div class="sempit">
-  <h1>{% if rekap.kalah %}Nyawa habis{% else %}Semua teka-teki selesai{% endif %}</h1>
+<div class="sempit"{% if rekap.persen >= 65 %} data-rayakan="{{ 'besar' if rekap.persen >= 85 else 'kecil' }}"{% endif %}>
+  <h1>{% if rekap.kalah %}Nyawa habis{% else %}Semua kasus selesai{% endif %}</h1>
 
-  <section class="hasil">
-    <p class="redup">Skor akhir</p>
-    <p class="skor">{{ rekap.skor }}</p>
-    <p>{{ rekap.benar }} dari {{ rekap.dimainkan }} keputusan tepat, mulai dari level {{ rekap.level }}.
-      {% if rekap.kalah and rekap.dimainkan < rekap.total %}{{ rekap.total - rekap.dimainkan }} teka-teki belum sempat dimainkan.{% endif %}</p>
+  <section class="hasil pangkat-detektif">
+    <p class="redup">Pangkatmu</p>
+    <p class="nama-pangkat">{{ rekap.pangkat.nama }}</p>
+    <p>{{ rekap.pangkat.desk }}</p>
+    <div class="angka-akhir">
+      <div><strong data-hitung="{{ rekap.skor }}">{{ rekap.skor|angka }}</strong><span>skor (maksimal {{ rekap.maks|angka }})</span></div>
+      <div><strong>{{ rekap.benar }}/{{ rekap.dimainkan }}</strong><span>keputusan tepat</span></div>
+      <div><strong>{{ rekap.bukti_ketemu }}/{{ rekap.bukti_total }}</strong><span>bukti ditemukan</span></div>
+      <div><strong>{{ rekap.petunjuk }}</strong><span>petunjuk tersembunyi dibuka</span></div>
+    </div>
+    <p class="meta">Mulai dari level {{ rekap.level }}.
+      {% if rekap.kalah and rekap.dimainkan < rekap.total %}{{ rekap.total - rekap.dimainkan }} kasus belum sempat dimainkan.{% endif %}</p>
   </section>
+
+  {{ kartu_story("HASIL DETEKTIF WEBSITE", rekap.pangkat.nama, "Mulai dari level " ~ rekap.level, rekap.skor, rekap.persen,
+                 [["Keputusan tepat", rekap.benar ~ "/" ~ rekap.dimainkan],
+                  ["Bukti ditemukan", rekap.bukti_ketemu ~ "/" ~ rekap.bukti_total],
+                  ["Flag dikumpulkan", flag|length|string]],
+                 "Pangkatku di Detektif Website YuLab: " ~ rekap.pangkat.nama ~ " (" ~ rekap.skor|angka ~ " poin). Berani coba bongkar website palsunya?",
+                 "detektif-website-yulab.png") }}
 
   <h2>Flag yang kamu kumpulkan</h2>
   {% if flag %}
   <ul class="koleksi-flag">{% for f in flag %}<li><code>{{ f }}</code></li>{% endfor %}</ul>
   {% else %}
-  <p>Belum ada flag kali ini. Baca penjelasan tiap teka-teki, lalu coba lagi.</p>
+  <p>Belum ada flag kali ini. Baca penjelasan tiap kasus, lalu coba lagi.</p>
   {% endif %}
 
   <h2>Rincian</h2>
   <div class="gulir-tabel">
   <table class="tabel">
-    <thead><tr><th>Teka-teki</th><th>Level</th><th>Jawaban</th><th>Hasil</th><th>Petunjuk</th><th>Waktu</th><th>Poin</th></tr></thead>
+    <thead><tr><th>Kasus</th><th>Level</th><th>Jawaban</th><th>Hasil</th><th>Bukti</th><th>Petunjuk</th><th>Waktu</th><th>Poin</th></tr></thead>
     <tbody>
       {% for b in rekap.baris %}
       <tr>
         <td>{{ b.judul }}</td><td>{{ b.level }}</td><td>{{ b.jawaban }}</td>
-        <td>{% if b.tepat %}<span class="status s-cukup">Tepat</span>{% else %}<span class="status s-lemah">Keliru</span>{% endif %}</td>
+        <td>{% if b.tepat %}<span class="status s-cukup">Tepat</span>{% elif b.nyaris %}<span class="status s-sedang">Salah jenis</span>{% else %}<span class="status s-lemah">Keliru</span>{% endif %}</td>
+        <td>{{ b.ketemu }}/{{ b.jumlah_bukti }}{% if b.salah %} <span class="meta">({{ b.salah }} salah)</span>{% endif %}</td>
         <td>{{ b.petunjuk }}</td><td>{{ b.detik }} dtk</td><td>{{ b.poin }}</td>
       </tr>
       {% endfor %}
@@ -47,11 +64,21 @@
   </form>
   {% endif %}
 
+  {{ form_nilai("detektif") }}
+
   <div class="aksi">
     <a class="btn {% if not state.dikirim %}ghost{% endif %}" href="{{ url_for('game_awal') }}">Main lagi</a>
     <a class="btn ghost" href="{{ url_for('game_papan_skor') }}">Lihat papan skor</a>
-    {% if punya_hasil %}<a class="btn ghost" href="{{ url_for('hasil') }}">Kembali ke hasil kuis</a>
-    {% else %}<a class="btn ghost" href="{{ url_for('kuis_awal') }}">Coba kuis awal</a>{% endif %}
+    <a class="btn ghost" href="{{ url_for('fw_gerbang') }}">Coba Human Firewall Challenge</a>
+  </div>
+
+  <div class="kotak tenang">
+    <strong>Untuk pengunjung berikutnya</strong>
+    <p class="redup">Tekan tombol ini kalau perangkatnya dipakai bergantian. Semua data sesimu di perangkat ini dihapus. Papan skor tetap.</p>
+    <form method="post" action="{{ url_for('mulai_ulang') }}" data-pembuka-ulang>
+      <input type="hidden" name="_t" value="{{ csrf }}">
+      <button class="btn ghost kecil" type="submit">Mulai ulang dari awal</button>
+    </form>
   </div>
 </div>
 {% endblock %}

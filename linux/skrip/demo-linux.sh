@@ -13,7 +13,7 @@ jalan id
 jalan sh -c 'ps aux | grep "[r]un.py" | head -3'
 echo; echo "=== 3. Membaca dan memfilter log aktivitas ==="
 jalan tail -n 5 linux/logs/aktivitas.log
-jalan sh -c 'grep -c "kuis-bab" linux/logs/aktivitas.log'
+jalan sh -c 'grep -c "game-jawab" linux/logs/aktivitas.log'
 jalan sh -c 'grep -E "virustotal|whois" linux/logs/aktivitas.log | tail -n 3'
 echo; echo "=== 4. Integritas dengan sha256sum ==="
 jalan sha256sum linux/logs/aktivitas.log

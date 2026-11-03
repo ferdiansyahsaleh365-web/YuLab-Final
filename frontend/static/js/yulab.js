@@ -4,14 +4,8 @@
 (function () {
   "use strict";
 
-  var kurangiGerak = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (sel, akar) { return (akar || document).querySelector(sel); };
   var $$ = function (sel, akar) { return Array.prototype.slice.call((akar || document).querySelectorAll(sel)); };
-
-  function gulirKe(el) {
-    if (!el) return;
-    el.scrollIntoView({ behavior: kurangiGerak ? "auto" : "smooth", block: "start" });
-  }
 
   // ---------- 0. Animasi pembuka: bisa dilewati, lalu dibuang dari halaman ----------
   function aturPembuka() {
@@ -123,55 +117,7 @@
     });
   }
 
-  // ---------- 5. Kuis: progres, tandai soal terjawab, lompat ke soal kosong ----------
-  function aturKuis() {
-    var form = $("form[data-kuis]");
-    if (!form) return;
-    form.noValidate = true; // validasi diambil alih di bawah; tanpa JavaScript, atribut required tetap bekerja
-    var soal = $$("fieldset.soal", form);
-    var progres = $(".kuis-progres");
-    var angka = progres && $("[data-terjawab]", progres);
-    var bar = progres && $(".isi i", progres);
-    function hitung() {
-      var n = 0;
-      soal.forEach(function (fs) {
-        var ok = !!$("input:checked", fs);
-        fs.classList.toggle("terjawab", ok);
-        if (ok) { n++; fs.classList.remove("belum"); }
-      });
-      if (angka) angka.textContent = n;
-      if (bar) bar.style.width = (100 * n / soal.length) + "%";
-      if (progres) progres.classList.toggle("penuh", n === soal.length);
-      var sisa = progres && $("[data-sisa]", progres);
-      if (sisa && n === soal.length) sisa.textContent = "";
-    }
-    form.addEventListener("change", hitung);
-    form.addEventListener("submit", function (e) {
-      var kosong = soal.filter(function (fs) { return !$("input:checked", fs); });
-      if (!kosong.length) return;
-      e.preventDefault();
-      var pertama = kosong[0];
-      pertama.classList.remove("belum");
-      void pertama.offsetWidth; // ulangi animasi getar
-      pertama.classList.add("belum");
-      gulirKe(pertama);
-      var radio = $("input", pertama);
-      if (radio) setTimeout(function () { radio.focus({ preventScroll: true }); }, kurangiGerak ? 0 : 350);
-      var sisa = progres && $("[data-sisa]", progres);
-      if (sisa) sisa.textContent = kosong.length + " soal belum dijawab";
-    });
-    hitung();
-  }
-
-  // ---------- 6. Hasil kuis: tampilkan hanya jawaban yang salah ----------
-  function aturSaringHasil() {
-    var saring = $("[data-saring]");
-    if (!saring) return;
-    var target = $(saring.dataset.saring);
-    saring.addEventListener("change", function () { target.classList.toggle("hanya-salah", saring.checked); });
-  }
-
-  // ---------- 7. Materi: penanda posisi baca dan progres baca ----------
+  // ---------- 5. Materi: penanda posisi baca dan progres baca ----------
   function aturMateri() {
     var isi = $(".isi-materi");
     if (!isi) return;
@@ -204,33 +150,7 @@
     }
   }
 
-  // ---------- 8. Hasil: cincin skor dan bar yang terisi saat dibuka ----------
-  function aturHasil() {
-    var cincin = $(".cincin .isi");
-    if (cincin && !kurangiGerak) {
-      var target = cincin.style.strokeDashoffset;
-      cincin.style.transition = "none";
-      cincin.style.strokeDashoffset = cincin.getAttribute("stroke-dasharray");
-      void cincin.getBoundingClientRect();
-      cincin.style.transition = "";
-      requestAnimationFrame(function () { cincin.style.strokeDashoffset = target; });
-    }
-    $$(".animasi-bar").forEach(function (el) {
-      requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.remove("animasi-bar"); }); });
-    });
-    var tombol = $("[data-akordeon]");
-    if (tombol) {
-      var semua = $$(tombol.dataset.akordeon);
-      tombol.hidden = semua.length < 2;
-      tombol.addEventListener("click", function () {
-        var buka = semua.some(function (d) { return !d.open; });
-        semua.forEach(function (d) { d.open = buka; });
-        tombol.textContent = buka ? "Tutup semua" : "Buka semua";
-      });
-    }
-  }
-
-  // ---------- 9. Versi aplikasi (PWA): pasang service worker dan tombol "Instal aplikasi" ----------
+  // ---------- 6. Versi aplikasi (PWA): pasang service worker dan tombol "Instal aplikasi" ----------
   // Chrome Android mengirim event beforeinstallprompt kalau website ini bisa diinstal.
   // Event-nya disimpan, lalu dipakai saat tombol "Instal aplikasi" diketuk.
   var tawaranInstal = null;
@@ -281,10 +201,7 @@
     aturMenu();
     aturToast();
     aturPeriksaLink();
-    aturKuis();
-    aturSaringHasil();
     aturMateri();
-    aturHasil();
     aturAplikasi();
   });
 })();

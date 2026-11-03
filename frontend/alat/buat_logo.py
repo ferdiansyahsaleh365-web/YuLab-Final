@@ -4,8 +4,8 @@
 Jalankan:  python3 frontend/alat/buat_logo.py
 Hasil   :  frontend/static/img/logo/*.svg
 
-Makna logo: huruf Y dan L dibentuk dari satu garis sirkuit. Tiga titik bulatnya adalah simpul
-jalur belajar YuLab: kuis awal, belajar, lalu kuis ulang.
+Makna logo: huruf Y dan L dibentuk dari satu garis sirkuit. Tiga titik bulatnya adalah tiga langkah
+detektif YuLab: periksa, tandai, lalu putuskan.
 
 Logo yang tampil di website tidak memakai file ini, tapi ditanam langsung lewat
 frontend/templates/_logo.html supaya warnanya ikut tema gelap/terang. File di folder logo/

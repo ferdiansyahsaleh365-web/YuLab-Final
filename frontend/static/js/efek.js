@@ -1,10 +1,11 @@
 // frontend/static/js/efek.js
-// Tim Front End: efek bersama untuk game Human Firewall (fw.js) dan kuis (kuis.js).
-// Dimuat SEBELUM fw.js dan kuis.js, lalu dipakai lewat window.YuEfek.
+// Tim Front End: efek bersama untuk game Human Firewall (fw.js) dan Detektif Website (detektif.js).
+// Dimuat SEBELUM fw.js dan detektif.js, lalu dipakai lewat window.YuEfek.
 // Isi:
 //   1. animasi(): jalankan animasi CSS (class) sekali
 //   2. Suara: bunyi dibuat dengan Web Audio API (tanpa file mp3), bisa dimatikan lewat tombol speaker di menu atas
 //   3. rayakan(): confetti saat lulus
+//   4. Halaman hasil kedua game: confetti untuk [data-rayakan] dan angka skor yang menghitung naik [data-hitung]
 // Semua efek gerak mati kalau pengguna memilih "kurangi gerak" di sistemnya.
 (function () {
   "use strict";
@@ -187,6 +188,28 @@
     setTimeout(function () { wadah.remove(); }, 4600);
   }
 
-  window.YuEfek = { Suara: Suara, animasi: animasi, rayakan: rayakan, kurangiGerak: kurangiGerak };
-  document.addEventListener("DOMContentLoaded", aturTombolSuara);
+  // ---------- 4. Halaman hasil ----------
+  function ribuan(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "."); } // 1240 -> 1.240
+
+  function aturRayakan() {
+    var akar = $("[data-rayakan]");
+    if (!akar) return;
+    rayakan(akar.dataset.rayakan === "besar");
+    var el = $("[data-hitung]", akar);
+    if (!el || kurangiGerak) return;
+    var ke = parseInt(el.dataset.hitung, 10), mulai = null;
+    function langkah(t) {
+      if (mulai === null) mulai = t;
+      var p = Math.min((t - mulai) / 1100, 1);
+      el.textContent = ribuan(Math.round(ke * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) requestAnimationFrame(langkah);
+    }
+    requestAnimationFrame(langkah);
+  }
+
+  window.YuEfek = { Suara: Suara, animasi: animasi, rayakan: rayakan, kurangiGerak: kurangiGerak, ribuan: ribuan };
+  document.addEventListener("DOMContentLoaded", function () {
+    aturTombolSuara();
+    aturRayakan();
+  });
 })();
