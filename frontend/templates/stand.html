@@ -19,6 +19,10 @@
 <body class="halaman-stand">
   <header class="stand-kepala">
     {% include "_logo.html" %}
+    <span class="logos stand-logo-kampus">
+      <span class="chip chip-rks"><img src="{{ url_for('static', filename='img/rks.png') }}" alt="Program Studi Rekayasa Keamanan Siber" width="56" height="60"></span>
+      <span class="chip chip-poli"><img src="{{ url_for('static', filename='img/polibatam.png') }}" alt="Polibatam"></span>
+    </span>
     <span class="stand-tanggal">{{ tanggal }}</span>
     <button class="btn ghost kecil" type="button" data-layar-penuh hidden>Layar penuh</button>
   </header>
@@ -31,8 +35,8 @@
         <h1>Kenali penipuan online dalam 5 menit</h1>
         <ol class="stand-langkah">
           <li>Scan QR ini pakai HP</li>
-          <li>Ikut kuis awal, lihat tipe keamananmu</li>
-          <li>Main game, kalahkan bos deepfake</li>
+          <li>Bongkar pesan dan website palsu di Detektif Website</li>
+          <li>Kalahkan bos deepfake, lalu pamerin hasilmu di story</li>
         </ol>
         <p class="stand-alamat">{{ alamat }}</p>
       </div>
@@ -42,14 +46,14 @@
       <h2 id="judul-hari-ini">Hari ini di stand YuLab</h2>
       <div class="stand-angka">
         <div><strong>{{ st.pengunjung }}</strong><span>pengunjung</span></div>
-        <div><strong>{{ st.kuis_awal }}</strong><span>kuis awal selesai</span></div>
-        <div><strong>{{ st.rata_awal|round|int if st.rata_awal is not none else '-' }}</strong><span>rata-rata skor kuis awal</span></div>
         <div><strong>{{ st.detektif_selesai }}</strong><span>Detektif Website selesai</span></div>
+        <div><strong>{{ st.detektif_rata|round|int if st.detektif_rata is not none else '-' }}</strong><span>rata-rata skor Detektif</span></div>
+        <div><strong>{{ (st.persen_bukti ~ '%') if st.persen_bukti is not none else '-' }}</strong><span>bukti penipuan ditemukan</span></div>
         <div><strong>{{ st.fw_lulus }}</strong><span>level Human Firewall lulus</span></div>
         <div><strong>{{ st.fw_bos }}</strong><span>bos deepfake dikalahkan</span></div>
       </div>
-      {% if bab_lemah %}<p class="stand-catatan">Paling sering bikin salah hari ini: <strong>{{ bab_lemah[0][0] }}</strong></p>
-      {% else %}<p class="stand-catatan">Belum ada yang ikut kuis hari ini. Kamu yang pertama?</p>{% endif %}
+      {% if kasus_keliru %}<p class="stand-catatan">Kasus yang paling sering bikin tertipu hari ini: <strong>{{ kasus_keliru[0][0] }}</strong></p>
+      {% else %}<p class="stand-catatan">Belum ada yang tertipu hari ini. Kamu bisa bertahan?</p>{% endif %}
     </section>
 
     {% for judul, baris in [("Papan skor Detektif Website", papan_detektif), ("Papan skor Human Firewall", papan_firewall)] %}

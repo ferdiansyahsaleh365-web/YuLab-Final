@@ -29,12 +29,13 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <script src="{{ url_for('static', filename='js/yulab.js') }}" defer></script>
   {% set ep = request.endpoint or '' %}
-  {# halaman yang memakai suara dan efek: game Human Firewall dan kuis #}
-  {% set pakai_efek = ep.startswith('fw_') or ep in ('kuis', 'kuis_awal') %}
+  {# halaman yang memakai suara dan efek: kedua game #}
+  {% set pakai_efek = ep.startswith('fw_') or ep in ('game_main', 'game_selesai') %}
   {% if pakai_efek %}<script src="{{ url_for('static', filename='js/efek.js') }}" defer></script>{% endif %}
   {% if ep.startswith('fw_') %}<script src="{{ url_for('static', filename='js/fw.js') }}" defer></script>{% endif %}
-  {% if ep in ('kuis', 'kuis_awal') %}<script src="{{ url_for('static', filename='js/kuis.js') }}" defer></script>{% endif %}
-  {% if ep == 'hasil' %}<script src="{{ url_for('static', filename='js/kartu.js') }}" defer></script>{% endif %}
+  {% if ep == 'game_main' %}<script src="{{ url_for('static', filename='js/detektif.js') }}" defer></script>{% endif %}
+  {# kartu story di akhir game #}
+  {% if ep in ('game_selesai', 'fw_hasil') %}<script src="{{ url_for('static', filename='js/kartu.js') }}" defer></script>{% endif %}
   {% block kepala %}{% endblock %}
 </head>
 <body>
@@ -46,17 +47,16 @@
       <span class="garis-menu" aria-hidden="true"></span>
     </button>
     <nav id="nav-menu" aria-label="Menu utama">
-      <a href="{{ url_for('beranda') }}#materi"{% if ep in ('beranda', 'materi', 'kuis') %} aria-current="page"{% endif %}>Materi</a>
-      <a href="{{ url_for('kuis_awal') }}"{% if ep == 'kuis_awal' %} aria-current="page"{% endif %}>Kuis Awal</a>
-      {% if punya_hasil %}<a href="{{ url_for('hasil') }}"{% if ep == 'hasil' %} aria-current="page"{% endif %}>Hasilku</a>{% endif %}
-      <a href="{{ url_for('game_awal') }}"{% if ep.startswith('game') or ep.startswith('fw_') %} aria-current="page"{% endif %}>Game</a>
+      <a href="{{ url_for('game_awal') }}"{% if ep.startswith('game') %} aria-current="page"{% endif %}>Detektif Website</a>
+      <a href="{{ url_for('fw_gerbang') }}"{% if ep.startswith('fw_') %} aria-current="page"{% endif %}>Human Firewall</a>
+      <a href="{{ url_for('beranda') }}#materi"{% if ep == 'materi' %} aria-current="page"{% endif %}>Materi</a>
       <a href="{{ url_for('tools') }}"{% if ep == 'tools' or ep.startswith('tool_') %} aria-current="page"{% endif %}>Tools</a>
       <a href="{{ url_for('tentang') }}"{% if ep == 'tentang' %} aria-current="page"{% endif %}>Tentang</a>
       <a href="{{ url_for('tim') }}"{% if ep == 'tim' %} aria-current="page"{% endif %}>Tim Kami</a>
     </nav>
     <div class="kanan">
       {% if pakai_efek %}
-      {# tombol suara game dan kuis (efek.js); pilihannya diingat di browser #}
+      {# tombol suara game (efek.js); pilihannya diingat di browser #}
       <button class="ikon tombol-suara" type="button" data-suara hidden aria-pressed="true" aria-label="Suara">
         <svg class="ikon-nyala" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
         <svg class="ikon-mati" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
@@ -113,6 +113,7 @@
     <button class="btn ghost kecil tombol-pasang" type="button" data-pasang hidden>Instal aplikasi YuLab</button>
     <span class="logos">
       {% include "_logo.html" %}
+      <span class="chip chip-rks"><img src="{{ url_for('static', filename='img/rks.png') }}" alt="Program Studi Rekayasa Keamanan Siber" width="56" height="60"></span>
       <span class="chip chip-poli"><img src="{{ url_for('static', filename='img/polibatam.png') }}" alt="Polibatam"></span>
     </span>
   </footer>
