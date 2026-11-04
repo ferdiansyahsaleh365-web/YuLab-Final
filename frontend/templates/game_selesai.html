@@ -4,7 +4,7 @@
 {% block title %}Skor akhir Detektif Website{% endblock %}
 {% block isi %}
 <div class="sempit"{% if rekap.persen >= 65 %} data-rayakan="{{ 'besar' if rekap.persen >= 85 else 'kecil' }}"{% endif %}>
-  <h1>{% if rekap.kalah %}Nyawa habis{% else %}Semua kasus selesai{% endif %}</h1>
+  <h1>{% if rekap.kalah %}Nyawa habis{% else %}Level {{ rekap.level }} selesai{% endif %}</h1>
 
   <section class="hasil pangkat-detektif">
     <p class="redup">Pangkatmu</p>
@@ -16,11 +16,29 @@
       <div><strong>{{ rekap.bukti_ketemu }}/{{ rekap.bukti_total }}</strong><span>bukti ditemukan</span></div>
       <div><strong>{{ rekap.alasan_tepat }}/{{ rekap.bukti_ketemu }}</strong><span>bukti dengan alasan tepat</span></div>
     </div>
-    <p class="meta">Mulai dari level {{ rekap.level }}.
+    <p class="meta">Level {{ rekap.level }}.
       {% if rekap.kalah and rekap.dimainkan < rekap.total %}{{ rekap.total - rekap.dimainkan }} kasus belum sempat dimainkan.{% endif %}</p>
   </section>
 
-  {{ kartu_story("HASIL DETEKTIF WEBSITE", rekap.pangkat.nama, "Mulai dari level " ~ rekap.level, rekap.skor, rekap.persen,
+  {# Lanjut ke level berikutnya: permainan baru di level itu. Kalau nyawa habis, tawarkan mengulang level ini. #}
+  {% set lanjut = rekap.berikut.id if rekap.berikut else (state.level if rekap.kalah else None) %}
+  {% if lanjut %}
+  <div class="kotak lanjut-level">
+    <div>
+      <strong>{% if rekap.berikut %}Siap naik ke level {{ rekap.berikut.nama }}?{% else %}Coba lagi level {{ rekap.level }}?{% endif %}</strong>
+      <p class="redup">{% if rekap.berikut %}{{ rekap.berikut.jumlah }} kasus baru menunggu. {% endif %}Mau masuk papan skor? Kirim skor level ini dulu di bagian Papan skor di bawah.</p>
+    </div>
+    <form method="post" action="{{ url_for('game_mulai') }}">
+      <input type="hidden" name="_t" value="{{ csrf }}">
+      <input type="hidden" name="level" value="{{ lanjut }}">
+      <button class="btn" type="submit">{% if rekap.berikut %}Lanjut ke level {{ rekap.berikut.nama }}{% else %}Ulangi level {{ rekap.level }}{% endif %}</button>
+    </form>
+  </div>
+  {% else %}
+  <p class="meta">Kamu sudah menyelesaikan level terakhir. Mau ulang dari level lain? Pilih lewat tombol Main lagi di bawah.</p>
+  {% endif %}
+
+  {{ kartu_story("HASIL DETEKTIF WEBSITE", rekap.pangkat.nama, "Level " ~ rekap.level, rekap.skor, rekap.persen,
                  [["Keputusan tepat", rekap.benar ~ "/" ~ rekap.dimainkan],
                   ["Bukti ditemukan", rekap.bukti_ketemu ~ "/" ~ rekap.bukti_total],
                   ["Alasannya tepat", rekap.alasan_tepat ~ "/" ~ rekap.bukti_ketemu],

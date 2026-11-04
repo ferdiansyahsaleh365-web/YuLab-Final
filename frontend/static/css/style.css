@@ -1465,6 +1465,10 @@ main.admin-isi { min-width: 0; max-width: none; margin: 0; padding: 0; }
 .dt-pilih .isi-level strong { font-size: 1.25rem; }
 
 .dt-strip { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; margin: 0 0 .5rem; }
+/* Ajakan lanjut ke level berikutnya di halaman akhir Detektif Website */
+.lanjut-level { display: flex; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; border-color: var(--aksen); }
+.lanjut-level p { margin: .3rem 0 0; }
+.lanjut-level form { flex: none; margin: 0; }
 .dt-strip > p { margin: 0; flex: 1; }
 .dt-nama { display: block; font-size: 1.4rem; }
 .dt-strip-kanan { display: grid; gap: .2rem; justify-items: end; text-align: right; }
@@ -1482,6 +1486,7 @@ main.admin-isi { min-width: 0; max-width: none; margin: 0; padding: 0; }
   .dt-visual { max-width: 340px; }
   .dt-pilih, .dt-tata .arti-keputusan { grid-template-columns: 1fr; }
   .dt-strip { flex-direction: column; align-items: flex-start; gap: .6rem; }
+  .lanjut-level { flex-direction: column; align-items: flex-start; }
   .dt-strip-kanan { justify-items: start; text-align: left; }
 }
 @media (max-width: 520px) {
