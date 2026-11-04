@@ -213,6 +213,7 @@ python3 backend/tes_backend.py       # tes otomatis (layanan luar dipalsukan)
 bash linux/skrip/demo-linux.sh       # demo Linux untuk presentasi
 python3 -m linux.terminal            # terminal mini di terminal
 python3 frontend/alat/buat_gambar.py # buat ulang gambar diagram
+python3 frontend/alat/buat_kursor.py # buat ulang gambar kursor YuLab
 ```
 
 ## Yang perlu diganti
