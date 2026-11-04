@@ -1,6 +1,9 @@
 config/apikey.env
+config/admin.env
 linux/logs/*.log
 linux/logs/*.sha256
+linux/logs/arsip/
+linux/data/
 frontend/static/uploads/*
 !frontend/static/uploads/.gitkeep
 __pycache__/

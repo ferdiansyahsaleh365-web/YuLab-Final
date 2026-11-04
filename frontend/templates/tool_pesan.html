@@ -1,33 +1,81 @@
 {% extends "base.html" %}
 {% block title %}Analisis Pesan Scam{% endblock %}
+{% set contoh = [
+  ("Hadiah undian", "Selamat! Nomor kamu terpilih dapat hadiah Rp25.000.000. Untuk klaim, transfer biaya administrasi 250rb ke rekening a.n. Dedi hari ini juga."),
+  ("Paket .apk", "Permisi kak, saya kurir. Paket kakak tertahan, cek foto paketnya di sini ya: Foto_Paket.apk"),
+  ("SMS OTP asli", "Kode OTP kamu 482913. Jangan berikan kode ini kepada siapa pun, termasuk petugas."),
+] %}
 {% block isi %}
 <div class="sempit">
   <p><a href="{{ url_for('tools') }}">&larr; Tools</a></p>
   <h1>Analisis Pesan Scam</h1>
-  <p class="redup">Tandai kata pancingan dan tautan mencurigakan pada sebuah pesan, lengkap dengan skor risikonya.</p>
+  <p class="redup">Tempel pesan yang mencurigakan. Tool ini mencari tanda bahaya (sama seperti alasan tanda di game Detektif Website),
+    pola penipuan yang sering muncul, dan tautan berisiko, lalu memberi skor 0 sampai 100.</p>
   <form method="post" class="form">
     <input type="hidden" name="_t" value="{{ csrf }}">
     <label for="pesan">Tempel pesan (data dummy atau pesan mencurigakan, jangan data pribadi)</label>
     <textarea id="pesan" name="pesan" rows="6" maxlength="2000" required placeholder="Contoh: Selamat! Kamu menang hadiah. Segera transfer biaya administrasi...">{{ teks }}</textarea>
     <button class="btn" type="submit">Analisis</button>
   </form>
+  <div class="contoh-pesan">
+    <span class="redup">Coba contoh:</span>
+    {% for judul, isi in contoh %}
+    <form method="post"><input type="hidden" name="_t" value="{{ csrf }}"><input type="hidden" name="pesan" value="{{ isi }}">
+      <button class="btn ghost kecil" type="submit">{{ judul }}</button></form>
+    {% endfor %}
+  </div>
   {% if kosong %}<p class="pesan galat" role="alert">Pesan masih kosong.</p>{% endif %}
   {% if hasil %}
-  <section class="hasil">
-    <p class="penilaian lv-{{ hasil.level|lower }}">Risiko: {{ hasil.level }} (skor kata {{ hasil.skor }})</p>
-    <p class="pratinjau">{% for isi, tanda in hasil.segmen %}{% if tanda %}<mark>{{ isi }}</mark>{% else %}{{ isi }}{% endif %}{% endfor %}</p>
-    <h3>Temuan pada kata</h3>
-    <ul>{% for t in hasil.temuan %}<li>{{ t }}</li>{% endfor %}</ul>
+  <section class="hasil hasil-pesan" aria-labelledby="judul-hasil">
+    <div class="kepala-risiko">
+      <p class="penilaian lv-{{ hasil.level|lower }}" id="judul-hasil">Risiko: {{ hasil.level }}</p>
+      <p class="angka-risiko"><strong>{{ hasil.skor }}</strong><span>/100</span></p>
+    </div>
+    <div class="meter-risiko lv-{{ hasil.level|lower }}" role="meter" aria-label="Skor risiko" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ hasil.skor }}">
+      <i style="width: {{ hasil.skor }}%"></i>
+    </div>
+    <p class="redup catatan-kecil">0 sampai 39 rendah, 40 sampai 69 sedang, 70 ke atas tinggi.</p>
+
+    <h3>Pesan yang dianalisis</h3>
+    <p class="pratinjau">{% for isi, tanda in hasil.segmen %}{% if tanda %}<mark title="{{ tanda }}">{{ isi }}</mark>{% else %}{{ isi }}{% endif %}{% endfor %}</p>
+    {% if hasil.kelompok %}<p class="redup catatan-kecil">Arahkan kursor (atau ketuk) bagian yang disorot untuk melihat alasannya.</p>{% endif %}
+
+    {% if hasil.kelompok %}
+    <h3>Tanda bahaya yang ditemukan</h3>
+    <div class="grid-tanda">
+      {% for k in hasil.kelompok %}
+      <div class="kartu-tanda">
+        <p class="judul-tanda"><span aria-hidden="true">{{ k.ikon }}</span> {{ k.nama }}</p>
+        <ul>{% for t in k.temuan %}<li>{{ t.keterangan }} <span class="bobot">+{{ t.bobot }}</span></li>{% endfor %}</ul>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p>Tidak ada tanda bahaya yang dikenali tool ini.</p>
+    {% endif %}
+
+    {% if hasil.pola %}
+    <h3>Pola penipuan</h3>
+    <ul class="daftar-pola">{% for p in hasil.pola %}<li>{{ p.keterangan }} <span class="bobot">+{{ p.bobot }}</span></li>{% endfor %}</ul>
+    {% endif %}
+    {% if hasil.peringatan %}
+    <p class="catatan-aman">✅ Ada peringatan agar kode tidak dibagikan. Ini ciri pesan resmi, jadi skornya dikurangi.</p>
+    {% endif %}
+
     {% if hasil.tautan %}
     <h3>Tautan di dalam pesan</h3>
     {% for u in hasil.tautan %}
-      <p><code>{{ u.url }}</code> &rarr; {{ u.level }} (skor {{ u.skor }})</p>
+      <p><code>{{ u.url }}</code> &rarr; <span class="lv-{{ u.level|lower }}">{{ u.level }}</span> (skor URL {{ u.skor }})</p>
       <ul>{% for t in u.temuan %}<li>{{ t }}</li>{% endfor %}</ul>
     {% endfor %}
     <p class="redup">Periksa tautan ini lebih lanjut di <a href="{{ url_for('tool_virustotal') }}">VirusTotal</a> dan <a href="{{ url_for('tool_whois') }}">WHOIS</a>.</p>
     {% endif %}
-    <p><strong>Saran:</strong> {{ hasil.saran }}</p>
-    <p class="redup">Tool ini memakai aturan kata kunci sederhana. Ejaan yang diubah bisa lolos, dan konteks tidak dipahami. Anggap hasilnya sebagai tanda awal.</p>
+
+    <h3>Yang sebaiknya kamu lakukan</h3>
+    <p><strong>{{ hasil.saran }}</strong></p>
+    {% if hasil.langkah %}<ul>{% for l in hasil.langkah %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}
+    <p class="redup catatan-kecil">Tool ini berbasis aturan, bukan AI. Ejaan yang sangat aneh bisa lolos dan konteks tidak dipahami seperti manusia.
+      Skor rendah bukan jaminan aman: kalau ragu, tanyakan langsung lewat kanal resmi.</p>
   </section>
   {% endif %}
 </div>

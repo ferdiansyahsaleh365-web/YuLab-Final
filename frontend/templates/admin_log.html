@@ -1,0 +1,52 @@
+{% extends "base_admin.html" %}
+{% block title %}Log aktivitas{% endblock %}
+{% block isi %}
+<div class="admin">
+  <div class="admin-kepala">
+    <div>
+      <p class="fw-eyebrow">Panel admin</p>
+      <h1>Log aktivitas</h1>
+    </div>
+    <a class="btn ghost kecil" href="{{ url_for('admin_unduh_log') }}">Unduh log</a>
+  </div>
+  <p>{{ log_baris }} baris · <code>{{ log_izin }}</code></p>
+  <p class="meta">SHA-256: <code class="potong">{{ log_hash }}</code></p>
+  <p class="redup">Log hanya berisi waktu, ID acak, aksi, dan angka hasil. Tidak ada nama, password, URL, atau teks yang diketik pengunjung.</p>
+
+  <section id="log" aria-labelledby="judul-log-terbaru">
+    <h2 id="judul-log-terbaru">Aktivitas terbaru</h2>
+    <form method="get" action="{{ url_for('admin_log') }}" class="baris-form">
+      <label class="sr-only" for="cari-log">Saring log</label>
+      <input id="cari-log" name="cari" value="{{ cari }}" maxlength="40" placeholder="Saring: aksi atau ID, misalnya game-jawab atau admin">
+      <button class="btn ghost kecil" type="submit">Saring</button>
+      {% if cari %}<a class="btn ghost kecil" href="{{ url_for('admin_log') }}">Hapus saringan</a>{% endif %}
+    </form>
+    {% if terbaru %}
+    <p class="meta">Menampilkan {{ terbaru|length }} baris terbaru{% if cari %} yang mengandung "{{ cari }}"{% endif %}, yang paling baru di atas.</p>
+    <div class="gulir-tabel">
+    <table class="tabel tabel-log">
+      <thead><tr><th>Waktu</th><th>ID</th><th>Aksi</th><th>Detail</th></tr></thead>
+      <tbody>
+        {% for b in terbaru %}
+        <tr{% if b.aksi.startswith('admin') %} class="baris-admin"{% endif %}><td>{{ b.waktu }}</td><td>{{ b.pid }}</td><td>{{ b.aksi }}</td><td>{{ b.detail }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p>{% if cari %}Tidak ada baris yang cocok.{% else %}Log masih kosong.{% endif %}</p>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="judul-kosongkan-log">
+    <h2 id="judul-kosongkan-log" class="sr-only">Kosongkan log</h2>
+    <form method="post" action="{{ url_for('admin_kosongkan_log') }}" class="kotak zona-bahaya">
+      <input type="hidden" name="_t" value="{{ csrf }}">
+      <strong>Kosongkan log</strong>
+      <p class="redup">Isi log sekarang dipindahkan ke <code>linux/logs/arsip/</code> (izin 600), lalu log baru dimulai dari kosong. Statistik ikut mulai dari nol.</p>
+      <label class="centang"><input type="checkbox" name="yakin" value="ya" required> Saya yakin ingin mengosongkan log</label>
+      <button class="btn bahaya kecil" type="submit">Kosongkan log</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

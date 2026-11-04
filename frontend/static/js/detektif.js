@@ -401,6 +401,37 @@
     setTimeout(function () { requestAnimationFrame(langkah); }, 700);
   }
 
+  // ---------- Timer naik di bilah status (fase main) ----------
+  // Menghitung lama menyelidiki sejak kasus dibuka (angka awal dari server) dan sisa waktu bonus cepat.
+  // Hanya tampilan: poin dan bonus tetap dihitung server dari waktu saat jawaban dikirim.
+  function aturStopwatch(akar) {
+    var el = $("[data-stopwatch]", akar);
+    if (!el) return;
+    var bonus = bacaJson(el.dataset.bonus, []);                  // [[batas detik, persen], ...]
+    var mulai = Date.now() - (parseInt(el.dataset.detik, 10) || 0) * 1000;
+    var waktu = $("[data-sw-waktu]", el), label = $("[data-sw-label]", el), isi = $(".timer-isi", el);
+    function langkah() {
+      var d = Math.floor((Date.now() - mulai) / 1000);
+      waktu.textContent = Math.floor(d / 60) + ":" + ("0" + (d % 60)).slice(-2);
+      var awal = 0, aktif = null;
+      for (var i = 0; i < bonus.length; i++) {
+        if (d <= bonus[i][0]) { aktif = { persen: bonus[i][1], sisa: bonus[i][0] - d, lebar: bonus[i][0] - awal, pertama: i === 0 }; break; }
+        awal = bonus[i][0];
+      }
+      if (aktif) {
+        label.textContent = "bonus +" + aktif.persen + "%: " + aktif.sisa + " dtk lagi";
+        isi.style.strokeDashoffset = (100 - 100 * aktif.sisa / aktif.lebar).toFixed(2);
+      } else {
+        label.textContent = "bonus cepat lewat";
+        isi.style.strokeDashoffset = "100";
+      }
+      el.classList.toggle("waspada", !!aktif && !aktif.pertama);
+      el.classList.toggle("habis", !aktif);
+    }
+    langkah();
+    setInterval(langkah, 1000);
+  }
+
   function aturVonis(akar) {
     var vonis = $("[data-vonis]", akar);
     if (!vonis) return;
@@ -425,6 +456,9 @@
     var akar = $("[data-detektif]");
     if (!akar || !document.body.closest) return;
     if (akar.dataset.fase === "hasil") aturVonis(akar);
-    else aturMain(akar);
+    else {
+      aturMain(akar);
+      aturStopwatch(akar);
+    }
   });
 })();
