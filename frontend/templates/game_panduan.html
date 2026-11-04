@@ -11,7 +11,7 @@
     <span class="meta">Level yang kamu pilih</span>
     <strong class="dt-nama">{{ pilihan.nama }}</strong>
   </div>
-  <p class="redup">{{ pilihan.desk }} Permainan berjalan dari level ini sampai level Sulit.</p>
+  <p class="redup">{{ pilihan.desk }} {% if pilihan.berikut %}Selesai level ini, kamu bisa lanjut ke level {{ pilihan.berikut }}.{% else %}Ini level terakhir.{% endif %}</p>
   <div class="dt-strip-kanan">
     <span class="meta">{{ pilihan.jumlah }} kasus, skor maksimal {{ pilihan.maks|angka }}</span>
     <a href="{{ url_for('game_level') }}">Ganti level</a>

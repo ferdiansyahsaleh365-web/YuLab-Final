@@ -3,8 +3,8 @@
 {% block isi %}
 <div class="dt-kepala">
   <p class="fw-eyebrow">Langkah 1 dari 2 · Detektif Website</p>
-  <h1>Mulai dari level mana?</h1>
-  <p class="pembuka">Permainan berjalan dari level yang kamu pilih sampai level Sulit. Setelah ini kamu akan melihat cara bermain dan aturan poinnya.</p>
+  <h1>Pilih level</h1>
+  <p class="pembuka">Tiap level punya kasusnya sendiri. Selesai satu level, kamu bisa langsung lanjut ke level berikutnya. Setelah ini kamu akan melihat cara bermain dan aturan poinnya.</p>
   {% if aktif %}
   <p class="meta">Kamu masih punya permainan yang belum selesai (level {{ info_level[state.level].nama }}, kasus {{ state.ke + 1 }}). Memulai yang baru akan menggantikannya. <a href="{{ url_for('game_main') }}">Lanjutkan yang lama</a>.</p>
   {% endif %}
@@ -13,7 +13,7 @@
 {# Pilihan dikirim lewat GET ke langkah 2, jadi tidak ada yang tersimpan sebelum pemain menekan Mulai main. #}
 <form method="get" action="{{ url_for('game_panduan') }}">
   <fieldset class="pilih-level dt-pilih">
-    <legend class="sr-only">Pilih level awal</legend>
+    <legend class="sr-only">Pilih level</legend>
     {% for lv in level %}
     <label class="opsi-level">
       <input type="radio" name="level" value="{{ lv.id }}" {% if loop.first %}checked{% endif %}>

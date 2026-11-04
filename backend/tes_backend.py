@@ -345,8 +345,13 @@ teka1 = game.cari("toko-diskon")
 bukti1 = game.alasan_bukti(teka1)
 st = game.mulai("mudah", sekarang=0)
 cek("mulai: level salah ditolak", game.mulai("ekstrem") is None)
-cek("mulai dari Mudah = 7 kasus urut Mudah ke Sulit", len(st["urutan"]) == 7 and [game.cari(i)["level"] for i in st["urutan"]] == ["mudah"] * 2 + ["menengah"] * 2 + ["sulit"] * 3)
-cek("mulai dari Sulit = 3 kasus", len(game.mulai("sulit")["urutan"]) == 3)
+cek("level Mudah hanya berisi 2 kasus mudah", [game.cari(i)["level"] for i in st["urutan"]] == ["mudah"] * 2)
+cek("level Menengah dan Sulit hanya berisi kasusnya sendiri (2 dan 3), tidak ada kasus yang sama antar level",
+    [game.cari(i)["level"] for i in game.mulai("menengah")["urutan"]] == ["menengah"] * 2
+    and [game.cari(i)["level"] for i in game.mulai("sulit")["urutan"]] == ["sulit"] * 3
+    and len({i for lv in ("mudah", "menengah", "sulit") for i in game.daftar_level(lv)}) == len(TEKA_TEKI))
+cek("level berikutnya: mudah -> menengah -> sulit -> tidak ada",
+    game.level_berikutnya("mudah") == "menengah" and game.level_berikutnya("menengah") == "sulit" and game.level_berikutnya("sulit") is None)
 cek("kotak alat: satu alat saja, memakai lagi alat yang sama boleh, alat lain dan nomor asing ditolak",
     game.pakai_alat(st, 0) and game.pakai_alat(st, 0) and not game.pakai_alat(st, 1) and not game.pakai_alat(st, 99)
     and not game.pakai_alat(st, -1) and st["alat"] == 0)
@@ -377,26 +382,38 @@ game.lanjut(st, sekarang=40)                                   # kuota-gratis (p
 cek("kasus baru: jatah kotak alat kembali", st["alat"] is None)
 h = game.jawab(st, "penipuan", sekarang=60)
 cek("salah jenis: phishing dijawab penipuan, setengah poin, nyawa aman", not h["tepat"] and h["nyaris"] and h["poin"] == 50 and st["nyawa"] == 3)
-game.lanjut(st, sekarang=70)                                   # portal-palsu (phishing)
-h = game.jawab(st, "aman", ["pengirim:identitas"], sekarang=100)
+cek("level Mudah selesai setelah 2 kasus", not game.masih_lanjut(st) and game.lanjut(st, sekarang=70) and st["fase"] == "selesai")
+rk = game.rekap(st)
+cek("rekap level Mudah: lulus, 1 tepat dari 2, 6 bukti (5 alasan tepat), 1 alat, flag pertama, tawaran lanjut ke Menengah", not rk["kalah"]
+    and rk["benar"] == 1 and rk["dimainkan"] == 2 and rk["total"] == 2 and rk["bukti_ketemu"] == 6 and rk["alasan_tepat"] == 5
+    and rk["alat"] == 1 and rk["skor"] == 260 and game.flag_didapat(st) == ["YULAB{diskon_90_persen_itu_umpan}"]
+    and rk["pangkat"] == game.pangkat(rk["persen"]) and rk["berikut"] == {"id": "menengah", "nama": "Menengah", "jumlah": 2})
+st = game.mulai("menengah", sekarang=200)                      # portal-palsu (phishing)
+h = game.jawab(st, "aman", ["pengirim:identitas"], sekarang=230)
 cek("jawab keliru: hanya poin bukti, nyawa berkurang", not h["tepat"] and not h["nyaris"] and h["poin"] == 30 and st["nyawa"] == 2)
-game.lanjut(st, sekarang=110)                                  # portal-resmi (aman)
-h = game.jawab(st, "phishing", ["lencana:desak"], sekarang=120)
+game.lanjut(st, sekarang=240)                                  # portal-resmi (aman)
+h = game.jawab(st, "phishing", ["lencana:desak"], sekarang=250)
 cek("kasus aman dicurigai: keliru (bukan salah jenis), salah tandai, poin tidak minus", not h["tepat"] and not h["nyaris"] and h["salah"] == 1
     and h["poin"] == 0 and st["nyawa"] == 1)
-game.lanjut(st, sekarang=130); game.jawab(st, "aman", sekarang=140)   # bank-mirip (phishing): keliru
-cek("nyawa habis: game berakhir walau kasus masih ada", st["nyawa"] == 0 and not game.masih_lanjut(st) and game.lanjut(st) and st["fase"] == "selesai")
+game.lanjut(st, sekarang=260)
+cek("level Menengah selesai dengan nyawa tersisa: tetap boleh lanjut ke Sulit", st["fase"] == "selesai"
+    and game.rekap(st)["berikut"] == {"id": "sulit", "nama": "Sulit", "jumlah": 3})
+st = game.mulai("sulit", sekarang=300)
+for _i in range(3):                                            # semua keliru (bukan salah jenis)
+    game.jawab(st, "phishing" if game.teka_sekarang(st)["jawaban"] == "aman" else "aman", sekarang=310 + _i * 20)
+    game.lanjut(st, sekarang=315 + _i * 20)
 rk = game.rekap(st)
-cek("rekap: kalah, 1 tepat dari 5, 7 bukti (6 alasan tepat), 1 alat dipakai, flag pertama saja, pangkat dari persentase", rk["kalah"]
-    and rk["benar"] == 1 and rk["dimainkan"] == 5 and rk["total"] == 7 and rk["bukti_ketemu"] == 7 and rk["alasan_tepat"] == 6
-    and rk["alat"] == 1 and rk["skor"] == 290 and game.flag_didapat(st) == ["YULAB{diskon_90_persen_itu_umpan}"] and rk["pangkat"] == game.pangkat(rk["persen"]))
+cek("nyawa habis di level Sulit: kalah, tidak ada tawaran level berikutnya", st["nyawa"] == 0 and st["fase"] == "selesai"
+    and rk["kalah"] and rk["berikut"] is None and rk["benar"] == 0 and rk["dimainkan"] == 3)
 cek("pangkat: batas 85, 65, 40", [game.pangkat(x)["nama"] for x in (100, 85, 84, 65, 40, 39, 0)]
     == ["Detektif Legenda"] * 2 + ["Detektif Senior"] * 2 + ["Detektif Junior"] + ["Detektif Magang"] * 2)
 _baru = str(game.mulai("mudah"))
 cek("state game tidak menyimpan kunci jawaban, bukti, alasan, atau flag", "YULAB{" not in _baru and not any(k in _baru for k in KEPUTUSAN)
     and "bukti" not in _baru and not any(k in _baru for k in JENIS_TANDA))
-cek("ringkasan level: skor maksimal = jumlah skor maksimal tiap kasus", game.maks_kasus(teka1) == 280
-    and game.ringkasan_level()[0]["maks"] == sum(game.maks_kasus(t) for t in TEKA_TEKI))
+cek("ringkasan level: skor maksimal = jumlah skor maksimal kasus di level itu, jumlah kasus semua level = semua kasus",
+    game.maks_kasus(teka1) == 280
+    and game.ringkasan_level()[0]["maks"] == sum(game.maks_kasus(game.cari(i)) for i in game.daftar_level("mudah"))
+    and sum(lv["jumlah"] for lv in game.ringkasan_level()) == len(TEKA_TEKI))
 
 # alur lewat halaman
 g = app.test_client(); g.get("/")
@@ -414,12 +431,12 @@ cek("game: level tidak dikenal tidak memulai permainan", g.get("/game/main").sta
 _dep = g.get("/game").get_data(as_text=True)
 cek("mulai permainan: halaman depan hanya tombol ke pilih level (tanpa form level)", 'href="/game/level"' in _dep and 'name="level"' not in _dep and "Hitungan poin" not in _dep)
 _lv = g.get("/game/level").get_data(as_text=True)
-cek("mulai permainan langkah 1: tiga pilihan level, mudah terpilih bawaan", _lv.count('name="level"') == 3 and "Mulai dari level mana?" in _lv
+cek("mulai permainan langkah 1: tiga pilihan level, mudah terpilih bawaan", _lv.count('name="level"') == 3 and "Pilih level" in _lv
     and 'value="mudah" checked' in _lv and "Langkah 1 dari 2" in _lv)
 cek("mulai permainan langkah 1: tidak ada cara bermain atau aturan poin di sini", "Cara bermain" not in _lv and "Aturan poin" not in _lv)
 cek("mulai permainan langkah 1: pilihan dikirim lewat GET ke langkah 2 (tidak menyimpan apa pun)", 'method="get" action="/game/panduan"' in _lv)
 with g.session_transaction() as s_: cek("mulai permainan: membuka langkah 1 tidak memulai game", "game" not in s_)
-for lid, nama, jml in [("mudah", "Mudah", 7), ("menengah", "Menengah", 5), ("sulit", "Sulit", 3)]:
+for lid, nama, jml in [("mudah", "Mudah", 2), ("menengah", "Menengah", 2), ("sulit", "Sulit", 3)]:
     _pd = g.get(f"/game/panduan?level={lid}").get_data(as_text=True)
     cek(f"mulai permainan langkah 2 ({lid}): level, cara bermain, aturan poin, tombol mulai", f'dt-nama">{nama}</strong>' in _pd and f"{jml} kasus" in _pd
         and "Cara bermain" in _pd and "Aturan poin" in _pd and "Langkah 2 dari 2" in _pd
@@ -483,7 +500,7 @@ cek("game: website tiruan diberi tanda ketemu, setengah, terlewat, salah, dan wa
 cek("game: setelah menjawab ketiga alat terlihat, yang dipakai ditandai, tempat kotaknya disebut", h.count("tidak dipakai") == 2 and "kamu pakai" in h
     and "Tersembunyi di poin di halaman" in h and "kamu menemukannya dan memakai Baca ulasan pembeli" in h and "Kamu menandai 1 bagian sebagai wajar" in h)
 cek("game: tidak ada pilihan tanda atau tab setelah menjawab", 'name="tanda"' not in h and "data-tab-bar" not in h)
-urutan_jawaban = ["phishing", "phishing", "aman", "phishing", "penipuan", "aman"]
+urutan_jawaban = ["phishing"]                                 # level Mudah: sisa kuota-gratis
 for kep in urutan_jawaban:
     g.post("/game/lanjut", data={"_t": tg})
     with g.session_transaction() as s_: _id = s_["game"]["urutan"][s_["game"]["ke"]]
@@ -491,17 +508,20 @@ for kep in urutan_jawaban:
 h = g.get("/game/main").get_data(as_text=True)
 cek("game: semua bukti dengan alasan tepat dapat bonus teliti, kasus terakhir menawarkan skor akhir", "Bonus teliti" in h and "Lihat skor akhir" in h)
 with g.session_transaction() as s_: _ukuran = len(app.session_interface.get_signing_serializer(app).dumps(dict(s_)))
-cek("game: session tetap kecil setelah 7 kasus (di bawah 3 KB)", _ukuran < 3000)
+cek("game: session tetap kecil (di bawah 3 KB)", _ukuran < 3000)
 r_ = g.post("/game/lanjut", data={"_t": tg})
 h = g.get("/game/selesai").get_data(as_text=True)
 with g.session_transaction() as s_: _rk = game.rekap(s_["game"])
-cek("game selesai: skor akhir, 7/7 tepat, 7 flag, pangkat, alasan tepat", r_.headers["Location"].endswith("/game/selesai") and "<strong>7/7</strong>" in h
-    and h.count("<code>YULAB{") == 7 and f'<p class="nama-pangkat">{_rk["pangkat"]["nama"]}</p>' in h and _rk["persen"] >= 85
+cek("game selesai: skor akhir level Mudah, 2/2 tepat, 2 flag, pangkat, alasan tepat", r_.headers["Location"].endswith("/game/selesai")
+    and "Level Mudah selesai" in h and "<strong>2/2</strong>" in h
+    and h.count("<code>YULAB{") == 2 and f'<p class="nama-pangkat">{_rk["pangkat"]["nama"]}</p>' in h
     and f'<strong>{_rk["alasan_tepat"]}/{_rk["bukti_ketemu"]}</strong><span>bukti dengan alasan tepat' in h)
+cek("game selesai: tombol lanjut ke level Menengah (form POST dengan token)", "Lanjut ke level Menengah" in h
+    and '<input type="hidden" name="level" value="menengah">' in h and "2 kasus baru menunggu" in h)
 cek("game selesai: /game/main diarahkan ke skor akhir", g.get("/game/main").headers["Location"].endswith("/game/selesai"))
 cek("kartu story Detektif: data kartu ada, kartu.js dimuat, kolom nama tidak pernah dikirim ke server",
     "data-kartu-hasil hidden" in h and 'data-label="HASIL DETEKTIF WEBSITE"' in h and f'data-judul="{_rk["pangkat"]["nama"]}"' in h
-    and """data-baris='[["Keputusan tepat", "7/7"]""" in h and '["Alasannya tepat",' in h and "js/kartu.js" in h and "data-qr=" in h
+    and """data-baris='[["Keputusan tepat", "2/2"]""" in h and '["Alasannya tepat",' in h and "js/kartu.js" in h and "data-qr=" in h
     and "data-nama-kartu" in h and not _re.search(r"<input[^>]*data-nama-kartu[^>]*\bname=", h))
 cek("penilaian: form 1-5 ada di akhir Detektif Website", 'name="asal" value="detektif"' in h and h.count('name="kejelasan"') == 5)
 cek("penilaian: tanpa token ditolak, asal tidak dikenal diabaikan", g.post("/nilai", data={"kejelasan": "5", "asal": "detektif"}).status_code == 400
@@ -524,6 +544,27 @@ cek("papan skor: halaman menampilkan skor", "bRubahb 11" in h and "refresh" not 
 cek("papan skor layar stand: muat ulang otomatis", 'http-equiv="refresh"' in g.get("/game/papan-skor?layar=1").get_data(as_text=True))
 g.post("/game/mulai", data={"_t": tg, "level": "sulit"}); g.post("/game/papan", data={"_t": tg, "nama": "curang"})
 cek("papan skor: permainan yang belum selesai tidak bisa masuk", len(open(papan_skor.FILE, encoding="utf-8").read().splitlines()) == 2)
+# lanjut level lewat tombol di halaman akhir (permainan baru, kasus level Menengah saja)
+# log dimatikan sementara supaya tes statistik stand di bawah tidak ikut berubah
+_tulis_asli = logger.tulis_log
+logger.tulis_log = lambda *a, **k: None
+_l = app.test_client(); _l.get("/")
+with _l.session_transaction() as s_: _tl = s_["csrf"]
+_l.post("/game/mulai", data={"_t": _tl, "level": "menengah"})
+h = _l.get("/game/main").get_data(as_text=True)
+cek("lanjut level: level Menengah mulai dari kasus menengah pertama, 2 kasus", "Verifikasi akun mahasiswa" in h and "Kasus 1 dari 2" in h)
+for _kep in ["aman", "aman"]:                                   # dua-duanya dijawab aman: 1 keliru, 1 tepat
+    _l.post("/game/jawab", data={"_t": _tl, "keputusan": _kep}); _l.post("/game/lanjut", data={"_t": _tl})
+h = _l.get("/game/selesai").get_data(as_text=True)
+cek("lanjut level: selesai Menengah dengan nyawa tersisa menawarkan level Sulit", "Level Menengah selesai" in h and "Lanjut ke level Sulit" in h
+    and '<input type="hidden" name="level" value="sulit">' in h)
+_l.post("/game/mulai", data={"_t": _tl, "level": "sulit"})
+for _kep in ["aman", "aman", "phishing"]:                        # semua keliru: nyawa habis
+    _l.post("/game/jawab", data={"_t": _tl, "keputusan": _kep}); _l.post("/game/lanjut", data={"_t": _tl})
+h = _l.get("/game/selesai").get_data(as_text=True)
+cek("lanjut level: nyawa habis menawarkan ulangi level, level terakhir tanpa tombol lanjut", "Nyawa habis" in h and "Ulangi level Sulit" in h
+    and "Lanjut ke level" not in h)
+logger.tulis_log = _tulis_asli
 # kasus tersulit dengan profil sosmed (level Sulit: bank-mirip, lalu lowongan-kerja)
 g.post("/game/jawab", data={"_t": tg, "keputusan": "phishing"}); g.post("/game/lanjut", data={"_t": tg})
 h = g.get("/game/main").get_data(as_text=True)

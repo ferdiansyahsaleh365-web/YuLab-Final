@@ -9,6 +9,10 @@
 #   -> tepat: flag + poin | jenisnya keliru (phishing <-> penipuan): setengah poin, nyawa aman
 #      | keliru: simulasi akibat + nyawa berkurang
 #   -> masih ada kasus dan nyawa? ya: kasus berikutnya | tidak: skor akhir, pangkat, papan skor
+#   -> level selesai dengan nyawa tersisa: tombol "Lanjut ke level berikutnya" (permainan baru di level itu)
+#
+# Tiap level hanya berisi kasus level itu sendiri (Mudah 2, Menengah 2, Sulit 3), supaya memilih level
+# yang berbeda memang memberi kasus yang berbeda.
 #
 # Semua fungsi di sini menerima dan mengembalikan dict "state" biasa, supaya mudah dites.
 # State disimpan di session dan hanya berisi angka dan id. Kunci jawaban dan daftar bukti TIDAK pernah
@@ -18,7 +22,7 @@ import time
 
 from ide.game import JENIS_TANDA, KEPUTUSAN, LEVEL, TEKA_TEKI
 
-VERSI = 3                            # naikkan kalau isi state berubah, supaya permainan lama di session dibuang
+VERSI = 4                            # naikkan kalau isi state berubah, supaya permainan lama di session dibuang
 URUTAN_LEVEL = ["mudah", "menengah", "sulit"]
 NYAWA_AWAL = 3
 BONUS_CEPAT = [(90, 20), (150, 10)]  # dijawab dalam 90 detik: +20% poin dasar, dalam 150 detik: +10%
@@ -141,10 +145,15 @@ def id_bisa_ditandai(teka):
 
 # ---------- Level dan skor maksimal ----------
 
-def daftar_mulai_dari(level):
-    """Kasus dari level yang dipilih sampai level tersulit, urut Mudah ke Sulit."""
-    mulai = URUTAN_LEVEL.index(level)
-    return [t["id"] for lv in URUTAN_LEVEL[mulai:] for t in TEKA_TEKI if t["level"] == lv]
+def daftar_level(level):
+    """Kasus milik satu level saja, urut sesuai TEKA_TEKI."""
+    return [t["id"] for t in TEKA_TEKI if t["level"] == level]
+
+
+def level_berikutnya(level):
+    """Id level sesudah level ini (mudah -> menengah -> sulit), atau None kalau sudah level terakhir."""
+    i = URUTAN_LEVEL.index(level)
+    return URUTAN_LEVEL[i + 1] if i + 1 < len(URUTAN_LEVEL) else None
 
 
 def maks_kasus(teka):
@@ -154,13 +163,17 @@ def maks_kasus(teka):
 
 
 def maks_level(level):
-    return sum(maks_kasus(cari(i)) for i in daftar_mulai_dari(level))
+    return sum(maks_kasus(cari(i)) for i in daftar_level(level))
 
 
 def ringkasan_level():
-    """Info tiap pilihan level untuk halaman awal game: jumlah kasus dan skor maksimal."""
-    return [{"id": lv, "nama": LEVEL[lv]["nama"], "desk": LEVEL[lv]["desk"], "jumlah": len(daftar_mulai_dari(lv)),
-             "maks": maks_level(lv)} for lv in URUTAN_LEVEL]
+    """Info tiap pilihan level untuk halaman awal game: jumlah kasus, skor maksimal, dan level sesudahnya."""
+    hasil = []
+    for lv in URUTAN_LEVEL:
+        berikut = level_berikutnya(lv)
+        hasil.append({"id": lv, "nama": LEVEL[lv]["nama"], "desk": LEVEL[lv]["desk"], "jumlah": len(daftar_level(lv)),
+                      "maks": maks_level(lv), "berikut": LEVEL[berikut]["nama"] if berikut else None})
+    return hasil
 
 
 # ---------- Jalannya permainan ----------
@@ -172,7 +185,7 @@ def mulai(level, sekarang=None):
     return {
         "v": VERSI,
         "level": level,
-        "urutan": daftar_mulai_dari(level),
+        "urutan": daftar_level(level),
         "ke": 0,               # nomor kasus yang sedang dimainkan (mulai 0)
         "fase": "main",        # main: sedang menyelidiki, hasil: sudah menjawab, selesai: game berakhir
         "skor": 0,
@@ -356,8 +369,11 @@ def rekap(state):
                       "salah": salah, "jawaban": KEPUTUSAN[teka["jawaban"]]["nama"], "flag": teka["flag"] if tepat else None})
     maks = maks_level(state["level"])
     persen = min(100, state["skor"] * 100 // maks) if maks else 0
+    kalah = state["nyawa"] <= 0
+    lanjut = None if kalah else level_berikutnya(state["level"])
     return {"skor": state["skor"], "benar": sum(1 for b in baris if b["tepat"]), "dimainkan": len(baris),
-            "total": len(state["urutan"]), "nyawa": state["nyawa"], "kalah": state["nyawa"] <= 0, "baris": baris,
+            "total": len(state["urutan"]), "nyawa": state["nyawa"], "kalah": kalah, "baris": baris,
+            "berikut": {"id": lanjut, "nama": LEVEL[lanjut]["nama"], "jumlah": len(daftar_level(lanjut))} if lanjut else None,
             "level": LEVEL[state["level"]]["nama"], "maks": maks, "persen": persen, "pangkat": pangkat(persen),
             "bukti_ketemu": sum(b["ketemu"] for b in baris), "bukti_total": sum(b["jumlah_bukti"] for b in baris),
             "alasan_tepat": sum(b["penuh"] for b in baris), "alat": sum(b["alat"] for b in baris)}

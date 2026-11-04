@@ -9,7 +9,7 @@
 #   sort -t, -k3,3nr linux/data/papan-skor.csv | head      (skor tertinggi)
 # Folder linux/data berizin 700 dan file berizin 600 (hanya pemilik, yaitu user aplikasi, yang bisa membaca).
 # Yang disimpan hanya: tanggal, nama tampilan pilihan pemain (atau Anonim-xxxx), skor, jumlah benar,
-# jumlah teka-teki, dan level awal. Tidak ada alamat IP, ID sesi, atau data pribadi lain.
+# jumlah teka-teki, dan level. Tidak ada alamat IP, ID sesi, atau data pribadi lain.
 
 import csv
 import os
