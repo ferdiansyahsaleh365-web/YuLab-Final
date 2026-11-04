@@ -39,6 +39,7 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 - Lebar halaman: `--lebar` 1320 px untuk game dan beranda, `--lebar-sedang` 920 px untuk tools dan form, `--lebar-baca` 760 px untuk teks materi. Menu garis tiga dipakai sampai lebar layar 1080 px.
 - Bilah status game yang menempel saat digulir (`.hud`, tinggi menu diukur `aturTinggiNav()` di `yulab.js`) dan timer naik Detektif Website (`aturStopwatch()` di `detektif.js`).
 - Versi aplikasi (PWA): ikon aplikasi di `static/img/logo/`, service worker `static/js/sw.js`, halaman `offline.html`, tombol "Instal aplikasi" (`aturAplikasi()` di `yulab.js`, CSS bagian 15).
+- Kursor YuLab (CSS bagian 20): panah toska di seluruh website, tangan di tombol dan tautan, kaca pembesar di bagian yang bisa diperiksa. Hanya untuk perangkat ber-mouse, di HP tetap kursor bawaan. Gambar di `static/img/kursor/`, dibuat dengan `python3 frontend/alat/buat_kursor.py`.
 
 **Back End**
 - Rute halaman, penilaian kejelasan di akhir game (`/nilai`), dan pengalihan alamat kuis lama ke `/game` (`app.py`).
