@@ -53,6 +53,7 @@
       <a href="{{ url_for('tools') }}"{% if ep == 'tools' or ep.startswith('tool_') %} aria-current="page"{% endif %}>Tools</a>
       <a href="{{ url_for('tentang') }}"{% if ep == 'tentang' %} aria-current="page"{% endif %}>Tentang</a>
       <a href="{{ url_for('tim') }}"{% if ep == 'tim' %} aria-current="page"{% endif %}>Tim Kami</a>
+      <a href="{{ url_for('halaman_masukan') }}"{% if ep == 'halaman_masukan' %} aria-current="page"{% endif %}>Masukan</a>
     </nav>
     <div class="kanan">
       {% if pakai_efek %}
@@ -95,7 +96,7 @@
   {% if admin_aktif %}
   <div class="bilah-admin">
     <span>Mode admin</span>
-    <a href="{{ url_for('admin_dasbor') }}">Dasbor</a>
+    <a href="{{ url_for('admin_dasbor') }}">Panel admin</a>
     <form method="post" action="{{ url_for('admin_keluar') }}"><input type="hidden" name="_t" value="{{ csrf }}"><button type="submit">Keluar</button></form>
   </div>
   {% endif %}

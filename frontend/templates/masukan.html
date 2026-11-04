@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Masukan{% endblock %}
+{% set arti = {1: "Kurang", 2: "Lumayan", 3: "Cukup", 4: "Bagus", 5: "Keren banget"} %}
+{% block isi %}
+{# Halaman Masukan: rating 1-5, bagian yang dinilai, dan saran opsional (backend/app.py halaman_masukan).
+   Saran hanya dibaca admin. Halaman ini hanya menampilkan rata-rata dan jumlahnya. #}
+<div class="tata-masukan">
+  <section class="kartu-masukan" aria-labelledby="judul-masukan">
+    <p class="fw-eyebrow">Bantu YuLab jadi lebih baik</p>
+    <h1 id="judul-masukan">Kasih masukan</h1>
+    {% if sudah %}
+    <div class="kotak terima-kasih">
+      <p><strong>Terima kasih, masukanmu sudah kami terima!</strong></p>
+      <p class="redup">Saranmu dibaca langsung oleh Tim Cyber Sentry. Satu masukan per kunjungan ya.</p>
+      <p><a class="btn ghost kecil" href="{{ url_for('game_awal') }}">Main Detektif Website</a>
+         <a class="btn ghost kecil" href="{{ url_for('fw_gerbang') }}">Main Human Firewall</a></p>
+    </div>
+    {% else %}
+    <p class="redup">Tanpa nama dan tanpa login. Pilih bintang, pilih bagian yang kamu nilai, lalu tulis saran kalau mau.</p>
+    {% if galat %}<p class="pesan galat" role="alert">{{ galat }}</p>{% endif %}
+    <form method="post" action="{{ url_for('halaman_masukan') }}" class="form form-masukan">
+      <input type="hidden" name="_t" value="{{ csrf }}">
+      <fieldset class="pilih-bintang">
+        <legend>Seberapa suka kamu dengan YuLab?</legend>
+        <div class="baris-bintang">
+          {% for n in range(1, 6) %}
+          <label title="{{ n }} bintang: {{ arti[n] }}"><input type="radio" name="bintang" value="{{ n }}" required><span aria-hidden="true">★</span><span class="sr-only">{{ n }} bintang, {{ arti[n] }}</span></label>
+          {% endfor %}
+        </div>
+        <p class="ket-bintang" aria-hidden="true"><span data-n="0">Ketuk bintangnya</span>{% for n in range(1, 6) %}<span data-n="{{ n }}">{{ arti[n] }}</span>{% endfor %}</p>
+      </fieldset>
+      <fieldset class="pilih-bagian">
+        <legend>Bagian yang kamu nilai</legend>
+        <div class="chip-pilihan">
+          {% for kunci, nama in bagian.items() %}
+          <label><input type="radio" name="bagian" value="{{ kunci }}" required{% if kunci == awal %} checked{% endif %}><span>{{ nama }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <label for="saran">Saran atau kesan (opsional)</label>
+      <textarea id="saran" name="saran" rows="4" maxlength="{{ maks }}" placeholder="Contoh: kasus yang paling seru, bagian yang bikin bingung, atau ide fitur baru">{{ saran }}</textarea>
+      <p class="meta">Maksimal {{ maks }} karakter. Jangan tulis nama, nomor HP, email, atau password. Kalau tertulis, email, nomor, dan tautan otomatis disamarkan.</p>
+      {# kolom jebakan bot: disembunyikan dari pengunjung, kalau terisi masukan diabaikan #}
+      <div class="sr-only" aria-hidden="true"><label>Situs web <input name="situs" tabindex="-1" autocomplete="off"></label></div>
+      <button class="btn" type="submit">Kirim masukan</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <aside class="kartu-masukan ringkas-masukan" aria-labelledby="judul-ringkas">
+    <h2 id="judul-ringkas">Kata pengunjung</h2>
+    {% if ringkas.jumlah %}
+    <p class="rata-bintang"><strong>{{ ringkas.rata|desimal }}</strong><span class="bintang-kecil" aria-hidden="true">★</span>
+      <span class="redup">dari {{ ringkas.jumlah|angka }} masukan</span></p>
+    <ul class="sebaran" aria-label="Sebaran bintang">
+      {% for b, n in ringkas.per_bintang.items() %}
+      <li><span>{{ b }} ★</span><span class="batang"><i style="width: {{ (100 * n / ringkas.jumlah)|round(0)|int }}%"></i></span><span>{{ n }}</span></li>
+      {% endfor %}
+    </ul>
+    {% if ringkas.per_bagian %}
+    <h3>Per bagian</h3>
+    <ul class="daftar-ringan">
+      {% for p in ringkas.per_bagian %}<li><span>{{ p.nama }}</span><span>{{ p.rata|desimal }} ★ <span class="redup">({{ p.jumlah }})</span></span></li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% else %}
+    <p class="redup">Belum ada masukan. Jadilah yang pertama!</p>
+    {% endif %}
+    <p class="meta">Isi saran hanya dibaca tim pengembang dan tidak ditampilkan di sini.</p>
+  </aside>
+</div>
+{% endblock %}

@@ -46,6 +46,15 @@
   }
 
   // ---------- 2. Menu HP dan panel karakter (hanya satu yang terbuka) ----------
+  // Tinggi bilah navigasi disimpan di CSS (--tinggi-nav), supaya bilah status game menempel tepat di bawahnya.
+  function aturTinggiNav() {
+    var nav = $(".nav");
+    if (!nav) return;
+    function ukur() { document.documentElement.style.setProperty("--tinggi-nav", nav.offsetHeight + "px"); }
+    ukur();
+    window.addEventListener("resize", ukur);
+  }
+
   function aturMenu() {
     var toggle = $("#menu-toggle"), menu = $("#nav-menu"), btn = $("#avatar-btn"), panel = $("#panel");
     if (!toggle || !menu || !btn || !panel) return;
@@ -72,7 +81,7 @@
       if (!e.target.closest("#nav-menu") && !e.target.closest("#menu-toggle")) tutupMenu();
     });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") { tutupMenu(); tutupPanel(); } });
-    window.addEventListener("resize", function () { if (window.innerWidth > 700) tutupMenu(); });
+    window.addEventListener("resize", function () { if (window.innerWidth > 1080) tutupMenu(); });
   }
 
   // ---------- 3. Pesan singkat jadi toast yang hilang sendiri ----------
@@ -199,6 +208,7 @@
     aturPembuka();
     aturTema();
     aturMenu();
+    aturTinggiNav();
     aturToast();
     aturPeriksaLink();
     aturMateri();

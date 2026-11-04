@@ -1,0 +1,64 @@
+{% extends "base_admin.html" %}
+{% block title %}Masukan{% endblock %}
+{% block isi %}
+<div class="admin">
+  <div class="admin-kepala">
+    <div>
+      <p class="fw-eyebrow">Panel admin</p>
+      <h1>Masukan pengunjung</h1>
+    </div>
+    <a class="btn ghost kecil" href="{{ url_for('admin_unduh_masukan') }}">Unduh CSV</a>
+  </div>
+  <p class="meta">Dari <code>linux/data/masukan.csv</code> (izin 600). Email, nomor, dan tautan di saran sudah disamarkan saat disimpan.
+    <a href="{{ url_for('halaman_masukan') }}" target="_blank" rel="noopener">Lihat halaman publik ↗</a></p>
+
+  <div class="grid-statistik">
+    <div class="kartu-angka"><span class="angka">{{ ringkas.rata|desimal }}</span><span>rata-rata bintang dari {{ ringkas.jumlah }} masukan</span></div>
+    <div class="kartu-angka"><span class="angka">{{ ringkas.dengan_saran }}</span><span>masukan berisi saran</span></div>
+    {% for p in ringkas.per_bagian %}
+    <div class="kartu-angka"><span class="angka">{{ p.rata|desimal }}</span><span>{{ p.nama }} ({{ p.jumlah }} masukan)</span></div>
+    {% endfor %}
+  </div>
+
+  <section aria-labelledby="judul-daftar-masukan">
+    <h2 id="judul-daftar-masukan">Daftar masukan</h2>
+    <form method="get" action="{{ url_for('admin_masukan') }}" class="baris-form">
+      <label class="sr-only" for="saring-bagian">Bagian</label>
+      <select id="saring-bagian" name="bagian">
+        <option value="">Semua bagian</option>
+        {% for kunci, nama in bagian.items() %}<option value="{{ kunci }}"{% if kunci == pilih %} selected{% endif %}>{{ nama }}</option>{% endfor %}
+      </select>
+      <label class="centang"><input type="checkbox" name="saran" value="ada"{% if hanya_saran %} checked{% endif %}> Hanya yang berisi saran</label>
+      <button class="btn ghost kecil" type="submit">Saring</button>
+    </form>
+    {% if daftar %}
+    <p class="meta">{{ jumlah_tampil }} masukan{% if jumlah_tampil > daftar|length %}, menampilkan {{ daftar|length }} terbaru{% endif %}. Yang paling baru di atas.</p>
+    <div class="gulir-tabel">
+    <table class="tabel tabel-masukan">
+      <thead><tr><th>Waktu</th><th>Bintang</th><th>Bagian</th><th>Saran</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+      <tbody>
+        {% for m in daftar %}
+        <tr>
+          <td>{{ m.tanggal }}</td>
+          <td><span class="bintang-tabel" aria-label="{{ m.bintang }} bintang">{{ '★' * m.bintang }}<span class="redup">{{ '★' * (5 - m.bintang) }}</span></span></td>
+          <td>{{ bagian[m.bagian] }}</td>
+          <td>{% if m.saran %}{{ m.saran }}{% else %}<span class="redup">(tanpa saran)</span>{% endif %}</td>
+          <td>
+            <form method="post" action="{{ url_for('admin_hapus_masukan') }}">
+              <input type="hidden" name="_t" value="{{ csrf }}">
+              <input type="hidden" name="baris" value="{{ m.baris }}">
+              <input type="hidden" name="tanggal" value="{{ m.tanggal }}">
+              <button class="btn ghost kecil" type="submit" aria-label="Hapus masukan {{ m.tanggal }}">Hapus</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p>Belum ada masukan{% if pilih or hanya_saran %} yang cocok dengan saringan ini{% endif %}.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

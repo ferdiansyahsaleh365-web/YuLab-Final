@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  {# Tata letak khusus panel admin: tanpa menu game, karakter, suara, dan animasi pembuka.
+     Halaman admin hanya bisa dibuka setelah login (perlu_admin di backend/app.py). #}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Admin{% endblock %} | Panel admin YuLab</title>
+  <script>
+    (function () {
+      var t = "dark";
+      try { t = localStorage.getItem("tema") || "dark"; } catch (e) {}
+      document.documentElement.dataset.theme = t;
+      document.documentElement.classList.add("js");
+    })();
+  </script>
+  <link rel="icon" href="{{ url_for('static', filename='img/logo/yulab-ikon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/yulab.js') }}" defer></script>
+</head>
+<body class="halaman-admin">
+  {% set ep = request.endpoint or '' %}
+  <header class="admin-atas">
+    <a class="brand" href="{{ url_for('admin_dasbor') }}">{% include "_logo.html" %}<span class="lencana-admin">Panel admin</span></a>
+    <div class="kanan">
+      <button id="tema" class="ikon" type="button" aria-label="Ganti ke tema terang">
+        <svg class="ikon-matahari" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="ikon-bulan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      </button>
+      {% if admin_aktif %}
+      <form method="post" action="{{ url_for('admin_keluar') }}">
+        <input type="hidden" name="_t" value="{{ csrf }}">
+        <button class="btn ghost kecil" type="submit">Keluar</button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="admin-tata{% if not admin_aktif %} tanpa-menu{% endif %}">
+    {% if admin_aktif %}
+    <nav class="admin-menu" aria-label="Menu admin">
+      <a href="{{ url_for('admin_dasbor') }}"{% if ep == 'admin_dasbor' %} aria-current="page"{% endif %}>Statistik</a>
+      <a href="{{ url_for('admin_papan') }}"{% if ep == 'admin_papan' %} aria-current="page"{% endif %}>Papan skor</a>
+      <a href="{{ url_for('admin_log') }}"{% if ep == 'admin_log' %} aria-current="page"{% endif %}>Log aktivitas</a>
+      <a href="{{ url_for('admin_masukan') }}"{% if ep == 'admin_masukan' %} aria-current="page"{% endif %}>Masukan</a>
+      <span class="pemisah" aria-hidden="true"></span>
+      <a href="{{ url_for('stand') }}" target="_blank" rel="noopener">Layar stand ↗</a>
+      <a href="{{ url_for('beranda') }}" target="_blank" rel="noopener">Lihat website ↗</a>
+    </nav>
+    {% endif %}
+    <main class="admin-isi">
+      {% with daftar_pesan = get_flashed_messages() %}{% if daftar_pesan %}
+      <div class="pesan-flash" role="status">{% for m in daftar_pesan %}<p class="pesan">{{ m }}</p>{% endfor %}</div>
+      {% endif %}{% endwith %}
+      {% for p in peringatan or [] %}<p class="pesan galat">{{ p }}</p>{% endfor %}
+      {% block isi %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

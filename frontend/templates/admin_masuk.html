@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base_admin.html" %}
 {% block title %}Masuk admin{% endblock %}
 {% block isi %}
 <div class="sempit admin-masuk">
@@ -19,5 +19,6 @@
   </form>
   <p class="meta">Pengunjung tidak perlu login. Salah password 5 kali dalam 15 menit membuat login dikunci sementara.</p>
   {% endif %}
+  <p><a href="{{ url_for('beranda') }}">&larr; Kembali ke website</a></p>
 </div>
 {% endblock %}

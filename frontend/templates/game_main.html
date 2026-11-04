@@ -60,6 +60,20 @@
     <span>Level {{ level.nama }}</span>
     <span>Kasus {{ state.ke + 1 }} dari {{ state.urutan|length }}</span>
     <span>Skor {{ state.skor|angka }}</span>
+    {% if not hasil %}
+    {# timer naik: lama menyelidiki dan sisa waktu bonus cepat. Tanpa JavaScript angkanya tetap (waktu saat halaman dibuka). #}
+    <span title="Bonus cepat berlaku kalau keputusanmu tepat" class="timer timer-naik{% if not bonus %} habis{% elif bonus.persen < bonus_cepat[0][1] %} waspada{% endif %}" data-stopwatch
+          data-detik="{{ detik }}" data-bonus='{{ bonus_cepat|tojson }}'>
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <circle class="timer-dasar" cx="18" cy="18" r="15.5"/>
+        <circle class="timer-isi" cx="18" cy="18" r="15.5" pathLength="100" style="stroke-dashoffset: {{ '%.1f'|format(100 - 100 * bonus.sisa / bonus.lebar) if bonus else 100 }}"/>
+      </svg>
+      <span class="timer-waktu" data-sw-waktu>{{ '%d:%02d'|format(detik // 60, detik % 60) }}</span>
+      <span class="timer-label" data-sw-label>{% if bonus %}bonus +{{ bonus.persen }}%: {{ bonus.sisa }} dtk lagi{% else %}bonus cepat lewat{% endif %}</span>
+    </span>
+    {% else %}
+    <span class="timer selesai">Selesai dalam {{ '%d:%02d'|format(hasil.detik // 60, hasil.detik % 60) }}</span>
+    {% endif %}
     <span class="nyawa" aria-label="Nyawa {{ state.nyawa }} dari {{ nyawa_awal }}">
       {% for i in range(nyawa_awal) %}<span class="hati{% if i >= state.nyawa %} kosong{% endif %}{% if hasil and not hasil.tepat and not hasil.nyaris and i == state.nyawa %} baru-hilang{% endif %}" aria-hidden="true">{% if i < state.nyawa %}&#9829;{% else %}&#9825;{% endif %}</span>{% endfor %}
     </span>

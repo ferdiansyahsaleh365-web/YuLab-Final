@@ -52,9 +52,12 @@ MATERI = {'id': 'investigasi',
                    'Cocokkan dengan klaim situs']},
          {'judul': '7.4 Analisis pesan scam dan menarik kesimpulan',
           'tingkat': 'Pendalaman',
-          'isi': ['Tool analisis pesan menandai kata-kata pancingan, menghitung skor berbobot, dan '
-                  'memeriksa tautan di dalam pesan. Tool ini bekerja dengan aturan kata kunci, '
-                  'jadi bisa terkecoh oleh ejaan yang diubah dan tidak memahami konteks. Anggap '
+          'isi': ['Tool analisis pesan mencari tanda bahaya yang sama dengan alasan di game Detektif Website '
+                  '(kata-kata mendesak, identitas meragukan, minta data rahasia, minta uang, terlalu bagus, '
+                  'menutupi jejak) ditambah tautan berbahaya. Tiap tanda punya bobot, dan kombinasi yang khas '
+                  'penipuan (misalnya hadiah tapi harus bayar dulu) menambah skor. Tautan di dalam pesan ikut diperiksa.',
+                  'Tool ini tetap bekerja dengan aturan, bukan AI. Angka penyamar huruf (h4d14h) sudah dikenali, '
+                  'tapi ejaan yang sangat aneh bisa lolos dan konteks tidak dipahami seperti manusia. Anggap '
                   'hasilnya sebagai tanda awal, bukan putusan.',
                   'Alur investigasi yang baik: baca pesan, jalankan analisis pesan, periksa tautan '
                   'di VirusTotal, cek usia domain lewat WHOIS, lalu verifikasi ke kanal resmi. '

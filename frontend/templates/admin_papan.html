@@ -1,0 +1,55 @@
+{% extends "base_admin.html" %}
+{% block title %}Papan skor{% endblock %}
+{% block isi %}
+<div class="admin">
+  <div class="admin-kepala">
+    <div>
+      <p class="fw-eyebrow">Panel admin</p>
+      <h1>Papan skor</h1>
+    </div>
+  </div>
+  <nav class="admin-lompat" aria-label="Papan skor">
+    {% for jenis in ['detektif', 'firewall'] %}<a href="#papan-{{ jenis }}">{{ nama_papan[jenis] }}</a>{% endfor %}
+  </nav>
+
+  {% for jenis in ['detektif', 'firewall'] %}
+  <section id="papan-{{ jenis }}" aria-labelledby="judul-papan-{{ jenis }}">
+    <h2 id="judul-papan-{{ jenis }}">{{ nama_papan[jenis] }}</h2>
+    <p class="meta">{{ jumlah[jenis] }} skor tersimpan{% if jumlah[jenis] > 100 %}, menampilkan 100 tertinggi{% endif %}.
+      <a href="{{ url_for('fw_papan_skor' if jenis == 'firewall' else 'game_papan_skor') }}" target="_blank" rel="noopener">Lihat halaman publik ↗</a></p>
+    {% if papan[jenis] %}
+    <div class="gulir-tabel">
+    <table class="tabel">
+      <thead><tr><th>Peringkat</th><th>Nama</th><th>Skor</th><th>Waktu</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+      <tbody>
+        {% for r in papan[jenis] %}
+        <tr>
+          <td>{{ r.peringkat }}</td><td>{{ r.nama }}</td><td>{{ r.skor }}</td><td>{{ r.tanggal }}</td>
+          <td>
+            <form method="post" action="{{ url_for('admin_hapus_skor', jenis=jenis) }}">
+              <input type="hidden" name="_t" value="{{ csrf }}">
+              <input type="hidden" name="baris" value="{{ r.baris }}">
+              <input type="hidden" name="nama" value="{{ r.nama }}">
+              <input type="hidden" name="skor" value="{{ r.skor }}">
+              <button class="btn ghost kecil" type="submit" aria-label="Hapus skor {{ r.nama }} {{ r.skor }}">Hapus</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p>Papan skor ini masih kosong.</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('admin_reset_papan', jenis=jenis) }}" class="kotak zona-bahaya">
+      <input type="hidden" name="_t" value="{{ csrf }}">
+      <strong>Kosongkan papan skor {{ nama_papan[jenis] }}</strong>
+      <p class="redup">Isi lamanya dicadangkan dulu ke <code>linux/data/cadangan/</code> (tar.gz + sha256, izin 600).</p>
+      <label class="centang"><input type="checkbox" name="yakin" value="ya" required> Saya yakin ingin mengosongkan papan skor ini</label>
+      <button class="btn bahaya kecil" type="submit">Kosongkan papan skor</button>
+    </form>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

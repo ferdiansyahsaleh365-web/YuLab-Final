@@ -33,6 +33,15 @@ echo "--- Penilaian kejelasan di akhir game (1 sampai 5) ---"
 echo "Jumlah penilaian         : $(ambil_angka penilaian kejelasan | wc -l)"
 echo "Rata-rata kejelasan      : $(ambil_angka penilaian kejelasan | rata)"
 echo
+echo "--- Masukan pengunjung (menu Masukan, 1 sampai 5 bintang) ---"
+echo "Masukan dikirim          : $(ambil_angka masukan bintang | wc -l)"
+echo "Rata-rata bintang        : $(ambil_angka masukan bintang | rata)"
+echo "Bagian yang paling sering dinilai:"
+awk -F ' [|] ' '$3 == "masukan" && match($4, /bagian=[a-z]+/) {
+    print substr($4, RSTART + 7, RLENGTH - 7)
+  }' "$LOG" | sort | uniq -c | sort -rn | awk '{printf "  %-16s %d kali\n", $2, $1}'
+echo "(Isi saran tidak ada di log. Baca di panel admin atau linux/data/masukan.csv)"
+echo
 echo "--- Game Detektif Website ---"
 echo "Permainan dimulai        : $(grep -cF '| game-mulai |' "$LOG")"
 echo "Permainan selesai        : $(grep -cF '| game-selesai |' "$LOG")"
