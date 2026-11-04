@@ -1,27 +1,58 @@
 {% extends "base.html" %}
 {% block title %}Detektif Website{% endblock %}
 {% block isi %}
-<div class="sempit">
-  <h1>Detektif Website</h1>
-  <p class="pembuka">Pesan dan website tiruan menunggumu. Periksa, tandai buktinya, lalu putuskan apakah itu aman, phishing, atau penipuan. Keputusan yang tepat memberimu flag <code>YULAB{...}</code>.</p>
+{# Tata letak dua kolom selebar layar, sama dengan gerbang Human Firewall: teks rata kiri, ilustrasi di kanan. #}
+<div class="dt-gerbang">
+  <div class="dt-intro">
+    <p class="fw-eyebrow">Game · Detektif Website</p>
+    <h1>Pesan ini asli atau jebakan?</h1>
+    <p class="pembuka">Pesan dan website tiruan menunggumu. Periksa, tandai buktinya, lalu putuskan apakah itu aman, phishing, atau penipuan. Keputusan yang tepat memberimu flag <code>YULAB{...}</code>.</p>
+    <ul class="dt-fakta">
+      <li><strong>{{ info_level|length }}</strong> level</li>
+      <li><strong>3</strong> keputusan: aman, phishing, penipuan</li>
+      <li><strong>{{ nyawa }}</strong> nyawa</li>
+    </ul>
 
-  {% if aktif %}
-  <div class="kotak">
-    <strong>Permainanmu belum selesai.</strong>
-    <p class="redup">Level {{ info_level[state.level].nama }}, kasus {{ state.ke + 1 }} dari {{ state.urutan|length }}, skor {{ state.skor|angka }}.</p>
-    <a class="btn" href="{{ url_for('game_main') }}">Lanjutkan permainan</a>
+    {% if aktif %}
+    <div class="kotak">
+      <strong>Permainanmu belum selesai.</strong>
+      <p class="redup">Level {{ info_level[state.level].nama }}, kasus {{ state.ke + 1 }} dari {{ state.urutan|length }}, skor {{ state.skor|angka }}.</p>
+      <a class="btn" href="{{ url_for('game_main') }}">Lanjutkan permainan</a>
+    </div>
+    {% endif %}
+
+    <div class="aksi">
+      <a class="btn" href="{{ url_for('game_level') }}">{% if aktif %}Mulai permainan baru{% else %}Mulai Permainan{% endif %}</a>
+      <a class="btn ghost" href="{{ url_for('game_papan_skor') }}">Lihat papan skor</a>
+    </div>
+    <p class="meta">Di akhir permainan kamu mendapat pangkat detektif dan kartu untuk dibagikan ke story. Semua merek, nama, nomor, aplikasi, dan alamat di game ini fiktif, dan isian di website tiruan tidak bisa diketik.</p>
   </div>
-  {% endif %}
 
-  <div class="aksi">
-    <a class="btn" href="{{ url_for('game_level') }}">{% if aktif %}Mulai permainan baru{% else %}Mulai Permainan{% endif %}</a>
-    <a class="btn ghost" href="{{ url_for('game_papan_skor') }}">Lihat papan skor</a>
-  </div>
-  <p class="redup">Di akhir permainan kamu mendapat pangkat detektif dan kartu untuk dibagikan ke story. Semua merek, nama, nomor, aplikasi, dan alamat di game ini fiktif, dan isian di website tiruan tidak bisa diketik.</p>
-
-  <a class="kotak fw-ajakan" href="{{ url_for('fw_gerbang') }}">
-    <strong>Game lain: Human Firewall Challenge</strong>
-    <span class="redup">Buka gerbang, pilih tokoh dengan kemampuan berbeda, lewati level password, MFA, dan privasi, lalu kalahkan bos deepfake.</span>
-  </a>
+  {# Jendela browser tiruan dengan alamat mencurigakan dan kaca pembesar. Warna dari variabel tema, jadi ikut mode gelap/terang. #}
+  <svg class="dt-visual" viewBox="0 0 440 380" role="img" aria-label="Kaca pembesar memeriksa alamat website tiruan yang mencurigakan" focusable="false">
+    <rect class="v-jendela" x="16" y="24" width="360" height="270" rx="18"/>
+    <path class="v-bar" d="M17 68 V42 a17 17 0 0 1 17 -17 H358 a17 17 0 0 1 17 17 V68 Z"/>
+    <circle class="v-titik" cx="40" cy="46" r="5"/>
+    <circle class="v-titik" cx="58" cy="46" r="5"/>
+    <circle class="v-titik" cx="76" cy="46" r="5"/>
+    <rect class="v-url" x="96" y="33" width="262" height="26" rx="13"/>
+    <text class="v-url-teks" x="112" y="50">diskon-hp-batam<tspan class="v-bahaya-teks">.xyz</tspan>/promo</text>
+    <rect class="v-garis" x="44" y="98" width="190" height="16" rx="8"/>
+    <rect class="v-garis-tipis" x="44" y="128" width="290" height="10" rx="5"/>
+    <rect class="v-garis-tipis" x="44" y="148" width="250" height="10" rx="5"/>
+    <rect class="v-tombol" x="44" y="178" width="130" height="38" rx="12"/>
+    <rect class="v-isian" x="44" y="236" width="200" height="30" rx="8"/>
+    <g class="v-kaca">
+      <circle class="v-lensa" cx="292" cy="198" r="62"/>
+      <line class="v-gagang" x1="336" y1="242" x2="404" y2="320"/>
+      <circle class="v-bahaya" cx="292" cy="198" r="22"/>
+      <text class="v-tanda" x="292" y="209" text-anchor="middle">!</text>
+    </g>
+  </svg>
 </div>
+
+<a class="kotak fw-ajakan" href="{{ url_for('fw_gerbang') }}">
+  <strong>Game lain: Human Firewall Challenge</strong>
+  <span class="redup">Buka gerbang, pilih tokoh dengan kemampuan berbeda, lewati level password, MFA, dan privasi, lalu kalahkan bos deepfake.</span>
+</a>
 {% endblock %}

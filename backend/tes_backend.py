@@ -393,7 +393,7 @@ cek("mulai permainan langkah 1: pilihan dikirim lewat GET ke langkah 2 (tidak me
 with g.session_transaction() as s_: cek("mulai permainan: membuka langkah 1 tidak memulai game", "game" not in s_)
 for lid, nama, jml in [("mudah", "Mudah", 7), ("menengah", "Menengah", 5), ("sulit", "Sulit", 3)]:
     _pd = g.get(f"/game/panduan?level={lid}").get_data(as_text=True)
-    cek(f"mulai permainan langkah 2 ({lid}): level, cara bermain, aturan poin, tombol mulai", f"<strong>{nama}</strong>" in _pd and f"{jml} kasus" in _pd
+    cek(f"mulai permainan langkah 2 ({lid}): level, cara bermain, aturan poin, tombol mulai", f'dt-nama">{nama}</strong>' in _pd and f"{jml} kasus" in _pd
         and "Cara bermain" in _pd and "Aturan poin" in _pd and "Langkah 2 dari 2" in _pd
         and f'name="level" value="{lid}"' in _pd and 'action="/game/mulai"' in _pd and "Mulai main" in _pd)
 cek("mulai permainan langkah 2: aturan nyawa dan pangkat tampil", "3 nyawa" in _pd and "Detektif Legenda" in _pd and "mulai 85%" in _pd)

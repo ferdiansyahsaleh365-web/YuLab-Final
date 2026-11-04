@@ -348,7 +348,7 @@ def _game_berjalan():
 def game_awal():
     """Halaman depan: pembuka dan tombol Mulai Permainan. Level, cara bermain, dan aturan poin ada di dua langkah berikutnya."""
     state, aktif = _game_berjalan()
-    return render_template("game.html", aktif=aktif, state=state, info_level=LEVEL)
+    return render_template("game.html", aktif=aktif, state=state, info_level=LEVEL, nyawa=game.NYAWA_AWAL)
 
 
 @app.route("/game/level")
