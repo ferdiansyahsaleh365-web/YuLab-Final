@@ -1,6 +1,6 @@
 # YuLab: Cybersecurity for Humans
 
-Website belajar keamanan siber (Flask). Pengunjung belajar lewat **game simulasi** (saran dosen: tanpa kuis): **Detektif Website** (pesan, website, dan profil sosmed tiruan, tandai bukti beserta alasannya, kotak alat tersembunyi, simulasi akibat) dan **Human Firewall Challenge**. Ada juga 7 bab materi bertahap dengan gambar diagram yang ditautkan dari tiap kasus, serta Tools (VirusTotal, WHOIS, Analisis Pesan Scam).
+Website belajar keamanan siber (Flask). Pengunjung belajar lewat **game simulasi** (saran dosen: tanpa kuis): **Detektif Website** (pesan, website, dan profil sosmed tiruan, tandai bukti beserta alasannya, kotak alat tersembunyi, simulasi akibat) dan **Human Firewall Challenge**. Ada juga 7 bab materi bertahap dengan gambar diagram yang ditautkan dari tiap kasus, serta Tools (VirusTotal, WHOIS, Analisis Pesan Scam) dan menu **Masukan** (rating bintang dan saran).
 Pembagian folder dan tugas anggota: lihat `PEMBAGIAN_TUGAS.md`.
 
 ## Struktur
@@ -33,7 +33,8 @@ yulab-pbl/
 │   └── alat/buat_logo.py     pembuat file SVG logo YuLab
 ├── backend/                  BACK END
 │   ├── app.py                server dan rute
-│   ├── analisis.py           algoritma skor URL dan pesan
+│   ├── analisis.py           algoritma skor URL dan Analisis Pesan Scam (aturan berbobot, pola gabungan)
+│   ├── korpus_pesan.py       contoh pesan penipuan dan pesan wajar untuk menguji Analisis Pesan Scam
 │   ├── game.py               mesin Detektif Website: bagian, bukti dan alasannya, kotak alat, poin, nyawa, pangkat, flag
 │   ├── firewall.py           mesin Human Firewall: level terkunci, kemampuan tokoh, nyawa, timer, bos
 │   ├── admin.py              login admin (hash password, kunci setelah 5 kali salah, keluar otomatis)
@@ -43,11 +44,12 @@ yulab-pbl/
 │   └── tes_backend.py        tes otomatis
 ├── linux/                    SPESIALIS LINUX
 │   ├── logger.py             log aktivitas (izin 600), hash, cek izin
-│   ├── terminal.py           terminal mini
+│   ├── terminal.py           terminal mini (pengunjung hanya melihat log miliknya, admin melihat semua)
+│   ├── masukan.py            masukan pengunjung: bintang, bagian, saran (CSV berizin 600, dikunci dengan flock)
 │   ├── papan_skor.py         papan skor game (CSV berizin 600, dikunci dengan flock)
 │   ├── skrip/                setup.sh, atur-apikey.sh, atur-admin.sh, cek-integritas.sh, demo-linux.sh, analisis-stand.sh, papan-skor.sh
 │   ├── logs/                 aktivitas.log (dibuat otomatis)
-│   └── data/                 papan-skor.csv, papan-firewall.csv, dan cadangannya (dibuat otomatis, tidak ikut Git)
+│   └── data/                 papan-skor.csv, papan-firewall.csv, masukan.csv, dan cadangannya (dibuat otomatis, tidak ikut Git)
 └── config/
     ├── apikey.contoh.env     contoh (aman dibagikan)
     ├── apikey.env            file key asli (dibuat sendiri, jangan dibagikan)
@@ -58,12 +60,13 @@ yulab-pbl/
 Fitur kuis (kuis awal, kuis bab, halaman hasil, jalur belajar) sudah **dihapus permanen**. Alamat lamanya (`/kuis-awal`, `/kuis/...`, `/hasil`) diarahkan ke `/game`, dan data kuis lama di session pengunjung dibuang otomatis.
 1. Pengunjung langsung main **Detektif Website** atau **Human Firewall Challenge** (tombol utama di beranda).
 2. Tiap kasus selesai dengan penjelasan dan tautan ke sub-bab materi yang membahasnya, jadi materi dibaca saat memang dibutuhkan.
-3. Di akhir game: pangkat, **kartu story** untuk IG/WA, papan skor, dan **penilaian kejelasan 1 sampai 5** (untuk user testing, hanya angkanya yang dicatat).
+3. Di akhir game: pangkat, **kartu story** untuk IG/WA, papan skor, dan **penilaian kejelasan 1 sampai 5** (untuk user testing, hanya angkanya yang dicatat), plus tautan ke menu Masukan.
+5. Selama bermain, **bilah status menempel** di bawah menu saat halaman digulir, jadi timer, skor, dan nyawa selalu terlihat. Detektif Website punya **timer naik** yang menunjukkan sisa waktu bonus cepat (+20% sampai 90 detik, +10% sampai 150 detik). Bonus tetap dihitung di server.
 4. Untuk stand: tombol **Mulai ulang dari awal** di halaman skor akhir Detektif menghapus data sesi pengunjung (papan skor tetap).
 
 ## Game Detektif Website (`/game`)
 Terinspirasi CTF (event bergaya Vinco dan TryHackMe), tetapi dari sisi bertahan: pemain tidak menyerang apa pun, melainkan menyelidiki pesan dan **website tiruan** lalu memutuskan apakah itu **Aman**, **Phishing**, atau **Penipuan**.
-1. **Mulai Permainan** (dua langkah, tanpa JavaScript pun jalan). Halaman depan `/game` hanya berisi pembuka dan tombol **Mulai Permainan**. Langkah 1 (`/game/level`): pilih level awal (Mudah 7 kasus, Menengah 5, Sulit 3); permainan berjalan dari level itu sampai Sulit. Langkah 2 (`/game/panduan?level=...`): **cara bermain** dan **aturan poin** (poin, bonus, 3 nyawa, pangkat), lalu tombol **Mulai main** mengirim `POST /game/mulai`. Pilihan level hanya dibawa lewat alamat, jadi tidak ada yang tersimpan di session sebelum tombol Mulai main ditekan, dan level yang tidak dikenal dikembalikan ke langkah 1. Teks cara bermain ada di `frontend/templates/game_panduan.html`; angka poin, nyawa, dan pangkat dibaca dari `backend/game.py` dan `ide/game/teka_teki.py`, jadi tidak perlu diubah di HTML.
+1. Pilih level awal (Mudah 7 kasus, Menengah 5, Sulit 3). Permainan berjalan dari level itu sampai Sulit.
 2. **Kotak masuk tiruan**: tiap kasus dimulai dari pesan (email, chat, SMS, DM, iklan pencarian, atau notifikasi aplikasi). Situsnya baru tampil di tab Browser setelah tautan di pesan dibuka, seperti kejadian sungguhan.
 3. **Periksa**: semua bagian pesan dan situs bisa diketuk. Kotak periksa menunjukkan info yang di browser asli juga bisa dilihat, misalnya alamat asli tautan, alamat email asli pengirim, atau pemilik sertifikat. Tautan dan tombol yang disorot kursor tampil di bilah status.
 4. **Tandai bukti beserta alasannya** 🚩: ⏰ Kata-kata yang mendesak, 🎭 Identitas meragukan, 🔑 Minta data rahasia, 💸 Minta uang, 🎁 Terlalu bagus untuk jadi nyata, atau 🙈 Menutupi jejak (daftarnya `JENIS_TANDA` di `ide/game/teka_teki.py`). Bagian dan alasan tepat: poin penuh (Mudah 20, Menengah 30, Sulit 40). Bagian benar tapi alasan lain: setengah. Tanda di bagian yang wajar mengurangi poin penuh. Semua bukti ketemu dengan alasan tepat tanpa salah tandai: bonus teliti 2× nilai bukti. Jadi tidak bisa asal tebak.
@@ -121,11 +124,32 @@ Cara kerjanya:
 
 Isi aplikasi tetap website ini, jadi setiap `update-yulab`, aplikasi di HP pengunjung ikut berubah tanpa perlu dipasang ulang. Kalau daftar file di `SIAPKAN` pada `sw.js` diubah, naikkan juga `VERSI` di file itu.
 
+## Analisis Pesan Scam (`/tools/analisis-pesan`)
+Berbasis aturan (bukan AI, gratis, tanpa API key). Langkahnya:
+1. **Rapikan teks**: huruf kecil, angka penyamar huruf dikembalikan (`h4d14h` jadi `hadiah`, `0TP` jadi `otp`), huruf berspasi digabung (`O T P`).
+2. **Cocokkan aturan** per kelompok tanda, sama dengan alasan di game Detektif Website (kata-kata mendesak, identitas meragukan, minta data rahasia, minta uang, terlalu bagus, menutupi jejak) ditambah tautan atau berkas berbahaya (.apk, link pendek). Permintaan OTP/PIN/password diberi bobot paling besar, kecuali didahului "jangan" (misalnya SMS OTP asli).
+3. **Pola gabungan** khas penipuan menambah skor, misalnya hadiah tapi harus bayar dulu, atau mengaku keluarga lalu minta uang. Tautan di pesan ikut diperiksa dengan aturan URL.
+4. **Skor 0 sampai 100**: 70 ke atas TINGGI, 40 ke atas SEDANG.
+
+Hasilnya menyorot kata yang mencurigakan (arahkan kursor untuk alasannya), mengelompokkan tanda bahaya, dan memberi langkah aman. Akurasinya diuji dengan `backend/korpus_pesan.py` (35 pesan penipuan harus TINGGI, 25 pesan wajar harus RENDAH). Kalau menemukan pesan penipuan yang lolos, tambahkan ke korpus, perbaiki aturannya di `backend/analisis.py`, lalu jalankan tes.
+
+## Masukan pengunjung (`/masukan`)
+Pengunjung memberi **1 sampai 5 bintang**, memilih bagian yang dinilai (Detektif Website, Human Firewall, Materi, Tools, Tampilan, Lainnya), dan boleh menulis saran (maksimal 500 karakter). Tanpa nama dan tanpa login.
+- Publik hanya melihat **rata-rata**, sebaran bintang, dan rata-rata per bagian. **Isi saran hanya bisa dibaca admin.**
+- Sekali per kunjungan dan dibatasi 10 masukan per 10 menit dari satu jaringan. Ada kolom jebakan untuk bot.
+- Email, nomor telepon, dan tautan di saran otomatis disamarkan sebelum disimpan. Saran yang diawali `=`, `+`, `-`, `@` diberi tanda kutip supaya tidak dianggap rumus saat CSV dibuka di spreadsheet.
+- Disimpan di `linux/data/masukan.csv` (izin 600). Log hanya mencatat `bintang=n bagian=x`, bukan isi saran.
+- Penilaian kejelasan di akhir game tetap ada (untuk user testing), terpisah dari menu ini.
+
+## Terminal mini (`/cli`)
+Perintah `log` dan `cari` untuk pengunjung hanya menampilkan baris log dengan ID samaran miliknya sendiri, dan tidak pernah baris aksi admin (misalnya `admin-gagal`). Admin yang sedang login melihat semua baris. Di server, `python3 -m linux.terminal` dijalankan pengelola dan melihat semua log.
+
 ## Admin (`/admin`): hak akses berbeda dengan pengunjung
-Pengunjung tidak punya akun dan tetap anonim. Hanya pengelola stand yang bisa masuk sebagai admin. Yang bisa dilakukan admin:
+Pengunjung tidak punya akun dan tetap anonim. Hanya pengelola stand yang bisa masuk sebagai admin. Panel admin punya **tata letak sendiri** (`base_admin.html`): tanpa menu game, karakter, suara, dan animasi pembuka, hanya menu khusus admin: **Statistik** (`/admin`), **Papan skor** (`/admin/papan`), **Log aktivitas** (`/admin/log`), **Masukan** (`/admin/masukan`), Layar stand, dan Lihat website. Yang bisa dilakukan admin:
 - melihat **statistik stand** (pengunjung, penilaian, Detektif Website termasuk persentase bukti dan kasus yang paling sering bikin tertipu, Human Firewall, Tools), dihitung dari log yang sama dengan `analisis-stand.sh`;
 - **menghapus satu skor** atau **mengosongkan papan skor** Detektif Website dan Human Firewall (isi lama selalu dicadangkan dulu ke `linux/data/cadangan/` sebagai tar.gz + sha256, izin 600);
-- **mengunduh log** aktivitas dan **mengosongkan log** (isi lama dipindahkan ke `linux/logs/arsip/`, izin 600).
+- melihat **200 baris log terbaru** (yang paling baru di atas, bisa disaring), **mengunduh log** aktivitas, dan **mengosongkan log** (isi lama dipindahkan ke `linux/logs/arsip/`, izin 600);
+- membaca, menyaring, **menghapus** (misalnya spam), dan **mengunduh CSV** masukan pengunjung.
 
 Mengatur password admin (sekali, di server):
 ```bash
@@ -210,7 +234,7 @@ Log aktivitas anonim (`linux/logs/aktivitas.log`) hanya berisi ID acak, aksi, da
 ```bash
 bash linux/skrip/analisis-stand.sh
 ```
-Skrip memakai `grep`, `awk`, `sort`, dan `uniq` untuk menghitung jumlah pengunjung, rata-rata penilaian kejelasan, hasil Detektif Website (keputusan tepat, salah jenis, persentase bukti yang ditemukan, petunjuk yang dibuka, kasus yang paling sering bikin tertipu), hasil Human Firewall, dan jumlah permintaan yang ditahan pembatas.
+Skrip memakai `grep`, `awk`, `sort`, dan `uniq` untuk menghitung jumlah pengunjung, rata-rata penilaian kejelasan, jumlah dan rata-rata bintang menu Masukan, hasil Detektif Website (keputusan tepat, salah jenis, persentase bukti yang ditemukan dan alasannya yang tepat, pemakaian kotak alat, kasus yang paling sering bikin tertipu), hasil Human Firewall, dan jumlah permintaan yang ditahan pembatas.
 
 ## Papan skor game (Spesialis Linux)
 Papan skor Detektif Website disimpan di `linux/data/papan-skor.csv`, papan Human Firewall di `linux/data/papan-firewall.csv` (folder 700, file 600). Yang disimpan hanya tanggal, nama tampilan pilihan pemain (atau `Anonim-xxxx`), skor, jumlah tepat, jumlah kasus, dan level awal.

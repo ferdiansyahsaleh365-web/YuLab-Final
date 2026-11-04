@@ -34,7 +34,10 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 - Efek bersama kedua game: suara, tombol suara, confetti, skor yang menghitung naik (`frontend/static/js/efek.js`).
 - Kartu story di akhir kedua game (`templates/_kartu.html`, `kartu.js`, CSS bagian 17). Mode layar stand (`stand.html`, `stand.js`, CSS bagian 18).
 - Game Human Firewall yang bergerak (`frontend/static/js/fw.js`, CSS bagian 14): suara Web Audio, timer cincin, arena robot melawan monster, bos hologram 3D dari foto (CSS 3D, bisa diputar), bidak di peta, confetti. Semua animasi mati kalau pengguna memilih "kurangi gerak".
-- Halaman admin: login dan dasbor (`admin_masuk.html`, `admin.html`).
+- Panel admin dengan tata letak sendiri (`base_admin.html`): login, Statistik, Papan skor, Log aktivitas, Masukan (`admin_masuk.html`, `admin.html`, `admin_papan.html`, `admin_log.html`, `admin_masukan.html`, CSS bagian 19).
+- Halaman Masukan (`masukan.html`, CSS bagian 19): bintang 1 sampai 5 dan pilihan bagian tanpa JavaScript (CSS `:has`).
+- Lebar halaman: `--lebar` 1320 px untuk game dan beranda, `--lebar-sedang` 920 px untuk tools dan form, `--lebar-baca` 760 px untuk teks materi. Menu garis tiga dipakai sampai lebar layar 1080 px.
+- Bilah status game yang menempel saat digulir (`.hud`, tinggi menu diukur `aturTinggiNav()` di `yulab.js`) dan timer naik Detektif Website (`aturStopwatch()` di `detektif.js`).
 - Versi aplikasi (PWA): ikon aplikasi di `static/img/logo/`, service worker `static/js/sw.js`, halaman `offline.html`, tombol "Instal aplikasi" (`aturAplikasi()` di `yulab.js`, CSS bagian 15).
 
 **Back End**
@@ -44,7 +47,8 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 - Hak akses admin: login dengan hash password, kunci setelah 5 kali salah, keluar otomatis 30 menit, semua rute `/admin` dijaga `perlu_admin` (`admin.py`, `app.py`). Statistik dasbor (`statistik.py`).
 - Rute versi aplikasi: `/manifest.webmanifest`, `/sw.js`, dan `/offline` (`app.py`).
 - Rute `/stand`: statistik hari ini dari log (termasuk kasus yang paling sering bikin tertipu, `statistik.py`) dan 5 skor teratas kedua papan.
-- Algoritma skor (`analisis.py`) dan penghubung API (`tools_api.py`).
+- Algoritma skor (`analisis.py`): perapian teks (angka penyamar huruf), aturan berbobot per kelompok tanda, pola gabungan, dan skor 0 sampai 100. Diuji dengan contoh pesan di `korpus_pesan.py`. Penghubung API (`tools_api.py`).
+- Rute Masukan (`/masukan`): validasi, sekali per sesi, pembatas per alamat IP, kolom jebakan bot. Rute admin masukan (baca, saring, hapus, unduh).
 - Pembatas pemakaian Tools (`pembatas.py`) supaya kuota key milik pengelola tidak habis.
 - Menjalankan tes: `python3 backend/tes_backend.py`.
 
@@ -52,6 +56,8 @@ File di folder utama (`run.py`, `README.md`, `requirements.txt`) dikelola bersam
 - Izin file: `config/apikey.env` dan `config/admin.env` (600), `linux/logs/` (700 dan 600).
 - Skrip: `setup.sh`, `atur-apikey.sh`, `atur-admin.sh` (password admin disimpan sebagai hash), `cek-integritas.sh`, `demo-linux.sh`, `analisis-stand.sh`.
 - Mencatat penilaian dan hasil kedua game secara anonim di log, lalu menganalisisnya setelah stand: `bash linux/skrip/analisis-stand.sh` (grep, awk, sort, uniq). Bagian Detektif menghitung keputusan tepat, persentase bukti yang ditemukan dan alasannya yang tepat, pemakaian kotak alat, dan kasus yang paling sering bikin tertipu; bagian Human Firewall menghitung level lulus, bos yang dikalahkan, dan tokoh favorit.
+- Masukan pengunjung: `linux/masukan.py` (CSV berizin 600 dengan `flock`, data pribadi di saran disamarkan, aman dari CSV injection). Contoh: `cut -d, -f2 linux/data/masukan.csv | tail -n +2 | sort | uniq -c`.
+- Terminal mini (`linux/terminal.py`): `log` dan `cari` menyaring baris log per ID samaran pengunjung; baris aksi admin hanya terlihat oleh admin.
 - Papan skor game: dua file CSV berizin 600 (Detektif Website dan Human Firewall) dengan penguncian `flock` (`linux/papan_skor.py`), serta skrip lihat, cadang, dan reset (`bash linux/skrip/papan-skor.sh`, tambahkan `firewall` untuk papan Human Firewall).
 - Arsip log dari dasbor admin: `linux/logs/arsip/` (700 dan 600), cadangan papan skor: `linux/data/cadangan/` (tar.gz + sha256).
 - Menyiapkan demo Linux untuk presentasi: `bash linux/skrip/demo-linux.sh`.
