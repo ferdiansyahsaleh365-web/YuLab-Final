@@ -9,9 +9,10 @@ from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import ide
-from linux import logger, papan_skor
+from linux import logger, masukan, papan_skor
 from backend import admin, game, konfigurasi, pembatas, tools_api
 from backend.app import app
+import backend.app as app_modul
 from backend import statistik
 
 KEY_VT, KEY_WHOIS = "a" * 64, "at_" + "b" * 30
@@ -22,6 +23,9 @@ _data_tes = tempfile.mkdtemp()
 papan_skor.DATA_DIR = _data_tes
 papan_skor.FILE = os.path.join(_data_tes, "papan-skor.csv")
 papan_skor.FILE_KUNCI = os.path.join(_data_tes, "papan-skor.lock")
+masukan.DATA_DIR = _data_tes   # masukan tes juga di folder sementara
+masukan.FILE = os.path.join(_data_tes, "masukan.csv")
+masukan.FILE_KUNCI = os.path.join(_data_tes, "masukan.lock")
 # log tes juga di folder sementara, supaya log aktivitas asli (data user testing) tidak tercampur entri uji
 _log_tes = tempfile.mkdtemp()
 logger.LOG_DIR = _log_tes
@@ -153,7 +157,31 @@ cek("log mencatat mulai-ulang", "| mulai-ulang |" in open(_lg.LOG_FILE, encoding
 cek("POST tools tanpa token ditolak", c.post("/tools/analisis-pesan", data={"pesan": "x"}).status_code == 400)
 with c.session_transaction() as s: tok = s["csrf"]
 h = c.post("/tools/analisis-pesan", data={"_t": tok, "pesan": "Menang hadiah <script>alert(1)</script> segera transfer http://bit.ly/x"}).get_data(as_text=True)
-cek("analisis pesan: sorot dan XSS aman", "<mark>" in h and "<script>alert(1)" not in h)
+cek("analisis pesan: sorot dan XSS aman", "<mark title=" in h and "<script>alert(1)" not in h)
+
+# Analisis Pesan Scam: akurasi pada contoh pesan (backend/korpus_pesan.py)
+from backend import analisis, korpus_pesan
+_lolos = [t[:50] for t in korpus_pesan.PENIPUAN if analisis.analisis_pesan(t)["level"] != "TINGGI"]
+cek(f"analisis pesan: {len(korpus_pesan.PENIPUAN)} contoh penipuan semuanya TINGGI", not _lolos)
+if _lolos: print("   lolos:", _lolos)
+_keliru = [t[:50] for t in korpus_pesan.AMAN if analisis.analisis_pesan(t)["level"] != "RENDAH"]
+cek(f"analisis pesan: {len(korpus_pesan.AMAN)} contoh pesan wajar semuanya RENDAH", not _keliru)
+if _keliru: print("   keliru:", _keliru)
+cek("analisis pesan: sorotan tidak mengubah atau menghilangkan teks", all("".join(x[0] for x in analisis.analisis_pesan(t)["segmen"]) == t.strip()
+    for t in korpus_pesan.PENIPUAN + korpus_pesan.AMAN))
+cek("analisis pesan: sorotan yang bertumpuk tetap tampil", any("kodenya" in x[0] and x[1] for x in
+    analisis.analisis_pesan("aku salah kirim. Tolong kasih tau kodenya ya")["segmen"]))
+cek("analisis pesan: angka penyamar huruf dan huruf berspasi dikenali", analisis.rapikan("k4mu m3n4ng, kirim O T P") == "kamu menang, kirim otp  ")
+cek("analisis pesan: 'jangan berikan kode' tidak dianggap permintaan", analisis.analisis_pesan("Jangan berikan kode OTP kepada siapa pun")["skor"] == 0)
+_h = analisis.analisis_pesan("Kamu menang hadiah! Transfer biaya admin 100rb, klik bit.ly/x")
+cek("analisis pesan: kelompok, pola gabungan, dan tautan ikut dinilai",
+    {k["kunci"] for k in _h["kelompok"]} >= {"umpan", "uang", "tautan"} and _h["pola"] and _h["tautan"] and _h["skor"] == 100)
+_s, _lv, _tm = analisis.cek_teks("kirim kode otp sekarang")
+cek("terminal cek-teks: format hasil tetap jalan", _lv == "TINGGI" and "Skor risiko : " in analisis.format_hasil(_s, _lv, _tm))
+_mulai = __import__("time").perf_counter()
+for _x in ["kirim " * 400, "a" * 2000, "k1r1m " * 300]:
+    analisis.analisis_pesan(_x)
+cek("analisis pesan: teks 2000 karakter selesai di bawah 1 detik", __import__("time").perf_counter() - _mulai < 1)
 
 # API key dari file
 cek("status VT terhubung dari file", konfigurasi.status("vt")["sumber"] == "file")
@@ -375,39 +403,19 @@ g = app.test_client(); g.get("/")
 with g.session_transaction() as s_: tg = s_["csrf"]
 _b = g.get("/").get_data(as_text=True)
 cek("game: menu Detektif Website dan Human Firewall ada, halaman awal tampil", '>Detektif Website</a>' in _b and '>Human Firewall</a>' in _b
-    and "Mulai Permainan" in g.get("/game").get_data(as_text=True))
+    and "Mulai dari level mana?" in g.get("/game").get_data(as_text=True))
 cek("game: /game/main dan /game/selesai tanpa permainan diarahkan ke /game", g.get("/game/main").headers.get("Location", "").endswith("/game") and g.get("/game/selesai").headers.get("Location", "").endswith("/game"))
 cek("game: POST tanpa token ditolak", g.post("/game/mulai", data={"level": "mudah"}).status_code == 400 and g.post("/game/jawab", data={"keputusan": "aman"}).status_code == 400
     and g.post("/game/alat", data={"nomor": "0"}, headers={"X-Game": "1"}).status_code == 400)
 g.post("/game/mulai", data={"_t": tg, "level": "tidak-ada"})
 cek("game: level tidak dikenal tidak memulai permainan", g.get("/game/main").status_code == 302)
-
-# alur Mulai Permainan: halaman depan -> pilih level -> cara bermain dan aturan poin -> main
-_dep = g.get("/game").get_data(as_text=True)
-cek("mulai permainan: halaman depan hanya tombol ke pilih level (tanpa form level)", 'href="/game/level"' in _dep and 'name="level"' not in _dep and "Hitungan poin" not in _dep)
-_lv = g.get("/game/level").get_data(as_text=True)
-cek("mulai permainan langkah 1: tiga pilihan level, mudah terpilih bawaan", _lv.count('name="level"') == 3 and "Mulai dari level mana?" in _lv
-    and 'value="mudah" checked' in _lv and "Langkah 1 dari 2" in _lv)
-cek("mulai permainan langkah 1: tidak ada cara bermain atau aturan poin di sini", "Cara bermain" not in _lv and "Aturan poin" not in _lv)
-cek("mulai permainan langkah 1: pilihan dikirim lewat GET ke langkah 2 (tidak menyimpan apa pun)", 'method="get" action="/game/panduan"' in _lv)
-with g.session_transaction() as s_: cek("mulai permainan: membuka langkah 1 tidak memulai game", "game" not in s_)
-for lid, nama, jml in [("mudah", "Mudah", 7), ("menengah", "Menengah", 5), ("sulit", "Sulit", 3)]:
-    _pd = g.get(f"/game/panduan?level={lid}").get_data(as_text=True)
-    cek(f"mulai permainan langkah 2 ({lid}): level, cara bermain, aturan poin, tombol mulai", f'dt-nama">{nama}</strong>' in _pd and f"{jml} kasus" in _pd
-        and "Cara bermain" in _pd and "Aturan poin" in _pd and "Langkah 2 dari 2" in _pd
-        and f'name="level" value="{lid}"' in _pd and 'action="/game/mulai"' in _pd and "Mulai main" in _pd)
-cek("mulai permainan langkah 2: aturan nyawa dan pangkat tampil", "3 nyawa" in _pd and "Detektif Legenda" in _pd and "mulai 85%" in _pd)
-_r = g.get("/game/panduan?level=dewa"); _r2 = g.get("/game/panduan")
-cek("mulai permainan langkah 2: level tidak sah atau kosong kembali ke pilih level", _r.status_code == 302 and _r.headers["Location"].endswith("/game/level")
-    and _r2.status_code == 302 and _r2.headers["Location"].endswith("/game/level"))
-cek("mulai permainan: POST level tidak sah kembali ke pilih level", g.post("/game/mulai", data={"_t": tg, "level": "dewa"}).headers["Location"].endswith("/game/level"))
-g.post("/game/mulai", data={"_t": tg, "level": "menengah"})
-with g.session_transaction() as s_: cek("mulai permainan: tombol Mulai main memulai game di level yang dipilih", s_.get("game", {}).get("level") == "menengah")
-_pd = g.get("/game/panduan?level=mudah").get_data(as_text=True)
-cek("mulai permainan: saat ada game berjalan, tombol jadi Mulai permainan baru dan game lama belum terganggu", "Mulai permainan baru" in _pd
-    and "Mulai permainan baru" in g.get("/game").get_data(as_text=True) and "Lanjutkan permainan" in g.get("/game").get_data(as_text=True))
 g.post("/game/mulai", data={"_t": tg, "level": "mudah"})
 h = g.get("/game/main").get_data(as_text=True)
+cek("game: bilah status punya timer naik dan sisa bonus cepat", 'data-stopwatch' in h and 'data-detik="0"' in h
+    and "bonus +20%: 90 dtk lagi" in h and "0:00" in h)
+cek("game: info bonus cepat sesuai batas waktu", game.info_bonus(0) == {"persen": 20, "sisa": 90, "lebar": 90}
+    and game.info_bonus(100) == {"persen": 10, "sisa": 50, "lebar": 60} and game.info_bonus(151) is None
+    and game.detik_berjalan({"t0": 1000}, sekarang=1045.7) == 45)
 _jendela = _re.search(r'<section class="peramban".*?</section>', h, _re.S).group(0)
 _sel = _re.findall(r"<select[^>]*>", _jendela)
 cek("game: website tiruan tampil sebagai simulasi, tanpa form, input, atau tautan sungguhan; satu-satunya kontrol adalah pilihan tanda",
@@ -775,8 +783,16 @@ with a.session_transaction() as s_: ta2 = s_["csrf"]
 cek("admin: token CSRF diganti setelah login", ta2 != ta and a.post("/admin/papan/firewall/reset", data={"_t": ta, "yakin": "ya"}).status_code == 400)
 ta = ta2
 r_ = a.get("/admin"); h = r_.get_data(as_text=True)
-cek("admin: dasbor berisi statistik, dua papan skor, dan log; tidak disimpan cache", r_.status_code == 200 and "Dasbor stand YuLab" in h
-    and 'id="papan-detektif"' in h and 'id="papan-firewall"' in h and "Tim Elang" in h and "SHA-256" in h and "no-store" in r_.headers.get("Cache-Control", ""))
+_hp = a.get("/admin/papan").get_data(as_text=True); _r_log = a.get("/admin/log"); _hl = _r_log.get_data(as_text=True)
+cek("admin: menu terpisah Statistik, Papan skor, Log, Masukan; tidak disimpan cache", r_.status_code == 200 and "Statistik stand" in h
+    and 'class="admin-menu"' in h and all(x in h for x in ['href="/admin/papan"', 'href="/admin/log"', 'href="/admin/masukan"', 'href="/stand"'])
+    and 'id="papan-detektif"' in _hp and 'id="papan-firewall"' in _hp and "Tim Elang" in _hp and "SHA-256" in _hl
+    and all("no-store" in a.get(u).headers.get("Cache-Control", "") for u in ("/admin", "/admin/papan", "/admin/log", "/admin/masukan")))
+cek("admin: tata letak sendiri tanpa menu pengunjung (game, karakter, suara, animasi pembuka)",
+    all('id="nav-menu"' not in x and 'id="avatar-btn"' not in x and "layar-pembuka" not in x and "Human Firewall</a>" not in x
+        and 'aria-current="page"' in x for x in (h, _hp, _hl)) and 'id="nav-menu"' not in a.get("/admin/masuk", follow_redirects=True).get_data(as_text=True))
+cek("admin log: tabel aktivitas terbaru di atas, bisa disaring", "tabel-log" in _hl and _hl.index("admin-masuk") < _hl.index("fw-mulai")
+    and "fw-mulai" not in a.get("/admin/log?cari=admin").get_data(as_text=True) and "admin-masuk" in a.get("/admin/log?cari=admin").get_data(as_text=True))
 st_admin = statistik.ringkas(logger.baca_log())
 cek("admin statistik: angka Human Firewall dihitung dari log", st_admin["fw_bos"] == 1 and st_admin["fw_mulai"] == 2 and st_admin["fw_lulus"] == 2
     and dict(st_admin["fw_tokoh"]).get("elang", 0) >= 1 and f'<span class="angka">{st_admin["fw_bos"]}</span><span>kali bos deepfake' in h)
@@ -795,7 +811,7 @@ r_ = a.post("/admin/papan/firewall/reset", data={"_t": ta, "yakin": "ya"})
 _folder_cad = os.path.join(papan_skor.DATA_DIR, "cadangan")
 _cad = sorted(x for x in os.listdir(_folder_cad) if x.endswith(".tar.gz")) if os.path.isdir(_folder_cad) else []
 cek("admin reset papan: papan Human Firewall kosong, papan Detektif tidak ikut", papan_skor.jumlah("firewall") == 0 and papan_skor.jumlah("detektif") == 3
-    and r_.headers["Location"].endswith("/admin#papan-firewall"))
+    and r_.headers["Location"].endswith("/admin/papan#papan-firewall"))
 cek("admin reset papan: isi lama dicadangkan (tar.gz + sha256, izin 600)", len(_cad) == 1
     and _stat.S_IMODE(os.stat(os.path.join(_folder_cad, _cad[0])).st_mode) == 0o600
     and os.path.exists(os.path.join(_folder_cad, _cad[0] + ".sha256"))
@@ -828,6 +844,92 @@ kode_ = [b.post("/admin/masuk", data={"_t": tb_, "password": f"salah-{i}"}).stat
 r_ = b.post("/admin/masuk", data={"_t": tb_, "password": PASS_ADMIN})
 cek("admin: 5 kali salah, login dikunci sementara walau password benar (429)", kode_ == [401] * 5 and r_.status_code == 429 and b.get("/admin").status_code == 302)
 cek("admin: kunci login hilang setelah 15 menit", admin.terkunci("127.0.0.1") > 0 and admin.terkunci("127.0.0.1", sekarang=__import__("time").time() + 16 * 60) == 0)
+admin.reset()
+
+# Masukan pengunjung: rating, bagian, saran (hanya admin yang membaca saran)
+m1 = app.test_client(); m1.get("/")
+with m1.session_transaction() as s_: tm1 = s_["csrf"]
+_hm = m1.get("/masukan").get_data(as_text=True)
+cek("masukan: menu Masukan ada di navigasi, form bintang 1-5 dan 6 bagian", 'href="/masukan"' in m1.get("/").get_data(as_text=True)
+    and _hm.count('name="bintang"') == 5 and _hm.count('name="bagian"') == 6 and "Belum ada masukan" in _hm)
+cek("masukan: tanpa token ditolak, isian tidak sah ditolak (400)", m1.post("/masukan", data={"bintang": "5", "bagian": "detektif"}).status_code == 400
+    and m1.post("/masukan", data={"_t": tm1, "bintang": "6", "bagian": "detektif"}).status_code == 400
+    and m1.post("/masukan", data={"_t": tm1, "bintang": "4", "bagian": "rahasia"}).status_code == 400 and masukan.ringkasan()["jumlah"] == 0)
+m1.post("/masukan", data={"_t": tm1, "bintang": "5", "bagian": "detektif", "situs": "http://spam.example"})
+cek("masukan: kolom jebakan bot terisi, masukan diabaikan", masukan.ringkasan()["jumlah"] == 0)
+_saran = "=HYPERLINK(1) Seru! Hubungi aku di budi.santoso@contoh.id atau 0812-3456-7890, lihat www.contoh.com/x"
+r_ = m1.post("/masukan", data={"_t": tm1, "bintang": "5", "bagian": "detektif", "saran": _saran})
+_isi = open(masukan.FILE, encoding="utf-8").read()
+cek("masukan: tersimpan, email/nomor/tautan disamarkan, aman dari rumus spreadsheet", r_.status_code == 302 and masukan.ringkasan()["jumlah"] == 1
+    and "budi.santoso" not in _isi and "3456" not in _isi and "contoh.com" not in _isi and "[email disamarkan]" in _isi
+    and "'=HYPERLINK" in _isi and _stat.S_IMODE(os.stat(masukan.FILE).st_mode) == 0o600)
+cek("masukan: sekali per kunjungan (409)", m1.post("/masukan", data={"_t": tm1, "bintang": "1", "bagian": "materi"}).status_code == 409
+    and masukan.ringkasan()["jumlah"] == 1)
+_lg_m = [b for b in logger.baca_log() if "| masukan |" in b]
+cek("masukan: log hanya mencatat bintang dan bagian, bukan isi saran", len(_lg_m) == 1 and _lg_m[0].endswith("bintang=5 bagian=detektif")
+    and "Seru" not in open(logger.LOG_FILE, encoding="utf-8").read())
+m2 = app.test_client(); m2.get("/")
+with m2.session_transaction() as s_: tm2 = s_["csrf"]
+m2.post("/masukan", data={"_t": tm2, "bintang": "2", "bagian": "materi", "saran": "Materinya terlalu panjang " + "x" * 900})
+_hm = m1.get("/masukan").get_data(as_text=True)
+cek("masukan publik: rata-rata dan jumlah tampil, isi saran tidak", "3,5" in _hm and "dari 2 masukan" in _hm and "Seru" not in _hm
+    and "terlalu panjang" not in _hm and "sudah kami terima" in _hm)
+cek("masukan: saran dipotong 500 karakter", all(len(m["saran"]) <= 500 for m in masukan.semua()))
+_st_m = statistik.ringkas(logger.baca_log())
+cek("masukan: statistik dan analisis-stand.sh menghitung jumlah dan rata-rata", _st_m["masukan"] == 2 and _st_m["rata_masukan"] == 3.5
+    and "Rata-rata bintang        : 3.5" in _sp.run(["bash", SKRIP_ANALISIS, logger.LOG_FILE], capture_output=True, text=True).stdout)
+_lama = app_modul.BATAS_MASUKAN_IP
+app_modul.BATAS_MASUKAN_IP = (2, 600)
+m3 = app.test_client(); m3.get("/")
+with m3.session_transaction() as s_: tm3 = s_["csrf"]
+cek("masukan: dibatasi per alamat IP (429)", m3.post("/masukan", data={"_t": tm3, "bintang": "3", "bagian": "tools"}).status_code == 429
+    and masukan.ringkasan()["jumlah"] == 2)
+app_modul.BATAS_MASUKAN_IP = _lama
+app_modul._masukan_ip.clear()
+cek("masukan: tanpa login admin, halaman dan aksi admin ditolak", m1.get("/admin/masukan").status_code == 302 and m1.get("/admin/masukan/unduh").status_code == 302
+    and m1.post("/admin/masukan/hapus", data={"_t": tm1, "baris": "0", "tanggal": "x"}).status_code == 403)
+am = app.test_client(); am.get("/")
+with am.session_transaction() as s_: tam = s_["csrf"]
+am.post("/admin/masuk", data={"_t": tam, "password": PASS_ADMIN})
+a2 = am
+_ham = a2.get("/admin/masukan").get_data(as_text=True)
+cek("admin masukan: isi saran terbaca admin, bisa disaring", "Seru!" in _ham and "terlalu panjang" in _ham
+    and "Seru!" not in a2.get("/admin/masukan?bagian=materi").get_data(as_text=True))
+r_ = a2.get("/admin/masukan/unduh")
+cek("admin masukan: unduh CSV", r_.status_code == 200 and "attachment" in r_.headers.get("Content-Disposition", "") and "tanggal,bintang,bagian,saran" in r_.get_data(as_text=True))
+r_.close()
+with a2.session_transaction() as s_: ta2 = s_["csrf"]
+_m = [m for m in masukan.semua() if m["bagian"] == "materi"][0]
+a2.post("/admin/masukan/hapus", data={"_t": ta2, "baris": str(_m["baris"]), "tanggal": "salah"})
+_n1 = masukan.ringkasan()["jumlah"]
+a2.post("/admin/masukan/hapus", data={"_t": ta2, "baris": str(_m["baris"]), "tanggal": _m["tanggal"]})
+cek("admin masukan: hapus satu masukan (data harus cocok)", _n1 == 2 and masukan.ringkasan()["jumlah"] == 1 and masukan.semua()[0]["bagian"] == "detektif")
+admin.reset()
+
+# Terminal mini: pengunjung hanya melihat log miliknya sendiri, admin melihat semua
+from linux import terminal as _term
+def _cli(klien, perintah):
+    with klien.session_transaction() as s_: t_ = s_["csrf"]
+    return klien.post("/cli/run", json={"perintah": perintah}, headers={"X-CSRF-Token": t_}).get_json()["output"]
+v1 = app.test_client(); v1.get("/"); v2 = app.test_client(); v2.get("/")
+_cli(v1, "cek-url http://bit.ly/hadiah"); _cli(v2, "cek-teks menang hadiah")
+with v1.session_transaction() as s_: pid1 = s_["pid"]
+with v2.session_transaction() as s_: pid2 = s_["pid"]
+_o1 = _cli(v1, "log 20")
+cek("cli log: pengunjung melihat aktivitasnya sendiri saja", f"| {pid1} | cek-url" in _o1 and pid2 not in _o1
+    and all(f"| {pid1} |" in x for x in _o1.splitlines()[1:]))
+cek("cli cari: tidak bisa mencari aktivitas pengunjung lain", pid1 not in _cli(v2, "cari cek-url") and pid2 not in _cli(v1, f"cari {pid2}"))
+cek("cli log: baris admin-gagal (juga milik sendiri) tidak pernah tampil ke pengunjung",
+    "admin-gagal" in open(logger.LOG_FILE, encoding="utf-8").read() and "admin" not in _cli(b, "log 20").split("\n", 1)[1]
+    and "tidak ada yang cocok" in _cli(b, "cari admin-gagal"))
+a2 = app.test_client(); a2.get("/")
+with a2.session_transaction() as s_: ta2 = s_["csrf"]
+a2.post("/admin/masuk", data={"_t": ta2, "password": PASS_ADMIN})
+_oa = _cli(a2, "log 20")
+cek("cli log: admin yang login melihat semua aktivitas", "mode admin" in _oa and pid1 in _oa and pid2 in _oa and "admin-gagal" in _cli(a2, "cari admin-gagal"))
+cek("cli: fungsi penyaring log", _term.boleh_dilihat("w | user-1 | cek-url | x", "user-1", False)
+    and not _term.boleh_dilihat("w | user-1 | admin-masuk | ", "user-1", False) and not _term.boleh_dilihat("rusak", "user-1", False)
+    and _term.boleh_dilihat("w | user-2 | admin-masuk | ", "user-1", True))
 admin.reset()
 os.unlink(tmp.name)
 print("\nSEMUA TES LULUS" if not gagal else f"\n{len(gagal)} TES GAGAL: {gagal}")

@@ -6,7 +6,9 @@ import math
 import os
 import re
 import secrets
+import threading
 import time
+from collections import defaultdict, deque
 from functools import wraps
 
 from markupsafe import Markup
@@ -16,7 +18,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import ide
 from backend import admin, analisis as skor_pesan, firewall, game, konfigurasi, pembatas, statistik, tools_api
 from ide.game import JENIS_TANDA, KEPUTUSAN, LEVEL, TEKA_TEKI
-from linux import logger, papan_skor, terminal
+from linux import logger, masukan, papan_skor, terminal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 app = Flask(__name__,
@@ -60,7 +62,7 @@ TOOLS = [
     {"id": "whois", "nama": "WHOIS", "rute": "tool_whois", "layanan": "whois",
      "desk": "Lihat usia dan data pendaftaran sebuah domain untuk mengenali situs yang baru dibuat."},
     {"id": "pesan", "nama": "Analisis Pesan Scam", "rute": "tool_pesan", "layanan": None,
-     "desk": "Tandai kata pancingan dan tautan mencurigakan pada sebuah pesan, lengkap dengan skor risikonya."},
+     "desk": "Cari tanda bahaya, pola penipuan, dan tautan berisiko di sebuah pesan, lengkap dengan skor 0 sampai 100."},
 ]
 
 # API key milik pengelola dibaca dari file config/apikey.env (lihat backend/konfigurasi.py), bukan dari website.
@@ -102,6 +104,12 @@ def cari_bab(bab_id):
 def format_angka(n):
     """1499000 -> 1.499.000 (pemisah ribuan gaya Indonesia)."""
     return f"{int(n):,}".replace(",", ".")
+
+
+@app.template_filter("desimal")
+def format_desimal(n):
+    """4.3 -> 4,3 (koma desimal gaya Indonesia). None -> tanda strip."""
+    return "-" if n is None else str(n).replace(".", ",")
 
 
 @app.context_processor
@@ -192,6 +200,54 @@ def nilai_kejelasan():
         logger.tulis_log(pseudonim(), "penilaian", f"kejelasan={angka} game={asal}")
         flash("Terima kasih atas penilaianmu.")
     return redirect(url_for(ASAL_NILAI[asal]) + "#nilai")
+
+
+# ---------- Masukan pengunjung ----------
+# Rating 1-5, bagian yang dinilai, dan saran opsional. Disimpan di linux/data/masukan.csv (linux/masukan.py).
+# Publik hanya melihat rata-rata; isi saran hanya bisa dibaca admin. Sekali per sesi, dan dibatasi per alamat IP.
+BATAS_MASUKAN_IP = (10, 600)   # maksimal 10 masukan per 10 menit dari satu alamat IP (stand bisa berbagi Wi-Fi)
+_masukan_ip = defaultdict(deque)
+_kunci_masukan = threading.Lock()
+
+
+def _boleh_kirim_masukan(alamat, sekarang=None):
+    t = time.monotonic() if sekarang is None else sekarang
+    jumlah, rentang = BATAS_MASUKAN_IP
+    with _kunci_masukan:
+        if len(_masukan_ip) > 5000:   # jaga memori
+            _masukan_ip.clear()
+        antrean = _masukan_ip[alamat]
+        while antrean and t - antrean[0] > rentang:
+            antrean.popleft()
+        if len(antrean) >= jumlah:
+            return False
+        antrean.append(t)
+        return True
+
+
+@app.route("/masukan", methods=["GET", "POST"])
+def halaman_masukan():
+    galat, kode = None, 200
+    if request.method == "POST":
+        bintang, bagian = request.form.get("bintang", ""), request.form.get("bagian", "")
+        if request.form.get("situs"):          # kolom jebakan bot (tidak terlihat oleh manusia)
+            return redirect(url_for("halaman_masukan"))
+        if session.get("masukan"):
+            galat, kode = "Kamu sudah mengirim masukan. Terima kasih!", 409
+        elif bintang not in ("1", "2", "3", "4", "5") or bagian not in masukan.BAGIAN:
+            galat, kode = "Pilih jumlah bintang dan bagian yang dinilai dulu.", 400
+        elif not _boleh_kirim_masukan(request.remote_addr or "?"):
+            galat, kode = "Terlalu banyak masukan dari jaringan ini. Coba lagi beberapa menit lagi.", 429
+        else:
+            masukan.tambah(bintang, bagian, request.form.get("saran", ""))
+            session["masukan"] = True
+            logger.tulis_log(pseudonim(), "masukan", f"bintang={bintang} bagian={bagian}")  # isi saran tidak dicatat di log
+            flash("Terima kasih! Masukanmu sudah kami terima.")
+            return redirect(url_for("halaman_masukan"))
+    return render_template("masukan.html", ringkas=masukan.ringkasan(), bagian=masukan.BAGIAN, galat=galat,
+                           sudah=bool(session.get("masukan")), maks=masukan.MAKS_SARAN,
+                           awal=request.form.get("bagian") or request.args.get("bagian", ""),
+                           saran=request.form.get("saran", "")[:masukan.MAKS_SARAN] if galat else ""), kode
 
 
 @app.route("/mulai-ulang", methods=["POST"])
@@ -314,7 +370,8 @@ def cli():
 def cli_run():
     isi = request.get_json(silent=True) or {}
     baris = str(isi.get("perintah", ""))[:500]
-    return {"output": terminal.jalankan(baris, pseudonim())}
+    # pengunjung hanya melihat log miliknya sendiri, admin yang sedang login melihat semua
+    return {"output": terminal.jalankan(baris, pseudonim(), admin=admin.aktif(session))}
 
 
 # ---------- Game "Detektif Website" ----------
@@ -338,37 +395,12 @@ def _state_game():
     return state
 
 
-def _game_berjalan():
-    """Permainan yang belum selesai milik pengunjung ini: (state, aktif)."""
-    state = _state_game()
-    return state, bool(state) and state["fase"] != "selesai"
-
-
 @app.route("/game")
 def game_awal():
-    """Halaman depan: pembuka dan tombol Mulai Permainan. Level, cara bermain, dan aturan poin ada di dua langkah berikutnya."""
-    state, aktif = _game_berjalan()
-    return render_template("game.html", aktif=aktif, state=state, info_level=LEVEL, nyawa=game.NYAWA_AWAL)
-
-
-@app.route("/game/level")
-def game_level():
-    """Langkah 1 Mulai Permainan: pilih level awal."""
-    state, aktif = _game_berjalan()
-    return render_template("game_level.html", level=game.ringkasan_level(), aktif=aktif, state=state, info_level=LEVEL)
-
-
-@app.route("/game/panduan")
-def game_panduan():
-    """Langkah 2 Mulai Permainan: cara bermain dan aturan poin, untuk level yang dipilih di langkah 1."""
-    pilihan = next((lv for lv in game.ringkasan_level() if lv["id"] == request.args.get("level", "")), None)
-    if not pilihan:
-        flash("Pilih level dulu sebelum mulai.")
-        return redirect(url_for("game_level"))
-    state, aktif = _game_berjalan()
-    return render_template("game_panduan.html", pilihan=pilihan, aktif=aktif, keputusan=KEPUTUSAN, info_level=LEVEL,
-                           bonus_teliti=game.BONUS_TELITI, bonus_cepat=game.BONUS_CEPAT,
-                           nyawa=game.NYAWA_AWAL, pangkat=game.PANGKAT)
+    state = _state_game()
+    aktif = bool(state) and state["fase"] != "selesai"
+    return render_template("game.html", level=game.ringkasan_level(), keputusan=KEPUTUSAN, aktif=aktif,
+                           state=state, info_level=LEVEL, bonus_teliti=game.BONUS_TELITI, bonus_cepat=game.BONUS_CEPAT)
 
 
 @app.route("/game/mulai", methods=["POST"])
@@ -376,7 +408,7 @@ def game_mulai():
     state = game.mulai(request.form.get("level", ""))
     if not state:
         flash("Pilih level dulu sebelum mulai.")
-        return redirect(url_for("game_level"))
+        return redirect(url_for("game_awal"))
     session["game"] = state
     logger.tulis_log(pseudonim(), "game-mulai", f"level={state['level']} teka={len(state['urutan'])}")
     return redirect(url_for("game_main"))
@@ -401,7 +433,9 @@ def game_main():
                            status=status, tanda=tanda, wajar=set(hasil["wajar"]) if hasil else set(),
                            jenis_bagian={b["id"]: b["jenis"] for b in bagian},
                            daftar_bukti=[b for b in bagian if status.get(b["id"]) not in (None, "", "wajar")],
-                           nama_alat=[a_["nama"] for a_ in teka["alat"]])
+                           nama_alat=[a_["nama"] for a_ in teka["alat"]],
+                           detik=game.detik_berjalan(state), bonus=game.info_bonus(game.detik_berjalan(state)),
+                           bonus_cepat=game.BONUS_CEPAT)
 
 
 @app.route("/game/alat", methods=["POST"])
@@ -734,15 +768,72 @@ def admin_keluar():
     return redirect(url_for("beranda"))
 
 
+def _tampil_admin(template, **data):
+    """Halaman panel admin (tata letak base_admin.html) beserta peringatan keamanan bila ada."""
+    return render_template(template, peringatan=[p for p in (admin.peringatan_izin(),) if p], **data)
+
+
 @app.route("/admin")
 @perlu_admin
 def admin_dasbor():
+    return _tampil_admin("admin.html", st=statistik.ringkas(logger.baca_log()), nama_kasus=NAMA_KASUS,
+                         masukan=masukan.ringkasan())
+
+
+@app.route("/admin/papan")
+@perlu_admin
+def admin_papan():
+    return _tampil_admin("admin_papan.html", nama_papan=NAMA_PAPAN,
+                         papan={j: papan_skor.teratas(100, j) for j in papan_skor.JENIS},
+                         jumlah={j: papan_skor.jumlah(j) for j in papan_skor.JENIS})
+
+
+def _pecah_log(baris):
+    kolom = baris.split(" | ", 3) + ["", "", "", ""]
+    return {"waktu": kolom[0], "pid": kolom[1], "aksi": kolom[2], "detail": kolom[3]}
+
+
+@app.route("/admin/log")
+@perlu_admin
+def admin_log():
     baris_log = logger.baca_log()
-    return render_template("admin.html", st=statistik.ringkas(baris_log), nama_papan=NAMA_PAPAN, nama_kasus=NAMA_KASUS,
-                           papan={j: papan_skor.teratas(100, j) for j in papan_skor.JENIS},
-                           jumlah={j: papan_skor.jumlah(j) for j in papan_skor.JENIS},
-                           log_izin=logger.izin_log(), log_hash=logger.hash_log(), log_baris=len(baris_log),
-                           peringatan=[p for p in (admin.peringatan_izin(),) if p])
+    cari = request.args.get("cari", "").strip()[:40]
+    cocok = [b for b in baris_log if cari.lower() in b.lower()] if cari else baris_log
+    return _tampil_admin("admin_log.html", log_izin=logger.izin_log(), log_hash=logger.hash_log(), log_baris=len(baris_log),
+                         cari=cari, terbaru=[_pecah_log(b) for b in reversed(cocok[-200:])])
+
+
+@app.route("/admin/masukan")
+@perlu_admin
+def admin_masukan():
+    daftar = masukan.semua()
+    pilih = request.args.get("bagian", "")
+    tampil = [m for m in daftar if m["bagian"] == pilih] if pilih in masukan.BAGIAN else daftar
+    if request.args.get("saran") == "ada":
+        tampil = [m for m in tampil if m["saran"]]
+    return _tampil_admin("admin_masukan.html", ringkas=masukan.ringkasan(daftar), daftar=tampil[:300], jumlah_tampil=len(tampil),
+                         bagian=masukan.BAGIAN, pilih=pilih if pilih in masukan.BAGIAN else "", hanya_saran=request.args.get("saran") == "ada")
+
+
+@app.route("/admin/masukan/hapus", methods=["POST"])
+@perlu_admin
+def admin_hapus_masukan():
+    baris = request.form.get("baris", "")
+    if baris.isdigit() and masukan.hapus(int(baris), request.form.get("tanggal", "")):
+        logger.tulis_log(pseudonim(), "admin-hapus-masukan", "")
+        flash("Satu masukan dihapus.")
+    else:
+        flash("Masukan itu tidak ditemukan. Muat ulang halaman ini.")
+    return redirect(url_for("admin_masukan"))
+
+
+@app.route("/admin/masukan/unduh")
+@perlu_admin
+def admin_unduh_masukan():
+    logger.tulis_log(pseudonim(), "admin-unduh-masukan", "")
+    masukan.siapkan()
+    return send_file(masukan.FILE, mimetype="text/csv", as_attachment=True,
+                     download_name=f"masukan-yulab-{time.strftime('%Y%m%d-%H%M')}.csv", max_age=0)
 
 
 @app.route("/admin/papan/<jenis>/reset", methods=["POST"])
@@ -756,7 +847,7 @@ def admin_reset_papan(jenis):
         cadangan = papan_skor.reset(jenis)
         logger.tulis_log(pseudonim(), "admin-reset-papan", f"jenis={jenis}")
         flash(f"Papan skor {NAMA_PAPAN[jenis]} dikosongkan. Cadangan: linux/data/cadangan/{cadangan}")
-    return redirect(url_for("admin_dasbor") + "#papan-" + jenis)
+    return redirect(url_for("admin_papan") + "#papan-" + jenis)
 
 
 @app.route("/admin/papan/<jenis>/hapus", methods=["POST"])
@@ -770,7 +861,7 @@ def admin_hapus_skor(jenis):
         flash("Satu skor dihapus.")
     else:
         flash("Skor itu tidak ditemukan. Mungkin papan skor sudah berubah, muat ulang halaman ini.")
-    return redirect(url_for("admin_dasbor") + "#papan-" + jenis)
+    return redirect(url_for("admin_papan") + "#papan-" + jenis)
 
 
 @app.route("/admin/log/unduh")
@@ -791,7 +882,7 @@ def admin_kosongkan_log():
         arsip = logger.arsipkan_log()
         logger.tulis_log(pseudonim(), "admin-kosongkan-log", "")
         flash(f"Log dikosongkan. Isi lamanya dipindahkan ke linux/logs/arsip/{arsip}")
-    return redirect(url_for("admin_dasbor") + "#log")
+    return redirect(url_for("admin_log"))
 
 
 @app.route("/tentang")

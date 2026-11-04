@@ -60,6 +60,8 @@ def ringkas(baris_log):
         "pengunjung": len({d["pid"] for d in data}),
         "penilaian": per_aksi["penilaian"],
         "rata_kejelasan": _rata(nilai("penilaian", "kejelasan")),
+        "masukan": per_aksi["masukan"],                       # menu Masukan (isi sarannya tidak ada di log)
+        "rata_masukan": _rata(nilai("masukan", "bintang")),
         "detektif_mulai": per_aksi["game-mulai"],
         "detektif_selesai": per_aksi["game-selesai"],
         "detektif_rata": _rata(nilai("game-selesai", "skor")),

@@ -228,6 +228,22 @@ def baca_tanda(kiriman, teka):
     return tanda, sorted(wajar)
 
 
+def detik_berjalan(state, sekarang=None):
+    """Lama kasus yang sedang dimainkan, dalam detik (untuk timer di bilah status)."""
+    sekarang = sekarang if sekarang is not None else time.time()
+    return int(min(max(sekarang - state["t0"], 0), 3600))
+
+
+def info_bonus(detik):
+    """Bonus cepat yang masih bisa didapat: {persen, sisa (detik), lebar (detik)} atau None kalau sudah lewat."""
+    awal = 0
+    for batas, persen in BONUS_CEPAT:
+        if detik <= batas:
+            return {"persen": persen, "sisa": batas - detik, "lebar": batas - awal}
+        awal = batas
+    return None
+
+
 def hitung_poin(level, tepat, nyaris, penuh, setengah, salah_tanda, jumlah_bukti, detik):
     """Rincian poin satu kasus.
       keputusan : poin dasar kalau tepat, setengahnya kalau nyaris (phishing tertukar dengan penipuan), 0 kalau keliru
@@ -261,7 +277,7 @@ def jawab(state, keputusan, kiriman=(), telur=None, sekarang=None):
     if not teka or state["fase"] != "main" or keputusan not in KEPUTUSAN:
         return None
     sekarang = sekarang if sekarang is not None else time.time()
-    detik = int(min(max(sekarang - state["t0"], 0), 3600))
+    detik = detik_berjalan(state, sekarang)
     tanda, wajar = baca_tanda(kiriman, teka)
     alasan = alasan_bukti(teka)
     penuh = sum(1 for bid, a in tanda.items() if bid in alasan and a in alasan[bid])
