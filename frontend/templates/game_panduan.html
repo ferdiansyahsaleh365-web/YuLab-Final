@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Cara bermain dan aturan poin{% endblock %}
+{% block isi %}
+<div class="sempit">
+  <p class="langkah-ke">Langkah 2 dari 2</p>
+  <h1>Cara bermain dan aturan poin</h1>
+
+  <div class="kotak level-terpilih">
+    <span class="meta">Level yang kamu pilih</span>
+    <strong>{{ pilihan.nama }}</strong>
+    <span class="redup">{{ pilihan.desk }} Permainan berjalan dari level ini sampai level Sulit.</span>
+    <span class="meta">{{ pilihan.jumlah }} kasus, skor maksimal {{ pilihan.maks|angka }}</span>
+    <a href="{{ url_for('game_level') }}">Ganti level</a>
+  </div>
+
+  <h2>Cara bermain</h2>
+  <ol class="langkah cara-main">
+    <li><strong>Baca pesannya.</strong> Tiap kasus dimulai dari email, chat, SMS, DM, iklan, atau notifikasi tiruan yang membawamu ke sebuah situs.</li>
+    <li><strong>Periksa sebelum percaya.</strong> Ketuk bagian mana pun: pengirim, tautan, alamat situs, tombol, sampai akun media sosialnya. Seperti di browser asli, kamu bisa melihat alamat asli tautan sebelum membukanya.</li>
+    <li><strong>Tandai buktinya dan pilih alasannya 🚩.</strong> Misalnya ⏰ kata-kata yang mendesak, 🎭 identitas meragukan, atau 🔑 minta data rahasia. Bagian dan alasan tepat dapat poin penuh, alasan lain setengah, dan tanda di bagian yang wajar mengurangi poin. Jadi jangan asal tandai.</li>
+    <li><strong>Tandai yang wajar ✅.</strong> Bagian yang kamu yakin aman boleh ditandai "Kelihatan wajar" sebagai catatan. Tanpa poin, tapi setelah menjawab kamu tahu tebakanmu benar atau tidak.</li>
+    <li><strong>Cari kotak alat tersembunyi 🥚.</strong> Di salah satu bagian tersembunyi kotak berisi 3 alat penyelidikan, misalnya WHOIS atau cek reputasi. Gratis, tapi kamu cuma boleh memakai satu, jadi pilih yang paling berguna.</li>
+    <li><strong>Putuskan.</strong> Salah pilih, kamu lihat simulasi akibatnya dan satu dari tiga nyawa hilang. Kalau cuma salah jenis (phishing tertukar penipuan), kamu dapat setengah poin dan nyawamu aman.</li>
+  </ol>
+
+  <h2>Tiga keputusan</h2>
+  <dl class="arti-keputusan">
+    {% for k, v in keputusan.items() %}
+    <div class="p-{{ k }}"><dt>{{ v.nama }}</dt><dd>{{ v.arti }}</dd></div>
+    {% endfor %}
+  </dl>
+
+  <h2>Aturan poin</h2>
+  <table class="rincian-poin">
+    <tr><td>Keputusan tepat (Mudah / Menengah / Sulit)</td><td>{{ info_level.mudah.poin }} / {{ info_level.menengah.poin }} / {{ info_level.sulit.poin }}</td></tr>
+    <tr><td>Tiap bukti dengan alasan yang tepat</td><td>+{{ info_level.mudah.bukti }} / +{{ info_level.menengah.bukti }} / +{{ info_level.sulit.bukti }}</td></tr>
+    <tr><td>Tiap bukti dengan alasan lain</td><td>+{{ info_level.mudah.bukti // 2 }} / +{{ info_level.menengah.bukti // 2 }} / +{{ info_level.sulit.bukti // 2 }}</td></tr>
+    <tr><td>Tiap tanda yang salah</td><td>&minus;{{ info_level.mudah.bukti }} / &minus;{{ info_level.menengah.bukti }} / &minus;{{ info_level.sulit.bukti }}</td></tr>
+    <tr><td>Bonus teliti: semua bukti ketemu dengan alasan tepat, tanpa salah tandai</td><td>{{ bonus_teliti }}&times; nilai bukti</td></tr>
+    <tr><td>Bonus cepat: dijawab dalam {{ bonus_cepat[0][0] }} / {{ bonus_cepat[1][0] }} detik</td><td>+{{ bonus_cepat[0][1] }}% / +{{ bonus_cepat[1][1] }}%</td></tr>
+    <tr><td>Kotak alat tersembunyi (pakai satu dari tiga) dan tanda wajar</td><td>gratis</td></tr>
+  </table>
+  <ul class="aturan">
+    <li>Kamu punya <strong>{{ nyawa }} nyawa</strong>. Keputusan yang keliru mengurangi satu nyawa, dan kalau nyawa habis permainan berakhir.</li>
+    <li>Salah jenis (phishing tertukar penipuan) hanya mengurangi poin keputusan jadi setengah, nyawamu aman.</li>
+    <li>Pangkat di akhir dihitung dari persentase skor maksimal level yang kamu mainkan:
+      {% for batas, nama, desk in pangkat %}{{ nama }}{% if batas %} (mulai {{ batas }}%){% else %} (di bawah itu){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.</li>
+  </ul>
+
+  <form method="post" action="{{ url_for('game_mulai') }}">
+    <input type="hidden" name="_t" value="{{ csrf }}">
+    <input type="hidden" name="level" value="{{ pilihan.id }}">
+    <div class="aksi">
+      <button class="btn" type="submit">{% if aktif %}Mulai permainan baru{% else %}Mulai main{% endif %}</button>
+      <a class="btn ghost" href="{{ url_for('game_level') }}">Ganti level</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

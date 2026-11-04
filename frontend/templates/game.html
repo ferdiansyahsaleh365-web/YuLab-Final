@@ -13,55 +13,10 @@
   </div>
   {% endif %}
 
-  <h2>Cara bermain</h2>
-  <ol class="langkah cara-main">
-    <li><strong>Baca pesannya.</strong> Tiap kasus dimulai dari email, chat, SMS, DM, iklan, atau notifikasi tiruan yang membawamu ke sebuah situs.</li>
-    <li><strong>Periksa sebelum percaya.</strong> Ketuk bagian mana pun: pengirim, tautan, alamat situs, tombol, sampai akun media sosialnya. Seperti di browser asli, kamu bisa melihat alamat asli tautan sebelum membukanya.</li>
-    <li><strong>Tandai buktinya dan pilih alasannya 🚩.</strong> Misalnya ⏰ kata-kata yang mendesak, 🎭 identitas meragukan, atau 🔑 minta data rahasia. Bagian dan alasan tepat dapat poin penuh, alasan lain setengah, dan tanda di bagian yang wajar mengurangi poin. Jadi jangan asal tandai.</li>
-    <li><strong>Tandai yang wajar ✅.</strong> Bagian yang kamu yakin aman boleh ditandai "Kelihatan wajar" sebagai catatan. Tanpa poin, tapi setelah menjawab kamu tahu tebakanmu benar atau tidak.</li>
-    <li><strong>Cari kotak alat tersembunyi 🥚.</strong> Di salah satu bagian tersembunyi kotak berisi 3 alat penyelidikan, misalnya WHOIS atau cek reputasi. Gratis, tapi kamu cuma boleh memakai satu, jadi pilih yang paling berguna.</li>
-    <li><strong>Putuskan.</strong> Salah pilih, kamu lihat simulasi akibatnya dan satu dari tiga nyawa hilang. Kalau cuma salah jenis (phishing tertukar penipuan), kamu dapat setengah poin dan nyawamu aman.</li>
-  </ol>
-
-  <h2>Tiga keputusan</h2>
-  <dl class="arti-keputusan">
-    {% for k, v in keputusan.items() %}
-    <div class="p-{{ k }}"><dt>{{ v.nama }}</dt><dd>{{ v.arti }}</dd></div>
-    {% endfor %}
-  </dl>
-
-  <h2>Mulai dari level mana?</h2>
-  <form method="post" action="{{ url_for('game_mulai') }}">
-    <input type="hidden" name="_t" value="{{ csrf }}">
-    <fieldset class="pilih-level">
-      <legend class="redup">Permainan berjalan dari level yang kamu pilih sampai level Sulit.</legend>
-      {% for lv in level %}
-      <label class="opsi-level">
-        <input type="radio" name="level" value="{{ lv.id }}" {% if loop.first %}checked{% endif %}>
-        <span class="isi-level">
-          <strong>{{ lv.nama }}</strong>
-          <span>{{ lv.desk }}</span>
-          <span class="meta">{{ lv.jumlah }} kasus, skor maksimal {{ lv.maks|angka }}</span>
-        </span>
-      </label>
-      {% endfor %}
-    </fieldset>
-    <div class="aksi">
-      <button class="btn" type="submit">{% if aktif %}Mulai permainan baru{% else %}Mulai main{% endif %}</button>
-      <a class="btn ghost" href="{{ url_for('game_papan_skor') }}">Lihat papan skor</a>
-    </div>
-  </form>
-
-  <h2>Hitungan poin</h2>
-  <table class="rincian-poin">
-    <tr><td>Keputusan tepat (Mudah / Menengah / Sulit)</td><td>{{ info_level.mudah.poin }} / {{ info_level.menengah.poin }} / {{ info_level.sulit.poin }}</td></tr>
-    <tr><td>Tiap bukti dengan alasan yang tepat</td><td>+{{ info_level.mudah.bukti }} / +{{ info_level.menengah.bukti }} / +{{ info_level.sulit.bukti }}</td></tr>
-    <tr><td>Tiap bukti dengan alasan lain</td><td>+{{ info_level.mudah.bukti // 2 }} / +{{ info_level.menengah.bukti // 2 }} / +{{ info_level.sulit.bukti // 2 }}</td></tr>
-    <tr><td>Tiap tanda yang salah</td><td>&minus;{{ info_level.mudah.bukti }} / &minus;{{ info_level.menengah.bukti }} / &minus;{{ info_level.sulit.bukti }}</td></tr>
-    <tr><td>Bonus teliti: semua bukti ketemu dengan alasan tepat, tanpa salah tandai</td><td>{{ bonus_teliti }}&times; nilai bukti</td></tr>
-    <tr><td>Bonus cepat: dijawab dalam {{ bonus_cepat[0][0] }} / {{ bonus_cepat[1][0] }} detik</td><td>+{{ bonus_cepat[0][1] }}% / +{{ bonus_cepat[1][1] }}%</td></tr>
-    <tr><td>Kotak alat tersembunyi (pakai satu dari tiga) dan tanda wajar</td><td>gratis</td></tr>
-  </table>
+  <div class="aksi">
+    <a class="btn" href="{{ url_for('game_level') }}">{% if aktif %}Mulai permainan baru{% else %}Mulai Permainan{% endif %}</a>
+    <a class="btn ghost" href="{{ url_for('game_papan_skor') }}">Lihat papan skor</a>
+  </div>
   <p class="redup">Di akhir permainan kamu mendapat pangkat detektif dan kartu untuk dibagikan ke story. Semua merek, nama, nomor, aplikasi, dan alamat di game ini fiktif, dan isian di website tiruan tidak bisa diketik.</p>
 
   <a class="kotak fw-ajakan" href="{{ url_for('fw_gerbang') }}">

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Mulai Permainan: pilih level{% endblock %}
+{% block isi %}
+<div class="sempit">
+  <p class="langkah-ke">Langkah 1 dari 2</p>
+  <h1>Mulai Permainan</h1>
+  <h2>Mulai dari level mana?</h2>
+  {% if aktif %}
+  <p class="redup">Kamu masih punya permainan yang belum selesai (level {{ info_level[state.level].nama }}, kasus {{ state.ke + 1 }}). Memulai yang baru akan menggantikannya. <a href="{{ url_for('game_main') }}">Lanjutkan yang lama</a>.</p>
+  {% endif %}
+
+  {# Pilihan dikirim lewat GET ke langkah 2, jadi tidak ada yang tersimpan sebelum pemain menekan Mulai main. #}
+  <form method="get" action="{{ url_for('game_panduan') }}">
+    <fieldset class="pilih-level">
+      <legend class="redup">Permainan berjalan dari level yang kamu pilih sampai level Sulit.</legend>
+      {% for lv in level %}
+      <label class="opsi-level">
+        <input type="radio" name="level" value="{{ lv.id }}" {% if loop.first %}checked{% endif %}>
+        <span class="isi-level">
+          <strong>{{ lv.nama }}</strong>
+          <span>{{ lv.desk }}</span>
+          <span class="meta">{{ lv.jumlah }} kasus, skor maksimal {{ lv.maks|angka }}</span>
+        </span>
+      </label>
+      {% endfor %}
+    </fieldset>
+    <div class="aksi">
+      <button class="btn" type="submit">Lanjut: cara bermain dan aturan poin</button>
+      <a class="btn ghost" href="{{ url_for('game_awal') }}">Kembali</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

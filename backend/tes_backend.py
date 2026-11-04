@@ -375,12 +375,37 @@ g = app.test_client(); g.get("/")
 with g.session_transaction() as s_: tg = s_["csrf"]
 _b = g.get("/").get_data(as_text=True)
 cek("game: menu Detektif Website dan Human Firewall ada, halaman awal tampil", '>Detektif Website</a>' in _b and '>Human Firewall</a>' in _b
-    and "Mulai dari level mana?" in g.get("/game").get_data(as_text=True))
+    and "Mulai Permainan" in g.get("/game").get_data(as_text=True))
 cek("game: /game/main dan /game/selesai tanpa permainan diarahkan ke /game", g.get("/game/main").headers.get("Location", "").endswith("/game") and g.get("/game/selesai").headers.get("Location", "").endswith("/game"))
 cek("game: POST tanpa token ditolak", g.post("/game/mulai", data={"level": "mudah"}).status_code == 400 and g.post("/game/jawab", data={"keputusan": "aman"}).status_code == 400
     and g.post("/game/alat", data={"nomor": "0"}, headers={"X-Game": "1"}).status_code == 400)
 g.post("/game/mulai", data={"_t": tg, "level": "tidak-ada"})
 cek("game: level tidak dikenal tidak memulai permainan", g.get("/game/main").status_code == 302)
+
+# alur Mulai Permainan: halaman depan -> pilih level -> cara bermain dan aturan poin -> main
+_dep = g.get("/game").get_data(as_text=True)
+cek("mulai permainan: halaman depan hanya tombol ke pilih level (tanpa form level)", 'href="/game/level"' in _dep and 'name="level"' not in _dep and "Hitungan poin" not in _dep)
+_lv = g.get("/game/level").get_data(as_text=True)
+cek("mulai permainan langkah 1: tiga pilihan level, mudah terpilih bawaan", _lv.count('name="level"') == 3 and "Mulai dari level mana?" in _lv
+    and 'value="mudah" checked' in _lv and "Langkah 1 dari 2" in _lv)
+cek("mulai permainan langkah 1: tidak ada cara bermain atau aturan poin di sini", "Cara bermain" not in _lv and "Aturan poin" not in _lv)
+cek("mulai permainan langkah 1: pilihan dikirim lewat GET ke langkah 2 (tidak menyimpan apa pun)", 'method="get" action="/game/panduan"' in _lv)
+with g.session_transaction() as s_: cek("mulai permainan: membuka langkah 1 tidak memulai game", "game" not in s_)
+for lid, nama, jml in [("mudah", "Mudah", 7), ("menengah", "Menengah", 5), ("sulit", "Sulit", 3)]:
+    _pd = g.get(f"/game/panduan?level={lid}").get_data(as_text=True)
+    cek(f"mulai permainan langkah 2 ({lid}): level, cara bermain, aturan poin, tombol mulai", f"<strong>{nama}</strong>" in _pd and f"{jml} kasus" in _pd
+        and "Cara bermain" in _pd and "Aturan poin" in _pd and "Langkah 2 dari 2" in _pd
+        and f'name="level" value="{lid}"' in _pd and 'action="/game/mulai"' in _pd and "Mulai main" in _pd)
+cek("mulai permainan langkah 2: aturan nyawa dan pangkat tampil", "3 nyawa" in _pd and "Detektif Legenda" in _pd and "mulai 85%" in _pd)
+_r = g.get("/game/panduan?level=dewa"); _r2 = g.get("/game/panduan")
+cek("mulai permainan langkah 2: level tidak sah atau kosong kembali ke pilih level", _r.status_code == 302 and _r.headers["Location"].endswith("/game/level")
+    and _r2.status_code == 302 and _r2.headers["Location"].endswith("/game/level"))
+cek("mulai permainan: POST level tidak sah kembali ke pilih level", g.post("/game/mulai", data={"_t": tg, "level": "dewa"}).headers["Location"].endswith("/game/level"))
+g.post("/game/mulai", data={"_t": tg, "level": "menengah"})
+with g.session_transaction() as s_: cek("mulai permainan: tombol Mulai main memulai game di level yang dipilih", s_.get("game", {}).get("level") == "menengah")
+_pd = g.get("/game/panduan?level=mudah").get_data(as_text=True)
+cek("mulai permainan: saat ada game berjalan, tombol jadi Mulai permainan baru dan game lama belum terganggu", "Mulai permainan baru" in _pd
+    and "Mulai permainan baru" in g.get("/game").get_data(as_text=True) and "Lanjutkan permainan" in g.get("/game").get_data(as_text=True))
 g.post("/game/mulai", data={"_t": tg, "level": "mudah"})
 h = g.get("/game/main").get_data(as_text=True)
 _jendela = _re.search(r'<section class="peramban".*?</section>', h, _re.S).group(0)

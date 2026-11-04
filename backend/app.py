@@ -338,12 +338,37 @@ def _state_game():
     return state
 
 
+def _game_berjalan():
+    """Permainan yang belum selesai milik pengunjung ini: (state, aktif)."""
+    state = _state_game()
+    return state, bool(state) and state["fase"] != "selesai"
+
+
 @app.route("/game")
 def game_awal():
-    state = _state_game()
-    aktif = bool(state) and state["fase"] != "selesai"
-    return render_template("game.html", level=game.ringkasan_level(), keputusan=KEPUTUSAN, aktif=aktif,
-                           state=state, info_level=LEVEL, bonus_teliti=game.BONUS_TELITI, bonus_cepat=game.BONUS_CEPAT)
+    """Halaman depan: pembuka dan tombol Mulai Permainan. Level, cara bermain, dan aturan poin ada di dua langkah berikutnya."""
+    state, aktif = _game_berjalan()
+    return render_template("game.html", aktif=aktif, state=state, info_level=LEVEL)
+
+
+@app.route("/game/level")
+def game_level():
+    """Langkah 1 Mulai Permainan: pilih level awal."""
+    state, aktif = _game_berjalan()
+    return render_template("game_level.html", level=game.ringkasan_level(), aktif=aktif, state=state, info_level=LEVEL)
+
+
+@app.route("/game/panduan")
+def game_panduan():
+    """Langkah 2 Mulai Permainan: cara bermain dan aturan poin, untuk level yang dipilih di langkah 1."""
+    pilihan = next((lv for lv in game.ringkasan_level() if lv["id"] == request.args.get("level", "")), None)
+    if not pilihan:
+        flash("Pilih level dulu sebelum mulai.")
+        return redirect(url_for("game_level"))
+    state, aktif = _game_berjalan()
+    return render_template("game_panduan.html", pilihan=pilihan, aktif=aktif, keputusan=KEPUTUSAN, info_level=LEVEL,
+                           bonus_teliti=game.BONUS_TELITI, bonus_cepat=game.BONUS_CEPAT,
+                           nyawa=game.NYAWA_AWAL, pangkat=game.PANGKAT)
 
 
 @app.route("/game/mulai", methods=["POST"])
@@ -351,7 +376,7 @@ def game_mulai():
     state = game.mulai(request.form.get("level", ""))
     if not state:
         flash("Pilih level dulu sebelum mulai.")
-        return redirect(url_for("game_awal"))
+        return redirect(url_for("game_level"))
     session["game"] = state
     logger.tulis_log(pseudonim(), "game-mulai", f"level={state['level']} teka={len(state['urutan'])}")
     return redirect(url_for("game_main"))

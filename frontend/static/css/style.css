@@ -397,7 +397,7 @@ figure.gambar figcaption { color: var(--redup); font-size: .9rem; text-align: ce
 .opsi-level { display: flex; gap: .8rem; align-items: flex-start; border: 1px solid var(--garis); border-radius: var(--r); padding: .85rem 1rem; background: var(--kartu); cursor: pointer; }
 .opsi-level:hover { border-color: var(--garis-kuat); }
 .opsi-level:has(input:checked) { border-color: var(--aksen); background: var(--aksen-lembut); }
-.opsi-level input { margin-top: .35rem; accent-color: var(--aksen); width: 17px; height: 17px; }
+.opsi-level input { margin-top: .35rem; accent-color: var(--aksen); width: 17px; height: 17px; flex: none; }
 .isi-level { display: grid; gap: .1rem; }
 .isi-level span { color: var(--redup); font-size: .93rem; }
 
@@ -1294,3 +1294,9 @@ html:not(.stand-putar) .stand-kaki { display: none; }
   .stand-waktu i.jalan { animation: waktu-slide var(--lama, 10s) linear forwards; }
   @keyframes waktu-slide { from { width: 0; } to { width: 100%; } }
 }
+
+/* ---- Mulai Permainan Detektif Website: dua langkah (pilih level, lalu cara bermain dan aturan poin) ---- */
+.langkah-ke { margin: 0 0 .3rem; color: var(--aksen); font-weight: 800; font-size: .82rem; text-transform: uppercase; letter-spacing: .06em; }
+.level-terpilih { display: grid; gap: .15rem; margin: 1rem 0; }
+.level-terpilih strong { font-size: 1.2rem; }
+.aturan li { margin: .4rem 0; }
