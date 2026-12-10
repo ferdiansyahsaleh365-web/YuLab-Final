@@ -1168,3 +1168,31 @@ main.admin-isi { min-width: 0; max-width: none; margin: 0; padding: 0; }
   :where(input:not([type]), input[type="text"], input[type="password"], input[type="search"], input[type="url"],
     input[type="email"], input[type="number"], textarea) { cursor: text; }
 }
+
+/* Footer HP: RKS kiri, YuLab tengah, Polibatam kanan */
+@media (max-width: 640px) {
+  footer .logos {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    width: 100%;
+    flex: 1 1 100%;
+  }
+  footer .logos .chip-rks {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+  footer .logos .logo-tengah {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    display: flex;
+    align-items: center;
+  }
+  footer .logos .chip-poli {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+}
