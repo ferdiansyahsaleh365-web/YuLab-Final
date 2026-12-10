@@ -52,7 +52,7 @@ TIM = [
     {"nama": "Yusuf Syahputra Siregar", "peran": "Ketua & Pengembangan Ide", "foto": "ucup.jpeg", "ig": "https://www.instagram.com/xymikey_12/"},
     {"nama": "Ferdiansyah Saleh", "peran": "Back End", "foto": "ferdii.jpeg", "ig": "https://www.instagram.com/perediee/"},
     {"nama": "Muhammad Rama Fadillah", "peran": "Front End", "foto": "rama.jpeg", "ig": "https://www.instagram.com/mramaf7/"},
-    {"nama": "Jost Arsen Halawa", "peran": "Spesialis Linux", "foto": "jost.jpeg", "ig": "https://www.instagram.com/josep_hal_23/"},
+    {"nama": "Jost Arsen Halawa", "peran": "Front End", "foto": "jost.jpeg", "ig": "https://www.instagram.com/josep_hal_23/"},
 ]
 
 # Daftar tools di menu Tools (nama + penjelasan singkat fungsinya).
