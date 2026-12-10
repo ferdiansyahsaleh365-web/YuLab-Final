@@ -1,9 +1,9 @@
 # ide/materi/firewall.py
-# Materi bab "Human Firewall Challenge".
+# Materi bab "Human Firewall".
 # Tiap sub-bab: judul, tingkat (Dasar/Menengah/Pendalaman), isi (daftar paragraf), poin, contoh (opsional),
 # gambar + kapsyen (opsional, file SVG ada di frontend/static/gambar/).
 MATERI = {'id': 'firewall',
- 'judul': 'Human Firewall Challenge',
+ 'judul': 'Human Firewall',
  'ringkas': 'Jadikan dirimu lapisan pertahanan: password, MFA, privasi, dan lapor insiden.',
  'sub': [{'judul': '5.1 Menjadi human firewall',
           'tingkat': 'Dasar',

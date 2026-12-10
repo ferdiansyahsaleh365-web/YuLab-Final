@@ -53,19 +53,10 @@
     {# Tidak ada kuis lagi: pemahaman diuji lewat game simulasi #}
     <div class="kotak" id="praktik">
       <h2>Sudah selesai membaca? Praktikkan di game</h2>
-      {% if bab.id == 'firewall' %}
-      <p class="redup">Buka gerbang Human Firewall Challenge, pilih tokoh, lewati level password, MFA, dan privasi, lalu kalahkan bos deepfake.</p>
-      <div class="aksi">
-        <a class="btn" href="{{ url_for('fw_gerbang') }}">Main Human Firewall Challenge</a>
-        <a class="btn ghost" href="{{ url_for('game_awal') }}">Detektif Website</a>
-      </div>
-      {% else %}
       <p class="redup">Di Detektif Website kamu memeriksa pesan dan website tiruan, menandai buktinya, lalu memutuskan apakah itu aman, phishing, atau penipuan.{% if kasus %} Kasus yang memakai bab ini: {{ kasus|join(', ') }}.{% endif %}</p>
       <div class="aksi">
         <a class="btn" href="{{ url_for('game_awal') }}">Main Detektif Website</a>
-        <a class="btn ghost" href="{{ url_for('fw_gerbang') }}">Human Firewall Challenge</a>
       </div>
-      {% endif %}
     </div>
     <p class="meta">Mau pembahasan yang lebih lengkap? Cocokkan dengan materi Introduction to Cybersecurity di akun Netacad kamu.</p>
 

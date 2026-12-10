@@ -1,6 +1,6 @@
 # YuLab: Cybersecurity for Humans
 
-Website belajar keamanan siber (Flask). Pengunjung belajar lewat **game simulasi** (saran dosen: tanpa kuis): **Detektif Website** (pesan, website, dan profil sosmed tiruan, tandai bukti beserta alasannya, kotak alat tersembunyi, simulasi akibat) dan **Human Firewall Challenge**. Ada juga 7 bab materi bertahap dengan gambar diagram yang ditautkan dari tiap kasus, serta Tools (VirusTotal, WHOIS, Analisis Pesan Scam) dan menu **Masukan** (rating bintang dan saran).
+Website belajar keamanan siber (Flask). Pengunjung belajar lewat **game simulasi** (saran dosen: tanpa kuis): **Detektif Website** (pesan, website, dan profil sosmed tiruan, tandai bukti beserta alasannya, kotak alat tersembunyi, simulasi akibat). Ada juga 7 bab materi bertahap dengan gambar diagram yang ditautkan dari tiap kasus, serta Tools (VirusTotal, WHOIS, Analisis Pesan Scam) dan menu **Masukan** (rating bintang dan saran).
 Pembagian folder dan tugas anggota: lihat `PEMBAGIAN_TUGAS.md`.
 
 ## Struktur
@@ -11,17 +11,15 @@ yulab-pbl/
 ├── ide/                      PENGEMBANGAN IDE
 │   ├── materi/               satu file per bab (sub-bab, poin, gambar)
 │   ├── game/teka_teki.py     7 kasus Detektif Website: pesan, website, profil sosmed, bukti dan alasannya, kotak alat, akibat
-│   ├── game/firewall.py      4 level, 4 tokoh, dan 13 tantangan game Human Firewall Challenge
 │   ├── karakter.py
 │   └── dokumen/              analisis keamanan, panduan konten
 ├── frontend/                 FRONT END
 │   ├── templates/            halaman HTML
 │   ├── static/css/           style.css (warna, tata letak, tema gelap dan terang)
 │   ├── static/js/yulab.js    interaksi: tema, menu, latihan baca alamat, daftar isi materi, aplikasi
-│   ├── static/js/efek.js     efek bersama kedua game: suara (Web Audio), tombol suara, confetti, skor menghitung naik
+│   ├── static/js/efek.js     efek game: suara (Web Audio), tombol suara, confetti, skor menghitung naik
 │   ├── static/js/detektif.js Detektif Website: tab pesan/browser/profil, kotak periksa, tanda beralasan, kotak alat, akibat
-│   ├── static/js/fw.js       game Human Firewall: timer, animasi arena, bos hologram 3D, main tanpa muat ulang
-│   ├── static/js/kartu.js    kartu story IG/WA di akhir kedua game (digambar di canvas)
+│   ├── static/js/kartu.js    kartu story IG/WA di akhir game (digambar di canvas)
 │   ├── static/js/stand.js    memutar slide di mode layar stand
 │   ├── static/js/sw.js       service worker versi aplikasi (PWA): halaman offline kalau internet putus
 │   ├── templates/_logo.html  logo YuLab "Jalur YL" untuk menu, footer, dan Tim (warnanya ikut tema)
@@ -36,7 +34,6 @@ yulab-pbl/
 │   ├── analisis.py           algoritma skor URL dan Analisis Pesan Scam (aturan berbobot, pola gabungan)
 │   ├── korpus_pesan.py       contoh pesan penipuan dan pesan wajar untuk menguji Analisis Pesan Scam
 │   ├── game.py               mesin Detektif Website: bagian, bukti dan alasannya, kotak alat, poin, nyawa, pangkat, flag
-│   ├── firewall.py           mesin Human Firewall: level terkunci, kemampuan tokoh, nyawa, timer, bos
 │   ├── admin.py              login admin (hash password, kunci setelah 5 kali salah, keluar otomatis)
 │   ├── statistik.py          angka stand untuk dasbor admin (dari log aktivitas)
 │   ├── tools_api.py          VirusTotal dan WHOIS
@@ -49,7 +46,7 @@ yulab-pbl/
 │   ├── papan_skor.py         papan skor game (CSV berizin 600, dikunci dengan flock)
 │   ├── skrip/                setup.sh, atur-apikey.sh, atur-admin.sh, cek-integritas.sh, demo-linux.sh, analisis-stand.sh, papan-skor.sh
 │   ├── logs/                 aktivitas.log (dibuat otomatis)
-│   └── data/                 papan-skor.csv, papan-firewall.csv, masukan.csv, dan cadangannya (dibuat otomatis, tidak ikut Git)
+│   └── data/                 papan-skor.csv, masukan.csv, dan cadangannya (dibuat otomatis, tidak ikut Git)
 └── config/
     ├── apikey.contoh.env     contoh (aman dibagikan)
     ├── apikey.env            file key asli (dibuat sendiri, jangan dibagikan)
@@ -58,7 +55,7 @@ yulab-pbl/
 
 ## Alur belajar (saran dosen: paham lewat game simulasi)
 Fitur kuis (kuis awal, kuis bab, halaman hasil, jalur belajar) sudah **dihapus permanen**. Alamat lamanya (`/kuis-awal`, `/kuis/...`, `/hasil`) diarahkan ke `/game`, dan data kuis lama di session pengunjung dibuang otomatis.
-1. Pengunjung langsung main **Detektif Website** atau **Human Firewall Challenge** (tombol utama di beranda).
+1. Pengunjung langsung main **Detektif Website** (tombol utama di beranda).
 2. Tiap kasus selesai dengan penjelasan dan tautan ke sub-bab materi yang membahasnya, jadi materi dibaca saat memang dibutuhkan.
 3. Di akhir game: pangkat, **kartu story** untuk IG/WA, papan skor, dan **penilaian kejelasan 1 sampai 5** (untuk user testing, hanya angkanya yang dicatat), plus tautan ke menu Masukan.
 5. Selama bermain, **bilah status menempel** di bawah menu saat halaman digulir, jadi timer, skor, dan nyawa selalu terlihat. Detektif Website punya **timer naik** yang menunjukkan sisa waktu bonus cepat (+20% sampai 90 detik, +10% sampai 150 detik). Bonus tetap dihitung di server.
@@ -81,31 +78,11 @@ Jawaban dan bukti diperiksa di server (`backend/game.py`). Session hanya menyimp
 
 Semua merek, nama, nomor, aplikasi, dan domain di game ini fiktif, URL hanya tampil sebagai teks (bukan tautan), dan isian form di website tiruan hanya gambar, jadi pemain tidak bisa mengetik data apa pun. Menambah kasus: lihat `ide/dokumen/panduan-konten.md`.
 
-## Game Human Firewall Challenge (`/firewall`)
-Game kebiasaan aman sehari-hari, dari sisi bertahan. Alurnya: **buka gerbang** (animasi pintu) → **peta level** → **pilih tokoh** → hadapi tantangan → hasil level.
-1. Peta berisi 4 level yang terbuka berurutan: Gerbang Password (Mudah), Lapisan Kedua: OTP dan MFA (Menengah), Jejak Digital: privasi dan melapor (Sulit), lalu **Bos: Deepfake YuLab** (Final).
-2. Sebelum tiap level, pemain memilih satu dari 4 tokoh. Kemampuannya bisa dipakai sekali per level, atau dua kali di level unggulannya:
-   - **Penjaga Kunci**: menyaring satu pilihan yang salah (unggul di Gerbang Password).
-   - **Perisai MFA**: otomatis menahan satu jawaban keliru sehingga nyawa tidak berkurang (unggul di Lapisan Kedua).
-   - **Mata Elang**: menyorot tanda bahaya tantangan (unggul di Jejak Digital).
-   - **Sang Pelapor**: melaporkan satu serangan sehingga dilewati dengan setengah poin (unggul di level bos).
-3. Tiap tantangan punya 4 pilihan tindakan. Pilihan keliru mengurangi satu dari 3 nyawa. Lulus dengan nyawa tersisa memberi flag `YULAB{...}`, bonus 50 poin per nyawa, dan membuka level berikutnya.
-4. Di level bos, penipu memakai **foto anggota tim** (dari daftar `TIM` di `backend/app.py`) untuk menunjukkan cara kerja deepfake. Serangan yang lolos datang lagi di akhir, jadi bos baru kalah kalau keempat topengnya terbongkar. Setelah semua level selesai, pemain mendapat lencana **Human Firewall**.
-
-5. **Timer**: tiap tantangan punya batas waktu (30 detik di level Mudah dan Menengah, 35 di Sulit, 40 di bos). Makin cepat menjawab tepat, makin besar bonusnya (maksimal +20%). Kalau waktunya habis, pemain tetap boleh menjawab, tetapi jawaban tepat hanya bernilai 25% poin. Waktu dihitung di **server** (`state["t0"]` di `backend/firewall.py`), jadi tidak bisa dicurangi dengan mengubah jam di browser.
-6. **Arena bergerak dan suara**: tokoh tampil sebagai robot, pesan penipu sebagai monster. Jawaban tepat menembak monster, jawaban keliru membuat robot terkena serangan. Suara dibuat langsung dengan Web Audio API (tidak ada file mp3) dan bisa dimatikan lewat tombol speaker di menu atas. Jawaban dikirim lewat `fetch` (header `X-Fw: 1`), server membalas JSON berisi potongan HTML dan "efek" untuk animasi, jadi halaman tidak dimuat ulang. Tanpa JavaScript, game tetap jalan dengan form biasa. Kalau pengguna memilih "kurangi gerak" di sistemnya, animasi dimatikan.
-7. **Bos hologram 3D**: kepala bos dibuat dengan CSS 3D (`transform-style: preserve-3d`): lingkaran-lingkaran yang diputar membentuk kepala, dan 12 irisan foto anggota tim membentuk layar wajah melengkung. Bos bisa diputar dengan jari atau mouse, pecah saat topengnya terbongkar, dan berganti wajah tiap serangan. Tidak memakai library luar (Three.js) dan tidak memakai file model 3D (.glb).
-8. **Papan skor Human Firewall**: setelah keempat level lulus, pemain bisa memasukkan skor totalnya sekali ke papan skor sendiri (`/firewall/papan-skor`), terpisah dari papan Detektif Website.
-9. **Kartu story**: setiap level yang lulus memberi kartu story (dan kartu "Human Firewall Sejati" setelah bos kalah). Penilaian kejelasan 1 sampai 5 juga ada di halaman hasil.
-
-Kunci jawaban hanya ada di server (`ide/game/firewall.py`); session hanya menyimpan nomor tantangan, nyawa, skor, dan waktu mulai tantangan. Tombol **Hapus progres untuk pengunjung berikutnya** di peta mengosongkan progres game ini untuk stand. Foto tim di level bos dipakai dengan izin anggota; semua pesan, nomor, dan link di game ini fiktif.
-
 ## Mode layar stand (`/stand`)
-Buka `/stand` di TV atau laptop yang menghadap pengunjung, lalu tekan **Layar penuh**. Empat slide bergantian setiap 10 detik:
+Buka `/stand` di TV atau laptop yang menghadap pengunjung, lalu tekan **Layar penuh**. Tiga slide bergantian setiap 10 detik:
 1. QR code besar dan ajakan "Kenali penipuan online dalam 5 menit".
-2. Statistik **hari ini**: pengunjung, Detektif Website selesai, rata-rata skornya, persentase bukti penipuan yang ditemukan, level Human Firewall lulus, bos dikalahkan, dan kasus yang paling sering bikin tertipu.
+2. Statistik **hari ini**: pengunjung, Detektif Website selesai, rata-rata skornya, persentase bukti penipuan yang ditemukan, dan kasus yang paling sering bikin tertipu.
 3. Papan skor Detektif Website (5 teratas).
-4. Papan skor Human Firewall (5 teratas).
 
 Halaman dimuat ulang otomatis tiap 2 menit supaya angkanya selalu baru. Panah kiri/kanan atau klik layar untuk pindah slide. Isinya hanya angka gabungan dan nama tampilan papan skor, jadi tidak perlu login. Tautannya juga ada di dasbor admin.
 
@@ -115,7 +92,7 @@ Halaman dimuat ulang otomatis tiap 2 menit supaya angkanya selalu baru. Panah ki
 Website ini bisa dipasang di HP Android seperti aplikasi, tanpa Play Store dan tanpa file APK.
 1. Buka website di **Chrome Android**.
 2. Ketuk tombol **Instal aplikasi** (di bagian bawah beranda dan di footer), atau menu **⋮ → Instal aplikasi**.
-3. Ikon YuLab muncul di layar utama. Aplikasi terbuka penuh layar tanpa kolom alamat. Tekan lama ikonnya untuk pintasan ke Detektif Website dan Human Firewall Challenge.
+3. Ikon YuLab muncul di layar utama. Aplikasi terbuka penuh layar tanpa kolom alamat. Tekan lama ikonnya untuk pintasan ke Detektif Website.
 
 Cara kerjanya:
 - `/manifest.webmanifest` (rute `manifest` di `backend/app.py`): nama, ikon, warna, dan pintasan aplikasi.
@@ -134,7 +111,7 @@ Berbasis aturan (bukan AI, gratis, tanpa API key). Langkahnya:
 Hasilnya menyorot kata yang mencurigakan (arahkan kursor untuk alasannya), mengelompokkan tanda bahaya, dan memberi langkah aman. Akurasinya diuji dengan `backend/korpus_pesan.py` (35 pesan penipuan harus TINGGI, 25 pesan wajar harus RENDAH). Kalau menemukan pesan penipuan yang lolos, tambahkan ke korpus, perbaiki aturannya di `backend/analisis.py`, lalu jalankan tes.
 
 ## Masukan pengunjung (`/masukan`)
-Pengunjung memberi **1 sampai 5 bintang**, memilih bagian yang dinilai (Detektif Website, Human Firewall, Materi, Tools, Tampilan, Lainnya), dan boleh menulis saran (maksimal 500 karakter). Tanpa nama dan tanpa login.
+Pengunjung memberi **1 sampai 5 bintang**, memilih bagian yang dinilai (Detektif Website, Materi, Tools, Tampilan, Lainnya), dan boleh menulis saran (maksimal 500 karakter). Tanpa nama dan tanpa login.
 - Publik hanya melihat **rata-rata**, sebaran bintang, dan rata-rata per bagian. **Isi saran hanya bisa dibaca admin.**
 - Sekali per kunjungan dan dibatasi 10 masukan per 10 menit dari satu jaringan. Ada kolom jebakan untuk bot.
 - Email, nomor telepon, dan tautan di saran otomatis disamarkan sebelum disimpan. Saran yang diawali `=`, `+`, `-`, `@` diberi tanda kutip supaya tidak dianggap rumus saat CSV dibuka di spreadsheet.
@@ -146,8 +123,8 @@ Perintah `log` dan `cari` untuk pengunjung hanya menampilkan baris log dengan ID
 
 ## Admin (`/admin`): hak akses berbeda dengan pengunjung
 Pengunjung tidak punya akun dan tetap anonim. Hanya pengelola stand yang bisa masuk sebagai admin. Panel admin punya **tata letak sendiri** (`base_admin.html`): tanpa menu game, karakter, suara, dan animasi pembuka, hanya menu khusus admin: **Statistik** (`/admin`), **Papan skor** (`/admin/papan`), **Log aktivitas** (`/admin/log`), **Masukan** (`/admin/masukan`), Layar stand, dan Lihat website. Yang bisa dilakukan admin:
-- melihat **statistik stand** (pengunjung, penilaian, Detektif Website termasuk persentase bukti dan kasus yang paling sering bikin tertipu, Human Firewall, Tools), dihitung dari log yang sama dengan `analisis-stand.sh`;
-- **menghapus satu skor** atau **mengosongkan papan skor** Detektif Website dan Human Firewall (isi lama selalu dicadangkan dulu ke `linux/data/cadangan/` sebagai tar.gz + sha256, izin 600);
+- melihat **statistik stand** (pengunjung, penilaian, Detektif Website termasuk persentase bukti dan kasus yang paling sering bikin tertipu, Tools), dihitung dari log yang sama dengan `analisis-stand.sh`;
+- **menghapus satu skor** atau **mengosongkan papan skor** Detektif Website (isi lama selalu dicadangkan dulu ke `linux/data/cadangan/` sebagai tar.gz + sha256, izin 600);
 - melihat **200 baris log terbaru** (yang paling baru di atas, bisa disaring), **mengunduh log** aktivitas, dan **mengosongkan log** (isi lama dipindahkan ke `linux/logs/arsip/`, izin 600);
 - membaca, menyaring, **menghapus** (misalnya spam), dan **mengunduh CSV** masukan pengunjung.
 
@@ -235,16 +212,15 @@ Log aktivitas anonim (`linux/logs/aktivitas.log`) hanya berisi ID acak, aksi, da
 ```bash
 bash linux/skrip/analisis-stand.sh
 ```
-Skrip memakai `grep`, `awk`, `sort`, dan `uniq` untuk menghitung jumlah pengunjung, rata-rata penilaian kejelasan, jumlah dan rata-rata bintang menu Masukan, hasil Detektif Website (keputusan tepat, salah jenis, persentase bukti yang ditemukan dan alasannya yang tepat, pemakaian kotak alat, kasus yang paling sering bikin tertipu), hasil Human Firewall, dan jumlah permintaan yang ditahan pembatas.
+Skrip memakai `grep`, `awk`, `sort`, dan `uniq` untuk menghitung jumlah pengunjung, rata-rata penilaian kejelasan, jumlah dan rata-rata bintang menu Masukan, hasil Detektif Website (keputusan tepat, salah jenis, persentase bukti yang ditemukan dan alasannya yang tepat, pemakaian kotak alat, kasus yang paling sering bikin tertipu), dan jumlah permintaan yang ditahan pembatas.
 
 ## Papan skor game (Spesialis Linux)
-Papan skor Detektif Website disimpan di `linux/data/papan-skor.csv`, papan Human Firewall di `linux/data/papan-firewall.csv` (folder 700, file 600). Yang disimpan hanya tanggal, nama tampilan pilihan pemain (atau `Anonim-xxxx`), skor, jumlah tepat, jumlah kasus, dan level.
+Papan skor Detektif Website disimpan di `linux/data/papan-skor.csv`. Folder 700, file 600). Yang disimpan hanya tanggal, nama tampilan pilihan pemain (atau `Anonim-xxxx`), skor, jumlah tepat, jumlah kasus, dan level.
 ```bash
 bash linux/skrip/papan-skor.sh            # 10 skor tertinggi (tail, sort, awk)
 bash linux/skrip/papan-skor.sh top 20
 bash linux/skrip/papan-skor.sh cadang     # cadangan tar.gz bertanggal + file sha256
 bash linux/skrip/papan-skor.sh reset      # cadangkan lalu kosongkan, misalnya sebelum stand dimulai
-bash linux/skrip/papan-skor.sh top 10 firewall   # sama, untuk papan Human Firewall (juga: cadang firewall, reset firewall)
 ```
 Papan skor juga bisa dikosongkan dari dasbor admin (lihat bagian Admin).
 Di server, jalankan sebagai user aplikasi supaya pemilik file tetap benar, contoh `sudo -u yulab bash /opt/yulab/app/linux/skrip/papan-skor.sh reset`. Skrip memakai `flock` pada file kunci yang sama dengan aplikasi, jadi aman dijalankan saat server hidup.

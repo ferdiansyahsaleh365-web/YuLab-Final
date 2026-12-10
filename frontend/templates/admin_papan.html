@@ -9,14 +9,14 @@
     </div>
   </div>
   <nav class="admin-lompat" aria-label="Papan skor">
-    {% for jenis in ['detektif', 'firewall'] %}<a href="#papan-{{ jenis }}">{{ nama_papan[jenis] }}</a>{% endfor %}
+    {% for jenis in ['detektif'] %}<a href="#papan-{{ jenis }}">{{ nama_papan[jenis] }}</a>{% endfor %}
   </nav>
 
-  {% for jenis in ['detektif', 'firewall'] %}
+  {% for jenis in ['detektif'] %}
   <section id="papan-{{ jenis }}" aria-labelledby="judul-papan-{{ jenis }}">
     <h2 id="judul-papan-{{ jenis }}">{{ nama_papan[jenis] }}</h2>
     <p class="meta">{{ jumlah[jenis] }} skor tersimpan{% if jumlah[jenis] > 100 %}, menampilkan 100 tertinggi{% endif %}.
-      <a href="{{ url_for('fw_papan_skor' if jenis == 'firewall' else 'game_papan_skor') }}" target="_blank" rel="noopener">Lihat halaman publik ↗</a></p>
+      <a href="{{ url_for('game_papan_skor') }}" target="_blank" rel="noopener">Lihat halaman publik ↗</a></p>
     {% if papan[jenis] %}
     <div class="gulir-tabel">
     <table class="tabel">

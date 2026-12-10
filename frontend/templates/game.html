@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Detektif Website{% endblock %}
 {% block isi %}
-{# Tata letak dua kolom selebar layar, sama dengan gerbang Human Firewall: teks rata kiri, ilustrasi di kanan. #}
+{# Tata letak dua kolom selebar layar: teks rata kiri, ilustrasi di kanan. #}
 <div class="dt-gerbang">
   <div class="dt-intro">
     <p class="fw-eyebrow">Game · Detektif Website</p>
@@ -51,8 +51,4 @@
   </svg>
 </div>
 
-<a class="kotak fw-ajakan" href="{{ url_for('fw_gerbang') }}">
-  <strong>Game lain: Human Firewall Challenge</strong>
-  <span class="redup">Buka gerbang, pilih tokoh dengan kemampuan berbeda, lewati level password, MFA, dan privasi, lalu kalahkan bos deepfake.</span>
-</a>
 {% endblock %}

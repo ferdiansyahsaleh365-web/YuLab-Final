@@ -1,6 +1,6 @@
 // frontend/static/js/kartu.js
 // Tim Front End: kartu hasil game untuk story IG/WA (ukuran 1080 x 1920), di akhir Detektif Website
-// (game_selesai.html) dan Human Firewall Challenge (fw_hasil.html).
+// (game_selesai.html).
 // Gambar dibuat di browser dengan <canvas> dari data di atribut data-* (lihat templates/_kartu.html).
 // Tidak ada data yang dikirim ke server, termasuk nama di kartu. Pengunjung bisa membagikan langsung (HP)
 // lewat Web Share API, atau menyimpan gambarnya lalu mengunggah dari galeri.

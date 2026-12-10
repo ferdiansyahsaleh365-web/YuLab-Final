@@ -1,7 +1,7 @@
 # Panduan Menambah atau Mengubah Konten (Tim Pengembangan Ide)
 
 YuLab tidak memakai kuis lagi (saran dosen). Pemahaman pengunjung dilatih lewat game simulasi:
-**Detektif Website** dan **Human Firewall Challenge**. Materi tetap ada sebagai bacaan, dan tiap kasus game menautkan sub-bab yang membahasnya.
+**Detektif Website**. Materi tetap ada sebagai bacaan, dan tiap kasus game menautkan sub-bab yang membahasnya.
 
 ## Mengubah isi materi
 Buka `ide/materi/<nama-bab>.py`. Tiap sub-bab punya: `judul`, `tingkat` (Dasar, Menengah, Pendalaman),
@@ -67,7 +67,3 @@ kalau pemain terlalu curiga (misalnya batal mengurus nilai atau tidak memasang p
 
 Jalankan `python3 backend/tes_backend.py` setelahnya. Tes memeriksa flag unik, format URL, alasan bukti yang dikenal,
 kotak alat berisi 3 alat di bagian yang wajar, akibat, dan nomor sub-bab yang valid.
-
-## Mengubah game Human Firewall Challenge
-Buka `ide/game/firewall.py`. Keterangan level, tokoh, dan tantangan ada di bagian atas file itu.
-Minta izin anggota tim sebelum fotonya dipakai di level bos.

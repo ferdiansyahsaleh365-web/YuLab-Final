@@ -49,14 +49,12 @@
         <div><strong>{{ st.detektif_selesai }}</strong><span>Detektif Website selesai</span></div>
         <div><strong>{{ st.detektif_rata|round|int if st.detektif_rata is not none else '-' }}</strong><span>rata-rata skor Detektif</span></div>
         <div><strong>{{ (st.persen_bukti ~ '%') if st.persen_bukti is not none else '-' }}</strong><span>bukti penipuan ditemukan</span></div>
-        <div><strong>{{ st.fw_lulus }}</strong><span>level Human Firewall lulus</span></div>
-        <div><strong>{{ st.fw_bos }}</strong><span>bos deepfake dikalahkan</span></div>
       </div>
       {% if kasus_keliru %}<p class="stand-catatan">Kasus yang paling sering bikin tertipu hari ini: <strong>{{ kasus_keliru[0][0] }}</strong></p>
       {% else %}<p class="stand-catatan">Belum ada yang tertipu hari ini. Kamu bisa bertahan?</p>{% endif %}
     </section>
 
-    {% for judul, baris in [("Papan skor Detektif Website", papan_detektif), ("Papan skor Human Firewall", papan_firewall)] %}
+    {% for judul, baris in [("Papan skor Detektif Website", papan_detektif)] %}
     <section class="slide" data-slide aria-label="{{ judul }}">
       <h2>{{ judul }}</h2>
       {% if baris %}
@@ -71,7 +69,7 @@
   </main>
 
   <footer class="stand-kaki" aria-hidden="true">
-    <ol class="stand-titik">{% for i in range(4) %}<li></li>{% endfor %}</ol>
+    <ol class="stand-titik">{% for i in range(3) %}<li></li>{% endfor %}</ol>
     <span class="stand-waktu"><i></i></span>
   </footer>
 </body>

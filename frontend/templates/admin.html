@@ -20,18 +20,11 @@
       <div class="kartu-angka"><span class="angka">{{ st.detektif_selesai }}/{{ st.detektif_mulai }}</span><span>Detektif Website selesai/dimulai{% if st.detektif_rata is not none %}, rata-rata skor {{ st.detektif_rata }}{% endif %}</span></div>
       <div class="kartu-angka"><span class="angka">{{ (st.persen_tepat ~ '%') if st.persen_tepat is not none else '-' }}</span><span>keputusan tepat dari {{ st.kasus_dijawab }} kasus dijawab</span></div>
       <div class="kartu-angka"><span class="angka">{{ (st.persen_bukti ~ '%') if st.persen_bukti is not none else '-' }}</span><span>bukti ditemukan{% if st.persen_alasan is not none %}, {{ st.persen_alasan }}% dengan alasan tepat{% endif %}{% if st.persen_alat is not none %}, kotak alat dipakai di {{ st.persen_alat }}% kasus{% endif %}</span></div>
-      <div class="kartu-angka"><span class="angka">{{ st.fw_lulus }}/{{ st.fw_mulai }}</span><span>level Human Firewall lulus/dimulai</span></div>
-      <div class="kartu-angka"><span class="angka">{{ st.fw_bos }}</span><span>kali bos deepfake dikalahkan</span></div>
       <div class="kartu-angka"><span class="angka">{{ st.tools }}</span><span>pemakaian Tools, {{ st.dibatasi }} ditahan pembatas</span></div>
     </div>
     {% if st.kasus_keliru %}
     <p>Kasus Detektif Website yang paling sering bikin tertipu:
       {% for kid, n in st.kasus_keliru[:5] %}<span class="status">{{ nama_kasus.get(kid, kid) }} {{ n }}×</span>{% if not loop.last %} {% endif %}{% endfor %}
-    </p>
-    {% endif %}
-    {% if st.fw_tokoh %}
-    <p>Tokoh Human Firewall yang dipilih:
-      {% for nama, n in st.fw_tokoh %}<span class="status">{{ nama }} {{ n }}×</span>{% if not loop.last %} {% endif %}{% endfor %}
     </p>
     {% endif %}
   </section>

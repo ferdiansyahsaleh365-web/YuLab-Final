@@ -10,7 +10,7 @@ Tujuan YuLab: mengubah kebiasaan pengguna lewat game simulasi (pesan dan website
 
 | Aset | Ancaman | Kerentanan | Risiko dan dampak | Kontrol (fitur YuLab) |
 |---|---|---|---|---|
-| Akun dan password pengguna | Phishing, impersonation | Mudah percaya, password dipakai ulang | Akun diambil alih (tinggi) | Game Detektif Website dan Human Firewall, analisis pesan |
+| Akun dan password pengguna | Phishing, impersonation | Mudah percaya, password dipakai ulang | Akun diambil alih (tinggi) | Game Detektif Website, analisis pesan |
 | Uang dan e-wallet | Scam (giveaway, lowongan, investasi) | Tergiur imbalan, terburu-buru | Kehilangan uang (tinggi) | Bab Scam, diagram alur penipuan |
 | Data pribadi | Oversharing, QR palsu | Kurang menyaring informasi | Penyalahgunaan identitas (sedang-tinggi) | Bab Privasi dan QR |
 | Perangkat dan data | Malware, USB asing, Wi-Fi palsu | Tidak update, unduhan sembarang | Data hilang atau bocor (tinggi) | Bab Perangkat dan Jaringan |

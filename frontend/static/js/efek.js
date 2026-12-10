@@ -1,11 +1,11 @@
 // frontend/static/js/efek.js
-// Tim Front End: efek bersama untuk game Human Firewall (fw.js) dan Detektif Website (detektif.js).
-// Dimuat SEBELUM fw.js dan detektif.js, lalu dipakai lewat window.YuEfek.
+// Tim Front End: efek untuk game Detektif Website (detektif.js).
+// Dimuat SEBELUM detektif.js, lalu dipakai lewat window.YuEfek.
 // Isi:
 //   1. animasi(): jalankan animasi CSS (class) sekali
 //   2. Suara: bunyi dibuat dengan Web Audio API (tanpa file mp3), bisa dimatikan lewat tombol speaker di menu atas
 //   3. rayakan(): confetti saat lulus
-//   4. Halaman hasil kedua game: confetti untuk [data-rayakan] dan angka skor yang menghitung naik [data-hitung]
+//   4. Halaman hasil game: confetti untuk [data-rayakan] dan angka skor yang menghitung naik [data-hitung]
 // Semua efek gerak mati kalau pengguna memilih "kurangi gerak" di sistemnya.
 (function () {
   "use strict";
