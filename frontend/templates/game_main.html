@@ -152,8 +152,8 @@
   </section>
   {% endif %}
 
-  <div class="arena">
-    <div class="perangkat">
+  <div class="arena{% if hasil %} tanpa-putusan{% endif %}">
+    <div class="perangkat area-soal">
       {% if p and not hasil %}
       {# tab Pesan / Browser / Profil: dimunculkan detektif.js; tanpa JavaScript semuanya tampil berurutan #}
       <div class="tab-perangkat" role="tablist" aria-label="Layar" data-tab-bar hidden>
@@ -199,7 +199,7 @@
           {% if p.tautan_profil %}<p class="gelembung">{{ bag(p.tautan_profil, 'span', 'tautan-teks') }}</p>{% endif %}
         </div>
         {% endif %}
-        <p class="pita">Simulasi YuLab. Pesan tiruan, tautannya hanya membuka halaman tiruan.</p>
+        <p class="pita">Simulasi. Pesan tiruan.</p>
       </section>
       {% endif %}
 
@@ -215,7 +215,7 @@
             {{ bag(t.url, 'span', 'url') }}
           </div>
         </div>
-        <p class="pita">Simulasi YuLab. Bukan website asli, isian dan tombolnya tidak berfungsi.</p>
+        <p class="pita">Simulasi. Bukan website asli.</p>
         <div class="situs tema-{{ h.tema }}" data-situs>
           <div class="situs-kepala">
             {{ bag(h.merek, 'strong') }}
@@ -230,7 +230,7 @@
           </div>
           {% if h.kaki %}{{ bag(h.kaki, 'div', 'situs-kaki') }}{% endif %}
         </div>
-        {% if p %}{{ layar_kosong("situs", "Tab baru", "Belum ada situs yang dibuka. Periksa tautan di pesan, lalu buka kalau kamu mau melihat situsnya.", "Buka tautan dari pesan") }}{% endif %}
+        {% if p %}{{ layar_kosong("situs", "Tab baru", "Periksa tautan di pesan dulu, lalu buka.", "Buka tautan") }}{% endif %}
       </section>
 
       {% if pr %}
@@ -261,14 +261,14 @@
             {% endfor %}
           </div>
         </div>
-        <p class="pita">Simulasi YuLab. Akun tiruan di aplikasi fiktif, bukan akun sungguhan.</p>
-        {{ layar_kosong("profil", "Profil belum dibuka", "Cari tautan akun media sosialnya di pesan, periksa dulu, lalu buka.", "Buka profil dari pesan") }}
+        <p class="pita">Simulasi. Akun tiruan.</p>
+        {{ layar_kosong("profil", "Profil belum dibuka", "Periksa tautan akun di pesan dulu, lalu buka.", "Buka profil") }}
       </section>
       {% endif %}
       <p class="bilah-status" data-status hidden></p>
     </div>
 
-    <aside class="catatan" aria-label="Catatan penyelidikan">
+    <aside class="catatan area-catatan" aria-label="Catatan penyelidikan">
       <h2>Catatan detektif</h2>
       <p>{{ teka.situasi }}</p>
       <h3>Petunjuk awal</h3>
@@ -276,23 +276,23 @@
 
       {% if not hasil %}
       <ul class="cara-selidik">
-        <li><span aria-hidden="true">🔍</span> Ketuk bagian mana pun untuk memeriksanya, misalnya pengirim, tautan, atau alamat situs.</li>
-        <li><span aria-hidden="true">🚩</span> Tandai yang mencurigakan dan pilih alasannya: alasan tepat +{{ level.bukti }}, alasan lain +{{ level.bukti // 2 }}, tanda di bagian yang wajar &minus;{{ level.bukti }}.</li>
-        <li><span aria-hidden="true">✅</span> Yakin sebuah bagian aman? Tandai "Kelihatan wajar". Cuma catatan, tanpa poin.</li>
-        <li><span aria-hidden="true">🥚</span> Ada satu kotak alat tersembunyi berisi 3 alat penyelidikan. Gratis, tapi cuma boleh pakai satu.</li>
+        <li><span aria-hidden="true">🔍</span> Ketuk bagian untuk memeriksa.</li>
+        <li><span aria-hidden="true">🚩</span> Tandai yang mencurigakan + alasannya. Tepat +{{ level.bukti }}, lain +{{ level.bukti // 2 }}, salah &minus;{{ level.bukti }}.</li>
+        <li><span aria-hidden="true">✅</span> Aman? Tandai "Kelihatan wajar" (tanpa poin).</li>
+        <li><span aria-hidden="true">🥚</span> Ada kotak alat tersembunyi. Pakai satu, gratis.</li>
       </ul>
 
       <div class="tanda-saya" data-tanda-saya hidden>
         <h3>Bukti yang kamu tandai (<span data-jumlah-tanda>0</span>)</h3>
         <ol class="daftar-tanda" data-daftar-tanda></ol>
-        <p class="meta" data-tanda-kosong>Belum ada. Ketuk bagian yang mencurigakan, lalu pilih alasannya.</p>
+        <p class="meta" data-tanda-kosong>Belum ada.</p>
         <p class="meta" data-jumlah-wajar hidden></p>
       </div>
       {% endif %}
 
       <h3 id="petunjuk">Kotak alat tersembunyi</h3>
       {% if hasil %}
-      <p class="meta">Tersembunyi di {{ jenis_bagian[teka.alat_di]|lower }}. Ini hasil ketiga alatnya:</p>
+      <p class="meta">Ada di {{ jenis_bagian[teka.alat_di]|lower }}. Hasil ketiga alat:</p>
       <ul class="daftar-petunjuk">
         {% for a in teka.alat %}
         <li class="terbuka{% if loop.index0 != state.alat %} terlewat{% endif %}">
@@ -305,13 +305,13 @@
       <div class="telur-isi" data-alat-hasil>
         <p class="telur-judul">🧰 {{ teka.alat[state.alat].nama }}</p>
         <p>{{ teka.alat[state.alat].isi }}</p>
-        <p class="meta">Jatah alat di kasus ini sudah terpakai.</p>
+        
       </div>
       {% else %}
       <div data-alat-hasil></div>
-      <p class="meta" data-alat-kosong>Belum ketemu. Kotaknya disembunyikan di salah satu bagian pesan, situs{% if pr %}, atau profil{% endif %}.</p>
+      <p class="meta" data-alat-kosong>Belum ketemu.</p>
       <noscript>
-        <p class="meta">JavaScript mati, jadi alatnya tampil di sini. Pilih satu saja:</p>
+        <p class="meta">Pilih satu alat:</p>
         <ul class="daftar-petunjuk">
           {% for a in teka.alat %}
           <li>
@@ -326,8 +326,11 @@
       </noscript>
       {% endif %}
 
-      {% if not hasil %}
-      <h3>Keputusanmu</h3>
+    </aside>
+
+    {% if not hasil %}
+    <section class="putusan-kartu area-putusan" aria-label="Keputusanmu">
+      <h2>Keputusanmu</h2>
       <form method="post" action="{{ url_for('game_jawab') }}" class="putuskan" id="form-putusan">
         <input type="hidden" name="_t" value="{{ csrf }}">
         <input type="hidden" name="telur" value="" data-telur-ketemu>
@@ -337,8 +340,8 @@
         </button>
         {% endfor %}
       </form>
-      {% endif %}
-    </aside>
+    </section>
+    {% endif %}
   </div>
 
   {# kotak periksa: diisi dan dipindahkan detektif.js ke dekat bagian yang diketuk #}

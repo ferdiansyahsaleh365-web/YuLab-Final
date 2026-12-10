@@ -57,9 +57,9 @@
 #   materi       : daftar (id bab, nomor sub-bab mulai dari 0) untuk dibaca setelah menjawab
 
 KEPUTUSAN = {
-    "aman": {"nama": "Aman", "arti": "Situs asli dan wajar dipakai."},
-    "phishing": {"nama": "Phishing", "arti": "Mencuri akun, password, PIN, atau OTP."},
-    "penipuan": {"nama": "Penipuan", "arti": "Mengincar uangmu lewat tawaran atau tagihan palsu."},
+    "aman": {"nama": "Aman", "arti": "Asli dan wajar."},
+    "phishing": {"nama": "Phishing", "arti": "Curi akun, password, OTP."},
+    "penipuan": {"nama": "Penipuan", "arti": "Incar uangmu."},
 }
 
 # Alasan yang bisa dipilih pemain saat menandai bagian yang mencurigakan

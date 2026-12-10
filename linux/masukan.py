@@ -26,7 +26,6 @@ FILE_KUNCI = os.path.join(DATA_DIR, "masukan.lock")
 KOLOM = ["tanggal", "bintang", "bagian", "saran"]
 BAGIAN = {
     "detektif": "Detektif Website",
-    "firewall": "Human Firewall",
     "materi": "Materi",
     "tools": "Tools",
     "tampilan": "Tampilan website",

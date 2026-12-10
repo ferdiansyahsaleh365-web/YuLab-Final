@@ -3,17 +3,17 @@
 <section class="hero">
   <div class="hero-muncul">
     <h1><span>Penipu jarang membobol sistem.</span> <span>Mereka membujukmu.</span></h1>
-    <p class="pembuka">Belajar keamanan siber lewat game simulasi. Bongkar pesan dan website palsu, lihat akibatnya kalau sampai tertipu, lalu pamerin pangkat detektifmu.</p>
+    <p class="pembuka">Belajar keamanan siber lewat game simulasi. Bongkar pesan dan website palsu.</p>
     <div class="aksi">
       <a class="btn" href="{{ url_for('game_awal') }}">Main Detektif Website</a>
     </div>
-    <p class="meta">Tanpa daftar akun. Semua pesan dan website di game ini tiruan.</p>
+    <p class="meta">Tanpa akun. Semua isi game ini tiruan.</p>
   </div>
 
   {# Latihan singkat membaca URL. Pesan tiap bagian ditulis di atribut data-* supaya mudah diedit. #}
   <div class="periksa-link hero-muncul kedua" data-periksa>
     <h2>Coba dulu: siapa pemilik link ini?</h2>
-    <p class="meta">Ketuk bagian alamat yang menentukan pemiliknya.</p>
+    <p class="meta">Ketuk bagian yang menentukan pemilik.</p>
     <div class="url-uji" role="group" aria-label="Bagian-bagian alamat link">
       <span class="gembok-kecil" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/></svg></span>
       <button class="bagian" type="button" data-bagian="protokol" aria-pressed="false"
@@ -26,7 +26,7 @@
               data-judul="Belum tepat." data-pesan="Ini hanya halaman di dalam situs. Pemiliknya ditentukan bagian lain.">/bayar</button>
     </div>
     <p class="umpan" aria-live="polite">Pilih salah satu bagian alamat di atas.</p>
-    <p class="jawaban-statis">Jawaban: promo-login.xyz. Domain sebenarnya dibaca dari kanan, sebelum garis miring pertama.</p>
+    <p class="jawaban-statis">Jawaban: promo-login.xyz (baca dari kanan, sebelum garis miring pertama).</p>
     <a class="tautan-lanjut" href="{{ url_for('game_awal') }}">Latih lagi di Detektif Website</a>
   </div>
 </section>
@@ -58,21 +58,21 @@
         <circle cx="24" cy="30" r="7"/><path d="M29 35l6 6"/>
       </svg>
       <h3>Detektif Website</h3>
-      <p>Periksa pesan dan website tiruan, tandai buktinya, lalu putuskan: aman, phishing, atau penipuan.</p>
+      <p>Periksa pesan dan website tiruan, lalu putuskan.</p>
     </a>
     <a class="kartu" href="{{ url_for('tools') }}">
       <svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M26 5l17 6v12c0 11-7.4 19.6-17 23-9.6-3.4-17-12-17-23V11z"/><path d="M18 26l6 6 10-11"/>
       </svg>
       <h3>Tools</h3>
-      <p>Cek link di VirusTotal dan WHOIS, atau analisis pesan yang mencurigakan.</p>
+      <p>Cek link dan pesan mencurigakan.</p>
     </a>
   </div>
 </section>
 
 <section id="materi">
   <h2>Semua materi</h2>
-  <p class="redup">Mau tahu lebih dalam setelah main? Tiap kasus di game menautkan sub-bab yang membahasnya. Materi bisa dibuka bebas, urutannya tidak wajib.</p>
+  <p class="redup">Bebas dibuka, urutannya tidak wajib.</p>
   <ol class="daftar-bab">
     {% for b in bab_list %}
     <li>

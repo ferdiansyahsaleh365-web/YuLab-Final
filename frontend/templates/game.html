@@ -6,7 +6,7 @@
   <div class="dt-intro">
     <p class="fw-eyebrow">Game · Detektif Website</p>
     <h1>Pesan ini asli atau jebakan?</h1>
-    <p class="pembuka">Pesan dan website tiruan menunggumu. Periksa, tandai buktinya, lalu putuskan apakah itu aman, phishing, atau penipuan. Keputusan yang tepat memberimu flag <code>YULAB{...}</code>.</p>
+    <p class="pembuka">Periksa, tandai bukti, lalu putuskan. Jawaban tepat memberi flag <code>YULAB{...}</code>.</p>
     <ul class="dt-fakta">
       <li><strong>{{ info_level|length }}</strong> level</li>
       <li><strong>3</strong> keputusan: aman, phishing, penipuan</li>
@@ -25,7 +25,7 @@
       <a class="btn" href="{{ url_for('game_level') }}">{% if aktif %}Mulai permainan baru{% else %}Mulai Permainan{% endif %}</a>
       <a class="btn ghost" href="{{ url_for('game_papan_skor') }}">Lihat papan skor</a>
     </div>
-    <p class="meta">Di akhir permainan kamu mendapat pangkat detektif dan kartu untuk dibagikan ke story. Semua merek, nama, nomor, aplikasi, dan alamat di game ini fiktif, dan isian di website tiruan tidak bisa diketik.</p>
+    <p class="meta">Semua merek, nama, nomor, dan alamat di game ini fiktif.</p>
   </div>
 
   {# Jendela browser tiruan dengan alamat mencurigakan dan kaca pembesar. Warna dari variabel tema, jadi ikut mode gelap/terang. #}

@@ -461,7 +461,7 @@ cek("game: info bonus cepat sesuai batas waktu", game.info_bonus(0) == {"persen"
 _jendela = _re.search(r'<section class="peramban".*?</section>', h, _re.S).group(0)
 _sel = _re.findall(r"<select[^>]*>", _jendela)
 cek("game: website tiruan tampil sebagai simulasi, tanpa form, input, atau tautan sungguhan; satu-satunya kontrol adalah pilihan tanda",
-    "Simulasi YuLab" in _jendela and not _re.search(r"<(form|textarea|input|a)\b", _jendela) and "Tidak aman" in _jendela and _sel
+    "Simulasi." in _jendela and not _re.search(r"<(form|textarea|input|a)\b", _jendela) and "Tidak aman" in _jendela and _sel
     and all('name="tanda"' in x and 'form="form-putusan"' in x for x in _sel))
 cek("game: semua bagian yang bisa ditandai punya pilihan 6 alasan dan 'kelihatan wajar'", h.count('name="tanda"') == len(game.id_bisa_ditandai(teka1))
     and 'value="url:identitas"' in h and 'value="url:desak"' in h and 'value="url:wajar"' in h and h.count("<option") == 8 * len(game.id_bisa_ditandai(teka1)))
@@ -484,7 +484,7 @@ cek("game: alat kedua ditolak (400), alat yang sama boleh dibuka lagi", _r.statu
 cek("game: nomor alat tidak sah ditolak (400)", g.post("/game/alat", data={"_t": tg, "nomor": "9"}, headers={"X-Game": "1"}).status_code == 400)
 g.post("/game/alat", data={"_t": tg, "nomor": "abc"})
 h = g.get("/game/main").get_data(as_text=True)
-cek("game: hasil alat tampil di catatan, jatahnya terpakai", "250 ulasan bintang 5 ditulis dalam satu hari" in h and "Jatah alat di kasus ini sudah terpakai" in h
+cek("game: hasil alat tampil di catatan, jatahnya terpakai", "250 ulasan bintang 5 ditulis dalam satu hari" in h
     and 'data-alat-dipakai="1"' in h and "<noscript>" not in h)
 g.post("/game/lanjut", data={"_t": tg})
 cek("game: tidak bisa lompat ke kasus berikutnya sebelum menjawab", "Toko HP super murah" in g.get("/game/main").get_data(as_text=True))
@@ -498,7 +498,7 @@ cek("game: website tiruan diberi tanda ketemu, setengah, terlewat, salah, dan wa
     and "Kamu pilih ⏰ Kata-kata yang mendesak, yang tepat 🎭 Identitas meragukan" in h
     and "Bukan tanda bahaya. Kamu pilih 💸 Minta uang." in h and "Betul, bagian ini wajar." in h and "Simulasi akibat" not in h)
 cek("game: setelah menjawab ketiga alat terlihat, yang dipakai ditandai, tempat kotaknya disebut", h.count("tidak dipakai") == 2 and "kamu pakai" in h
-    and "Tersembunyi di poin di halaman" in h and "kamu menemukannya dan memakai Baca ulasan pembeli" in h and "Kamu menandai 1 bagian sebagai wajar" in h)
+    and "Ada di poin di halaman" in h and "kamu menemukannya dan memakai Baca ulasan pembeli" in h and "Kamu menandai 1 bagian sebagai wajar" in h)
 cek("game: tidak ada pilihan tanda atau tab setelah menjawab", 'name="tanda"' not in h and "data-tab-bar" not in h)
 urutan_jawaban = ["phishing"]                                 # level Mudah: sisa kuota-gratis
 for kep in urutan_jawaban:
@@ -916,8 +916,8 @@ admin.reset()
 m1 = app.test_client(); m1.get("/")
 with m1.session_transaction() as s_: tm1 = s_["csrf"]
 _hm = m1.get("/masukan").get_data(as_text=True)
-cek("masukan: menu Masukan ada di navigasi, form bintang 1-5 dan 6 bagian", 'href="/masukan"' in m1.get("/").get_data(as_text=True)
-    and _hm.count('name="bintang"') == 5 and _hm.count('name="bagian"') == 6 and "Belum ada masukan" in _hm)
+cek("masukan: menu Masukan ada di navigasi, form bintang 1-5 dan 5 bagian", 'href="/masukan"' in m1.get("/").get_data(as_text=True)
+    and _hm.count('name="bintang"') == 5 and _hm.count('name="bagian"') == 5 and "Belum ada masukan" in _hm)
 cek("masukan: tanpa token ditolak, isian tidak sah ditolak (400)", m1.post("/masukan", data={"bintang": "5", "bagian": "detektif"}).status_code == 400
     and m1.post("/masukan", data={"_t": tm1, "bintang": "6", "bagian": "detektif"}).status_code == 400
     and m1.post("/masukan", data={"_t": tm1, "bintang": "4", "bagian": "rahasia"}).status_code == 400 and masukan.ringkasan()["jumlah"] == 0)
