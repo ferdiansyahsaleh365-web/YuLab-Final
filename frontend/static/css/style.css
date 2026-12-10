@@ -436,12 +436,12 @@ figure.gambar figcaption { color: var(--redup); font-size: .9rem; text-align: ce
 .nyawa { margin-left: auto; letter-spacing: .15rem; color: var(--salah); font-size: 1.15rem; }
 .hati { display: inline-block; }
 .hati.kosong { color: var(--redup); }
-/* layar lebar: soal di kiri, keterangan tepat di bawah soal, pilihan keputusan di samping soal (tetap terlihat saat gulir) */
+/* layar lebar: soal di kiri, pilihan keputusan di samping soal, keterangan selebar penuh di bawahnya */
 .arena { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 1.2rem 1.5rem; align-items: start;
-  grid-template-areas: "soal putusan" "catatan putusan"; }
+  grid-template-areas: "soal putusan" "catatan catatan"; }
 .area-soal { grid-area: soal; }
 .area-catatan { grid-area: catatan; }
-.area-putusan { grid-area: putusan; position: sticky; top: 90px; }
+.area-putusan { grid-area: putusan; }
 .arena.tanpa-putusan { grid-template-columns: minmax(0, 1fr); grid-template-areas: "soal" "catatan"; }
 .peramban { border: 1px solid var(--garis-kuat); border-radius: var(--r); overflow: hidden; background: var(--kartu); }
 .bilah { display: flex; align-items: center; gap: .7rem; padding: .55rem .7rem; border-bottom: 1px solid var(--garis); }
