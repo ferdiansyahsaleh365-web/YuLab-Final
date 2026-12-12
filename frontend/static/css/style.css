@@ -1196,3 +1196,19 @@ main.admin-isi { min-width: 0; max-width: none; margin: 0; padding: 0; }
     justify-self: end;
   }
 }
+
+/* Halaman Tim di HP: tiga logo satu baris, tinggi seragam */
+@media (max-width: 700px) {
+  .logos.besar {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: .5rem;
+  }
+  .logos.besar .logo-yulab { height: 38px; width: auto; }
+  .logos.besar .chip { padding: 4px 8px; flex: 0 0 auto; }
+  .logos.besar .chip img { height: 34px; }
+}
+@media (max-width: 340px) {
+  .logos.besar .logo-yulab { height: 32px; }
+  .logos.besar .chip img { height: 28px; }
+}
