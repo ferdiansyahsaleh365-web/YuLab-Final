@@ -23,19 +23,12 @@
     <h2 id="h-cara">Cara bermain</h2>
     <ol class="langkah cara-main">
       <li><strong>Baca pesannya.</strong> Tiap kasus dimulai dari email, chat, SMS, DM, iklan, atau notifikasi tiruan yang membawamu ke sebuah situs.</li>
-      <li><strong>Periksa sebelum percaya.</strong> Ketuk bagian mana pun: pengirim, tautan, alamat situs, tombol, sampai akun media sosialnya. Seperti di browser asli, kamu bisa melihat alamat asli tautan sebelum membukanya.</li>
-      <li><strong>Tandai buktinya dan pilih alasannya 🚩.</strong> Misalnya ⏰ kata-kata yang mendesak, 🎭 identitas meragukan, atau 🔑 minta data rahasia. Bagian dan alasan tepat dapat poin penuh, alasan lain setengah, dan tanda di bagian yang wajar mengurangi poin. Jadi jangan asal tandai.</li>
-      <li><strong>Tandai yang wajar ✅.</strong> Bagian yang kamu yakin aman boleh ditandai "Kelihatan wajar" sebagai catatan. Tanpa poin, tapi setelah menjawab kamu tahu tebakanmu benar atau tidak.</li>
-      <li><strong>Cari kotak alat tersembunyi 🥚.</strong> Di salah satu bagian tersembunyi kotak berisi 3 alat penyelidikan, misalnya WHOIS atau cek reputasi. Gratis, tapi kamu cuma boleh memakai satu, jadi pilih yang paling berguna.</li>
-      <li><strong>Putuskan.</strong> Salah pilih, kamu lihat simulasi akibatnya dan satu dari tiga nyawa hilang. Kalau cuma salah jenis (phishing tertukar penipuan), kamu dapat setengah poin dan nyawamu aman.</li>
+      <li><strong>Periksa sebelum percaya.</strong> Ketuk pengirim, tautan, alamat situs, tombol, atau akun media sosialnya. Seperti di browser asli, kamu bisa melihat alamat asli tautan sebelum membukanya.</li>
+      <li><strong>Tandai buktinya dan pilih alasannya 🚩.</strong> Misalnya ⏰ kata-kata mendesak, 🎭 identitas meragukan, atau 🔑 minta data rahasia. Alasan tepat dapat poin penuh, alasan lain setengah, dan tanda di bagian yang wajar mengurangi poin. Jangan asal tandai.</li>
+      <li><strong>Tandai yang wajar ✅.</strong> Bagian yang kamu yakin aman boleh ditandai "Kelihatan wajar". Tanpa poin, tapi setelah menjawab kamu tahu tebakanmu benar atau tidak.</li>
+      <li><strong>Cari kotak alat tersembunyi 🥚.</strong> Isinya 3 alat penyelidikan, misalnya WHOIS atau cek reputasi. Gratis, tapi hanya boleh memakai satu.</li>
+      <li><strong>Putuskan.</strong> Salah pilih membuat satu nyawa hilang dan kamu melihat simulasi akibatnya. Salah jenis (phishing tertukar penipuan) hanya setengah poin dan nyawa aman. Di akhir kamu mendapat pangkat dari skormu.</li>
     </ol>
-
-    <h2>Tiga keputusan</h2>
-    <dl class="arti-keputusan">
-      {% for k, v in keputusan.items() %}
-      <div class="p-{{ k }}"><dt>{{ v.nama }}</dt><dd>{{ v.arti }}</dd></div>
-      {% endfor %}
-    </dl>
   </section>
 
   <aside class="dt-samping" aria-labelledby="h-poin">
@@ -57,15 +50,24 @@
           {% for batas, nama, desk in pangkat %}{{ nama }}{% if batas %} (mulai {{ batas }}%){% else %} (di bawah itu){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.</li>
       </ul>
     </div>
-
-    <form method="post" action="{{ url_for('game_mulai') }}">
-      <input type="hidden" name="_t" value="{{ csrf }}">
-      <input type="hidden" name="level" value="{{ pilihan.id }}">
-      <div class="aksi">
-        <button class="btn" type="submit">{% if aktif %}Mulai permainan baru{% else %}Mulai main{% endif %}</button>
-        <a class="btn ghost" href="{{ url_for('game_level') }}">Ganti level</a>
-      </div>
-    </form>
   </aside>
 </div>
+
+<section class="dt-putusan" aria-labelledby="h-putusan">
+  <h2 id="h-putusan">Tiga keputusan</h2>
+  <dl class="arti-keputusan">
+    {% for k, v in keputusan.items() %}
+    <div class="p-{{ k }}"><dt>{{ v.nama }}</dt><dd>{{ v.arti }}</dd></div>
+    {% endfor %}
+  </dl>
+</section>
+
+<form class="dt-mulai" method="post" action="{{ url_for('game_mulai') }}">
+  <input type="hidden" name="_t" value="{{ csrf }}">
+  <input type="hidden" name="level" value="{{ pilihan.id }}">
+  <div class="aksi">
+    <button class="btn" type="submit">{% if aktif %}Mulai permainan baru{% else %}Mulai main{% endif %}</button>
+    <a class="btn ghost" href="{{ url_for('game_level') }}">Ganti level</a>
+  </div>
+</form>
 {% endblock %}
