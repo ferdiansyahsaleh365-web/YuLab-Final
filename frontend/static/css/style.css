@@ -1244,3 +1244,10 @@ main.admin-isi { min-width: 0; max-width: none; margin: 0; padding: 0; }
     overflow-wrap: anywhere;
   }
 }
+
+/* Halaman Tim di HP: sembunyikan tiga logo di atas daftar anggota */
+@media (max-width: 700px) {
+  .logos.besar {
+    display: none !important;
+  }
+}
