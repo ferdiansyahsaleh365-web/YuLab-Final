@@ -39,9 +39,11 @@ def minta_jawaban(sk):
         cetak("Pesan  : " + sk["pesan"])
     print("Alamat :", sk["alamat"])
     while True:
-        j = input("1=aman 2=phishing 3=penipuan: ").strip()
+        j = input("1=aman 2=phishing 3=penipuan: ").strip().lower()
         if j in PILIHAN:
             return PILIHAN[j]
+        if j in PILIHAN.values():
+            return j
         print("Ketik 1, 2, atau 3.")
 
 
