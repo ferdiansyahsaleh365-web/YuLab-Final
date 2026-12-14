@@ -19,16 +19,25 @@
 </div>
 
 <div class="dt-tata">
-  <section aria-labelledby="h-cara">
+  <section class="dt-kiri" aria-labelledby="h-cara">
     <h2 id="h-cara">Cara bermain</h2>
     <ol class="langkah cara-main">
       <li><strong>Baca pesannya.</strong> Ada email, chat, atau iklan tiruan.</li>
       <li><strong>Periksa sebelum percaya.</strong> Ketuk pengirim, link, atau tombol untuk lihat aslinya.</li>
-      <li><strong>Tandai buktinya dan pilih alasannya 🚩.</strong> 🚩 Pilih alasannya. Asal tandai mengurangi poin.</li>
-      <li><strong>Tandai yang wajar ✅.</strong> ✅ Boleh, tanpa poin.</li>
-      <li><strong>Cari kotak alat tersembunyi 🥚.</strong> 🥚 Pilih satu dari 3 alat.</li>
+      <li><strong>Tandai buktinya dan pilih alasannya 🚩.</strong> Asal tandai mengurangi poin.</li>
+      <li><strong>Tandai yang wajar ✅.</strong> Boleh, tanpa poin.</li>
+      <li><strong>Cari kotak alat tersembunyi 🥚.</strong> Pilih satu dari 3 alat.</li>
       <li><strong>Putuskan.</strong> Aman, phishing, atau penipuan. Salah bisa kehilangan nyawa.</li>
     </ol>
+
+    <section class="dt-putusan" aria-labelledby="h-putusan">
+    <h2 id="h-putusan">Tiga keputusan</h2>
+    <dl class="arti-keputusan">
+      {% for k, v in keputusan.items() %}
+      <div class="p-{{ k }}"><dt>{{ v.nama }}</dt><dd>{{ v.arti }}</dd></div>
+      {% endfor %}
+    </dl>
+  </section>
   </section>
 
   <aside class="dt-samping" aria-labelledby="h-poin">
@@ -53,14 +62,6 @@
   </aside>
 </div>
 
-<section class="dt-putusan" aria-labelledby="h-putusan">
-  <h2 id="h-putusan">Tiga keputusan</h2>
-  <dl class="arti-keputusan">
-    {% for k, v in keputusan.items() %}
-    <div class="p-{{ k }}"><dt>{{ v.nama }}</dt><dd>{{ v.arti }}</dd></div>
-    {% endfor %}
-  </dl>
-</section>
 
 <form class="dt-mulai" method="post" action="{{ url_for('game_mulai') }}">
   <input type="hidden" name="_t" value="{{ csrf }}">
