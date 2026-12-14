@@ -4,38 +4,38 @@
 <div class="sempit">
   <p><a href="{{ url_for('tools') }}">&larr; Tools</a></p>
   <h1>VirusTotal</h1>
-  <p class="redup">Periksa reputasi URL, domain, alamat IP, atau hash file lewat puluhan mesin pemindai keamanan. Tidak perlu akun atau API key: cukup tempel link-nya.</p>
+  <p class="redup">Cek apakah sebuah link atau file pernah ditandai berbahaya oleh puluhan pemeriksa keamanan. Tanpa daftar.</p>
   {% include "_status_layanan.html" %}
 
   <form method="post" class="form">
     <input type="hidden" name="_t" value="{{ csrf }}">
-    <label for="target">Tempel link, domain, IP, atau hash file (MD5, SHA-1, SHA-256)</label>
+    <label for="target">Tempel link, alamat situs, alamat IP, atau kode sidik file (hash)</label>
     <input id="target" name="target" maxlength="2048" required value="{{ target }}" placeholder="contoh: https://contoh.com/halaman">
     <button class="btn" type="submit" {% if not status.ada %}disabled{% endif %}>Periksa</button>
   </form>
-  <p class="redup">Privasi: input dikirim ke VirusTotal dan bisa tersimpan di sana. Jangan kirim tautan pribadi atau yang berisi token.</p>
+  <p class="redup">Yang kamu tempel dikirim ke VirusTotal dan bisa tersimpan di sana. Jangan kirim link pribadi, misalnya link reset password atau link undangan.</p>
 
   {% if galat %}<p class="pesan galat" role="alert">{{ galat }}</p>{% endif %}
   {% if hasil %}
   <section class="hasil">
     <h2>Hasil untuk <code>{{ hasil.target }}</code></h2>
     {% if hasil.dikirim %}
-      <p>URL ini belum pernah dipindai, jadi sudah dikirim untuk dianalisis. Ulangi pencarian dalam 1 sampai 2 menit.</p>
+      <p>Link ini belum pernah diperiksa, jadi sudah dikirim untuk dianalisis. Ulangi pencarian dalam 1 sampai 2 menit.</p>
     {% elif not hasil.ditemukan %}
       <p>Belum ada datanya di VirusTotal. Itu belum berarti aman, terutama untuk situs baru.</p>
     {% else %}
       <p class="penilaian lv-{{ hasil.level|lower }}">Penilaian: {{ hasil.level }}</p>
       <ul class="stat">
-        <li><span>Berbahaya (malicious)</span><strong>{{ hasil.stat.malicious }}</strong></li>
-        <li><span>Mencurigakan (suspicious)</span><strong>{{ hasil.stat.suspicious }}</strong></li>
-        <li><span>Bersih (harmless)</span><strong>{{ hasil.stat.harmless }}</strong></li>
-        <li><span>Tidak terdeteksi</span><strong>{{ hasil.stat.undetected }}</strong></li>
+        <li><span>Berbahaya</span><strong>{{ hasil.stat.malicious }}</strong></li>
+        <li><span>Mencurigakan</span><strong>{{ hasil.stat.suspicious }}</strong></li>
+        <li><span>Dinilai aman</span><strong>{{ hasil.stat.harmless }}</strong></li>
+        <li><span>Tidak ada temuan</span><strong>{{ hasil.stat.undetected }}</strong></li>
       </ul>
       {% if hasil.mesin %}
-      <h3>Mesin yang menandai</h3>
+      <h3>Pemeriksa yang memberi peringatan</h3>
       <ul>{% for n, k, r in hasil.mesin %}<li>{{ n }}: {{ r }} ({{ k }})</li>{% endfor %}</ul>
       {% endif %}
-      {% if hasil.level == 'RENDAH' %}<p class="redup">Tidak ada yang menandai. Ingat, hasil bersih bukan jaminan aman. Cek juga usia domain di WHOIS.</p>
+      {% if hasil.level == 'RENDAH' %}<p class="redup">Tidak ada yang menandai. Ingat, hasil bersih bukan jaminan aman. Cek juga umur alamat situsnya di WHOIS.</p>
       {% else %}<p>Jangan buka atau jalankan. Hapus pesannya dan laporkan ke platform atau pihak berwenang.</p>{% endif %}
       <p><a href="{{ hasil.tautan }}" rel="noopener noreferrer" target="_blank">Lihat detail di VirusTotal</a></p>
     {% endif %}

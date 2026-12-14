@@ -16,7 +16,7 @@ from flask import Flask, render_template, request, session, redirect, url_for, a
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import ide
-from backend import admin, analisis as skor_pesan, firewall, game, konfigurasi, pembatas, statistik, tools_api
+from backend import admin, analisis as skor_pesan, game, konfigurasi, pembatas, statistik, tools_api
 from ide.game import JENIS_TANDA, KEPUTUSAN, LEVEL, TEKA_TEKI
 from linux import logger, masukan, papan_skor, terminal
 
@@ -58,11 +58,11 @@ TIM = [
 # Daftar tools di menu Tools (nama + penjelasan singkat fungsinya).
 TOOLS = [
     {"id": "virustotal", "nama": "VirusTotal", "rute": "tool_virustotal", "layanan": "vt",
-     "desk": "Periksa reputasi URL, domain, alamat IP, atau hash file lewat puluhan mesin pemindai keamanan."},
+     "desk": "Cek apakah sebuah link atau file pernah ditandai berbahaya oleh puluhan pemeriksa keamanan."},
     {"id": "whois", "nama": "WHOIS", "rute": "tool_whois", "layanan": "whois",
-     "desk": "Lihat usia dan data pendaftaran sebuah domain untuk mengenali situs yang baru dibuat."},
+     "desk": "Lihat kapan sebuah alamat situs didaftarkan. Situs yang masih baru perlu lebih diwaspadai."},
     {"id": "pesan", "nama": "Analisis Pesan Scam", "rute": "tool_pesan", "layanan": None,
-     "desk": "Cari tanda bahaya, pola penipuan, dan tautan berisiko di sebuah pesan, lengkap dengan skor 0 sampai 100."},
+     "desk": "Cari tanda penipuan di sebuah pesan. Skor 0 sampai 100: makin tinggi makin berbahaya."},
 ]
 
 # API key milik pengelola dibaca dari file config/apikey.env (lihat backend/konfigurasi.py), bukan dari website.
@@ -186,7 +186,7 @@ def alamat_lama(lama=None):
 
 
 # halaman akhir game tempat form penilaian berada: nilai asal -> nama rute
-ASAL_NILAI = {"detektif": "game_selesai", "firewall": "fw_hasil"}
+ASAL_NILAI = {"detektif": "game_selesai"}
 
 
 @app.route("/nilai", methods=["POST"])
@@ -545,204 +545,6 @@ def game_papan_skor():
     return render_template("game_papan.html", baris=papan_skor.teratas(10), layar=request.args.get("layar") == "1")
 
 
-# ---------- Game Human Firewall Challenge ----------
-# Logika ada di backend/firewall.py, isi level dan tokoh di ide/game/firewall.py.
-# Session: "fw" = progres {id_level: skor terbaik}, "fwm" = level yang sedang dimainkan.
-# Halaman bekerja dengan form biasa (tanpa JavaScript). Kalau JavaScript aktif, frontend/static/js/fw.js
-# mengirim form lewat fetch dengan header X-Fw: 1, lalu server membalas JSON berisi potongan HTML
-# (_fw_hud.html dan _fw_isi.html) dan "efek" untuk animasi dan suara. Kunci jawaban tetap hanya di server.
-
-def _progres_fw():
-    return dict(session.get("fw", {}))
-
-
-def _anggota_bos(t):
-    """Anggota tim yang wajahnya dipakai penipu di level bos (foto dari halaman Tim)."""
-    if t is None or "anggota" not in t:
-        return None
-    a = TIM[t["anggota"] % len(TIM)]
-    foto = url_for("static", filename="img/tim/" + a["foto"]) if a["foto"] else ""
-    return {"nama": a["nama"], "panggilan": a["nama"].split()[0], "foto": foto}
-
-
-def _konteks_fw(state):
-    lv = firewall.cari_level(state["lv"])
-    t = firewall.tantangan_sekarang(state)
-    return dict(state=state, lv=lv, t=t, tk=firewall.TOKOH[state["tk"]], hasil=state["terakhir"],
-                bisa_pakai=firewall.bisa_pakai_kemampuan(state), lanjut_ada=firewall.masih_lanjut(state),
-                nyawa_awal=firewall.NYAWA_AWAL, anggota=_anggota_bos(t),
-                materi=_materi_teka(t) if state["terakhir"] and t else [],
-                posisi=state["ke"] + 1, jumlah=len(state["urutan"]),
-                sisa=firewall.sisa_waktu(state), waktu=firewall.waktu_level(state["lv"]))
-
-
-def _minta_json():
-    return request.headers.get("X-Fw") == "1"
-
-
-def _balas_fw(state, efek=None):
-    """Balasan untuk fetch: potongan HTML terbaru + efek untuk animasi. Tanpa JavaScript: redirect biasa."""
-    if not _minta_json():
-        if state and state["fase"] == "selesai":
-            return redirect(url_for("fw_hasil"))
-        tujuan = "#hasil" if state and state["fase"] == "hasil" else "#tantangan"
-        return redirect(url_for("fw_main") + tujuan if state else url_for("fw_peta"))
-    if not state:
-        return jsonify(ok=False, ke=url_for("fw_peta"))
-    if state["fase"] == "selesai":
-        return jsonify(ok=True, efek=efek, selesai=url_for("fw_hasil"), lulus=firewall.lulus(state))
-    k = _konteks_fw(state)
-    return jsonify(ok=efek is not None, efek=efek, bos=k["anggota"],
-                   hud=render_template("_fw_hud.html", **k), isi=render_template("_fw_isi.html", **k))
-
-
-@app.route("/firewall")
-def fw_gerbang():
-    return render_template("fw_gerbang.html", sedang=session.get("fwm"), progres=_progres_fw())
-
-
-@app.route("/firewall/peta")
-def fw_peta():
-    progres = _progres_fw()
-    simpul = firewall.peta(progres)
-    sedang = session.get("fwm")
-    # posisi bidak: level terbuka pertama yang belum lulus (atau level terakhir kalau semua sudah lulus)
-    posisi = next((s["no"] - 1 for s in simpul if s["status"] == "terbuka"), len(simpul) - 1)
-    return render_template("fw_peta.html", simpul=simpul, progres=progres, posisi=posisi,
-                           baru=session.pop("fw_baru", None), tokoh_bidak=(sedang or {}).get("tk", "perisai"),
-                           total=firewall.total_progres(progres), tamat=firewall.tamat(progres),
-                           level_fw={lv["id"]: lv for lv in firewall.LEVEL}, sedang=sedang)
-
-
-@app.route("/firewall/tokoh/<level_id>")
-def fw_tokoh(level_id):
-    lv = firewall.cari_level(level_id)
-    if not lv:
-        abort(404)
-    if not firewall.terbuka(_progres_fw(), level_id):
-        flash("Level itu masih terkunci. Selesaikan level sebelumnya dulu.")
-        return redirect(url_for("fw_peta"))
-    jatah = {tk: firewall.jatah_kemampuan(tk, level_id) for tk in firewall.TOKOH}
-    return render_template("fw_tokoh.html", lv=lv, tokoh=firewall.TOKOH, jatah=jatah)
-
-
-@app.route("/firewall/mulai", methods=["POST"])
-def fw_mulai():
-    state = firewall.mulai(request.form.get("level", ""), request.form.get("tokoh", ""), _progres_fw())
-    if not state:
-        flash("Pilih tokoh dan level yang sudah terbuka.")
-        return redirect(url_for("fw_peta"))
-    session["fwm"] = state
-    logger.tulis_log(pseudonim(), "fw-mulai", f"level={state['lv']} tokoh={state['tk']}")
-    return redirect(url_for("fw_main"))
-
-
-@app.route("/firewall/main")
-def fw_main():
-    state = session.get("fwm")
-    if not state:
-        return redirect(url_for("fw_peta"))
-    if state["fase"] == "selesai":
-        return redirect(url_for("fw_hasil"))
-    return render_template("fw_main.html", **_konteks_fw(state))
-
-
-@app.route("/firewall/kemampuan", methods=["POST"])
-def fw_kemampuan():
-    state = session.get("fwm")
-    efek = None
-    if state:
-        skor_lama = state["skor"]
-        jenis = firewall.pakai_kemampuan(state)
-        if jenis:
-            session["fwm"] = state
-            efek = {"jenis": jenis, "skor_lama": skor_lama, "skor": state["skor"], "nyawa": state["nyawa"]}
-            logger.tulis_log(pseudonim(), "fw-kemampuan", f"level={state['lv']} tokoh={state['tk']} efek={jenis}")
-    return _balas_fw(state, efek)
-
-
-@app.route("/firewall/jawab", methods=["POST"])
-def fw_jawab():
-    state = session.get("fwm")
-    pilihan = request.form.get("pilihan", "")
-    efek = None
-    if state and pilihan.isdigit():
-        hasil = firewall.jawab(state, int(pilihan))
-        if hasil:
-            session["fwm"] = state
-            efek = {"jenis": "jawab", "tepat": hasil["tepat"], "perisai": hasil["perisai"], "telat": hasil["telat"],
-                    "poin": hasil["poin"], "skor_lama": hasil["skor_lama"], "skor": state["skor"], "nyawa": state["nyawa"]}
-            logger.tulis_log(pseudonim(), "fw-jawab", f"level={state['lv']} no={hasil['no']} tepat={int(hasil['tepat'])} "
-                             f"perisai={int(hasil['perisai'])} detik={hasil['detik']} telat={int(hasil['telat'])}")
-    return _balas_fw(state, efek)
-
-
-@app.route("/firewall/lanjut", methods=["POST"])
-def fw_lanjut():
-    state = session.get("fwm")
-    efek = None
-    if state and firewall.lanjut(state):
-        session["fwm"] = state
-        efek = {"jenis": "lanjut"}
-        if state["fase"] == "selesai":
-            progres = _progres_fw()
-            if firewall.simpan_progres(progres, state):
-                berikut = firewall.level_berikutnya(state["lv"])
-                if berikut:
-                    session["fw_baru"] = firewall.URUTAN.index(berikut)  # peta menganimasikan bidak ke level baru
-            session["fw"] = progres
-            logger.tulis_log(pseudonim(), "fw-selesai", f"level={state['lv']} lulus={int(firewall.lulus(state))} "
-                             f"skor={firewall.skor_akhir(state)}")
-    return _balas_fw(state, efek)
-
-
-@app.route("/firewall/hasil")
-def fw_hasil():
-    state = session.get("fwm")
-    if not state:
-        return redirect(url_for("fw_peta"))
-    if state["fase"] != "selesai":
-        return redirect(url_for("fw_main"))
-    progres = _progres_fw()
-    berikut = firewall.level_berikutnya(state["lv"])
-    return render_template("fw_hasil.html", r=firewall.rekap(state), state=state, tk=firewall.TOKOH[state["tk"]],
-                           berikut=firewall.cari_level(berikut) if berikut else None, progres=progres,
-                           total=firewall.total_progres(progres), tamat=firewall.tamat(progres),
-                           kirim=session.get("fw_kirim"), dinilai=session.get("dinilai", False),
-                           nyawa_awal=firewall.NYAWA_AWAL, jumlah_level=len(firewall.URUTAN),
-                           semua_flag=[lv["flag"] for lv in firewall.LEVEL if lv["id"] in progres])
-
-
-@app.route("/firewall/papan", methods=["POST"])
-def fw_papan():
-    """Masukkan skor total Human Firewall ke papan skor (sekali, setelah keempat level lulus)."""
-    progres = _progres_fw()
-    if firewall.tamat(progres) and not session.get("fw_kirim"):
-        total = firewall.total_progres(progres)
-        nama, peringkat = papan_skor.tambah(request.form.get("nama", ""), total, len(progres), len(firewall.URUTAN),
-                                            "tamat", jenis="firewall")
-        session["fw_kirim"] = {"nama": nama, "peringkat": peringkat}
-        if not nama.startswith("Anonim-"):
-            session["panggilan"] = nama
-        logger.tulis_log(pseudonim(), "fw-papan", f"skor={total} peringkat={peringkat}")  # nama tidak dicatat
-    return redirect(url_for("fw_hasil") + "#papan")
-
-
-@app.route("/firewall/papan-skor")
-def fw_papan_skor():
-    return render_template("game_papan.html", baris=papan_skor.teratas(10, "firewall"), jenis="firewall",
-                           layar=request.args.get("layar") == "1")
-
-
-@app.route("/firewall/reset", methods=["POST"])
-def fw_reset():
-    """Untuk stand: hapus progres game ini saja supaya pengunjung berikutnya mulai dari level pertama."""
-    for k in ("fw", "fwm", "fw_kirim", "fw_baru"):
-        session.pop(k, None)
-    logger.tulis_log(pseudonim(), "fw-reset", "")
-    return redirect(url_for("fw_gerbang"))
-
-
 # ---------- Admin ----------
 # Login dan pengamanan ada di backend/admin.py, statistik di backend/statistik.py.
 # Pengunjung tidak punya akun. Semua halaman /admin diperiksa di server lewat perlu_admin.
@@ -758,7 +560,7 @@ def perlu_admin(fungsi):
     return bungkus
 
 
-NAMA_PAPAN = {"detektif": "Detektif Website", "firewall": "Human Firewall Challenge"}
+NAMA_PAPAN = {"detektif": "Detektif Website"}
 NAMA_KASUS = {t["id"]: t["judul"] for t in TEKA_TEKI}
 
 
@@ -939,7 +741,7 @@ def stand():
     # kasus Detektif Website yang paling sering membuat pengunjung tertipu hari ini
     kasus_keliru = [(NAMA_KASUS.get(i, i), n) for i, n in st["kasus_keliru"][:3]]
     return render_template("stand.html", st=st, kasus_keliru=kasus_keliru,
-                           papan_detektif=papan_skor.teratas(5, "detektif"), papan_firewall=papan_skor.teratas(5, "firewall"),
+                           papan_detektif=papan_skor.teratas(5, "detektif"),
                            alamat=request.host, tanggal=time.strftime("%d-%m-%Y"))
 
 
@@ -974,7 +776,6 @@ def manifest():
         # pintasan saat ikon aplikasi ditekan lama
         "shortcuts": [
             {"name": "Detektif Website", "url": url_for("game_awal"), "icons": [{"src": ikon("ikon-192.png"), "sizes": "192x192"}]},
-            {"name": "Human Firewall Challenge", "url": url_for("fw_gerbang"), "icons": [{"src": ikon("ikon-192.png"), "sizes": "192x192"}]},
         ],
     }
     resp = jsonify(data)

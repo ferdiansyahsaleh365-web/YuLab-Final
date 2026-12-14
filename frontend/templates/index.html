@@ -3,7 +3,7 @@
 <section class="hero">
   <div class="hero-muncul">
     <h1><span>Penipu jarang membobol sistem.</span> <span>Mereka membujukmu.</span></h1>
-    <p class="pembuka">Belajar keamanan siber lewat game simulasi. Bongkar pesan dan website palsu.</p>
+    <p class="pembuka">Belajar cara aman di internet lewat game. Temukan pesan dan website palsu.</p>
     <div class="aksi">
       <a class="btn" href="{{ url_for('game_awal') }}">Main Detektif Website</a>
     </div>
@@ -13,17 +13,17 @@
   {# Latihan singkat membaca URL. Pesan tiap bagian ditulis di atribut data-* supaya mudah diedit. #}
   <div class="periksa-link hero-muncul kedua" data-periksa>
     <h2>Coba dulu: siapa pemilik link ini?</h2>
-    <p class="meta">Ketuk bagian yang menentukan pemilik.</p>
+    <p class="meta">Ketuk bagian yang menunjukkan siapa pemiliknya.</p>
     <div class="url-uji" role="group" aria-label="Bagian-bagian alamat link">
       <span class="gembok-kecil" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/></svg></span>
       <button class="bagian" type="button" data-bagian="protokol" aria-pressed="false"
-              data-judul="Belum tepat." data-pesan="https:// hanya berarti koneksinya terenkripsi. Penipu juga bisa memakainya.">https://</button>
+              data-judul="Belum tepat." data-pesan="https:// cuma berarti data yang dikirim diacak di perjalanan. Situsnya belum tentu jujur.">https://</button>
       <button class="bagian" type="button" data-bagian="subdomain" aria-pressed="false"
-              data-judul="Belum tepat." data-pesan="Ini subdomain. Siapa pun bisa menulis nama bank di bagian ini.">bankmajubersama.com.</button>
+              data-judul="Belum tepat." data-pesan="Ini nama tambahan di depan alamat (subdomain). Pemilik situs bebas menulis nama bank di sini.">bankmajubersama.com.</button>
       <button class="bagian" type="button" data-bagian="domain" aria-pressed="false"
-              data-judul="Tepat, ini domain sebenarnya." data-pesan="promo-login.xyz bukan milik Bank Maju Bersama (bank fiktif). Baca alamat dari kanan, sebelum garis miring pertama.">promo-login.xyz</button>
+              data-judul="Tepat, ini alamat utama situsnya (domain)." data-pesan="promo-login.xyz bukan milik Bank Maju Bersama (bank fiktif). Baca alamat dari kanan, sebelum garis miring pertama.">promo-login.xyz</button>
       <button class="bagian" type="button" data-bagian="path" aria-pressed="false"
-              data-judul="Belum tepat." data-pesan="Ini hanya halaman di dalam situs. Pemiliknya ditentukan bagian lain.">/bayar</button>
+              data-judul="Belum tepat." data-pesan="Ini cuma nama halaman di dalam situs, bukan pemiliknya.">/bayar</button>
     </div>
     <p class="umpan" aria-live="polite">Pilih salah satu bagian alamat di atas.</p>
     <p class="jawaban-statis">Jawaban: promo-login.xyz (baca dari kanan, sebelum garis miring pertama).</p>
@@ -35,8 +35,8 @@
   <h2 id="judul-jalur">Cara main Detektif Website</h2>
   {% set isi_langkah = [
     ("Baca pesannya", "Email, chat, SMS, atau iklan tiruan membawamu ke sebuah situs."),
-    ("Periksa dan tandai", "Cek alamat asli tautan, tandai bagian yang mencurigakan beserta alasannya, cari kotak alat tersembunyi."),
-    ("Putuskan", "Aman, phishing, atau penipuan? Salah pilih, kamu lihat akibatnya."),
+    ("Periksa dan tandai", "Lihat alamat link yang sebenarnya, tandai bagian yang aneh dan alasannya, lalu cari kotak alat tersembunyi."),
+    ("Putuskan", "Aman, phishing (pencurian akun atau data lewat tautan palsu), atau penipuan? Salah pilih, kamu lihat akibatnya."),
     ("Pamerin hasilmu", "Dapatkan pangkat detektif dan bagikan kartunya ke story.")
   ] %}
   <ol class="jalur-langkah">
@@ -65,7 +65,7 @@
         <path d="M26 5l17 6v12c0 11-7.4 19.6-17 23-9.6-3.4-17-12-17-23V11z"/><path d="M18 26l6 6 10-11"/>
       </svg>
       <h3>Tools</h3>
-      <p>Cek link dan pesan mencurigakan.</p>
+      <p>Periksa link dan pesan yang bikin ragu.</p>
     </a>
   </div>
 </section>
