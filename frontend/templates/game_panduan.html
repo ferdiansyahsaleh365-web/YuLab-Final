@@ -19,16 +19,25 @@
 </div>
 
 <div class="dt-tata">
-  <section aria-labelledby="h-cara">
+  <section class="dt-kiri" aria-labelledby="h-cara">
     <h2 id="h-cara">Cara bermain</h2>
     <ol class="langkah cara-main">
-      <li><strong>Baca pesannya.</strong> Tiap kasus dimulai dari email, chat, SMS, DM, iklan, atau notifikasi tiruan yang membawamu ke sebuah situs.</li>
-      <li><strong>Periksa sebelum percaya.</strong> Ketuk pengirim, tautan, alamat situs, tombol, atau akun media sosialnya. Seperti di browser asli, kamu bisa melihat alamat asli tautan sebelum membukanya.</li>
-      <li><strong>Tandai buktinya dan pilih alasannya 🚩.</strong> Misalnya ⏰ kata-kata mendesak, 🎭 identitas meragukan, atau 🔑 minta data rahasia. Alasan tepat dapat poin penuh, alasan lain setengah, dan tanda di bagian yang wajar mengurangi poin. Jangan asal tandai.</li>
-      <li><strong>Tandai yang wajar ✅.</strong> Bagian yang kamu yakin aman boleh ditandai "Kelihatan wajar". Tanpa poin, tapi setelah menjawab kamu tahu tebakanmu benar atau tidak.</li>
-      <li><strong>Cari kotak alat tersembunyi 🥚.</strong> Isinya 3 alat penyelidikan, misalnya WHOIS atau cek reputasi. Gratis, tapi hanya boleh memakai satu.</li>
-      <li><strong>Putuskan.</strong> Salah pilih membuat satu nyawa hilang dan kamu melihat simulasi akibatnya. Salah jenis (phishing tertukar penipuan) hanya setengah poin dan nyawa aman. Di akhir kamu mendapat pangkat dari skormu.</li>
+      <li><strong>Baca pesannya.</strong> Ada email, chat, atau iklan tiruan.</li>
+      <li><strong>Periksa sebelum percaya.</strong> Ketuk pengirim, link, atau tombol untuk lihat aslinya.</li>
+      <li><strong>Tandai buktinya dan pilih alasannya 🚩.</strong> Asal tandai mengurangi poin.</li>
+      <li><strong>Tandai yang wajar ✅.</strong> Boleh, tanpa poin.</li>
+      <li><strong>Cari kotak alat tersembunyi 🥚.</strong> Pilih satu dari 3 alat.</li>
+      <li><strong>Putuskan.</strong> Aman, phishing, atau penipuan. Salah bisa kehilangan nyawa.</li>
     </ol>
+
+    <section class="dt-putusan" aria-labelledby="h-putusan">
+    <h2 id="h-putusan">Tiga keputusan</h2>
+    <dl class="arti-keputusan">
+      {% for k, v in keputusan.items() %}
+      <div class="p-{{ k }}"><dt>{{ v.nama }}</dt><dd>{{ v.arti }}</dd></div>
+      {% endfor %}
+    </dl>
+  </section>
   </section>
 
   <aside class="dt-samping" aria-labelledby="h-poin">
@@ -53,14 +62,6 @@
   </aside>
 </div>
 
-<section class="dt-putusan" aria-labelledby="h-putusan">
-  <h2 id="h-putusan">Tiga keputusan</h2>
-  <dl class="arti-keputusan">
-    {% for k, v in keputusan.items() %}
-    <div class="p-{{ k }}"><dt>{{ v.nama }}</dt><dd>{{ v.arti }}</dd></div>
-    {% endfor %}
-  </dl>
-</section>
 
 <form class="dt-mulai" method="post" action="{{ url_for('game_mulai') }}">
   <input type="hidden" name="_t" value="{{ csrf }}">

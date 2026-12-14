@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 383" role="img" aria-labelledby="t-firewall-lapisan" class="diagram">
-<title id="t-firewall-lapisan">Kamu sebagai human firewall</title>
+<title id="t-firewall-lapisan">Kamu sebagai penyaring</title>
 <defs><marker id="firewall-lapisan-bahaya" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ef4444"/></marker><marker id="firewall-lapisan-aman" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14b8a6"/></marker><marker id="firewall-lapisan-netral" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
 <path d="M128.1 86.2 L318.2 157.4" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" class="alir" marker-end="url(#firewall-lapisan-bahaya)"/>
 <path d="M131.0 175.0 L315.0 175.0" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" class="alir" marker-end="url(#firewall-lapisan-bahaya)"/>

@@ -8,7 +8,7 @@
 } %}
 <div class="sempit">
   <h1>Tools</h1>
-  <p class="pembuka">Tiga alat bantu untuk memeriksa tautan, domain, dan pesan yang mencurigakan. Tidak perlu akun atau API key: tempel link atau pesannya, hasilnya langsung tampil.</p>
+  <p class="pembuka">Tiga alat untuk memeriksa link, alamat situs, dan pesan yang bikin ragu. Tanpa daftar: tempel, lalu lihat hasilnya.</p>
   <div class="daftar-tools">
     {% for t in tools %}
     <a class="kartu" href="{{ url_for(t.rute) }}">
@@ -19,6 +19,6 @@
     </a>
     {% endfor %}
   </div>
-  <p class="meta">Gunakan data yang memang ingin kamu periksa, bukan data pribadi. Untuk demo Linux (log, grep, hash, izin file), buka <a href="{{ url_for('cli') }}">terminal mini</a>.</p>
+  <p class="meta">Gunakan data yang memang ingin kamu periksa, bukan data pribadi. Untuk peragaan perintah Linux, buka <a href="{{ url_for('cli') }}">terminal mini</a>.</p>
 </div>
 {% endblock %}

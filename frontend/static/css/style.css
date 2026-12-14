@@ -1253,15 +1253,15 @@ main.admin-isi { min-width: 0; max-width: none; margin: 0; padding: 0; }
 }
 
 
-/* Halaman panduan Detektif Website: 2 kolom di atas, Tiga keputusan 3 kolom, lalu tombol */
-.dt-putusan { margin-top: 2rem; }
+/* Halaman panduan Detektif Website: kiri cara main + tiga keputusan, kanan aturan poin, rata bawah */
+.dt-tata { align-items: stretch; }
+.dt-kiri { display: flex; flex-direction: column; }
+.dt-putusan { margin-top: auto; padding-top: 1.5rem; }
 .dt-putusan h2 { margin-top: 0; }
-.dt-putusan .arti-keputusan { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.dt-putusan .arti-keputusan { grid-template-columns: 1fr; gap: .75rem; margin-bottom: 0; }
+.dt-samping > .kotak { height: 100%; margin: 0; box-sizing: border-box; }
 .dt-mulai { margin-top: 1.6rem; padding-top: 1.4rem; border-top: 1px solid var(--garis); }
 .dt-mulai .aksi { margin: 0 0 1.5rem; }
-@media (max-width: 860px) {
-  .dt-putusan .arti-keputusan { grid-template-columns: 1fr; }
-}
 @media (max-width: 520px) {
   .dt-mulai .aksi { flex-direction: column; align-items: stretch; }
   .dt-mulai .aksi .btn { width: 100%; }

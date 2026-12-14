@@ -7,72 +7,35 @@ MATERI = {'id': 'scam',
  'ringkas': 'Kenali penipuan online: hadiah palsu, lowongan bodong, investasi, dan marketplace.',
  'sub': [{'judul': '2.1 Mengenal scam',
           'tingkat': 'Dasar',
-          'isi': ['Scam adalah penipuan yang membuat korban menyerahkan uang atau data dengan rela '
-                  'karena dibujuk. Pelaku jarang membobol komputer. Yang mereka bobol adalah rasa '
-                  'percaya, rasa takut, dan keinginan korban. Karena itu scam bisa menimpa siapa '
-                  'saja, termasuk orang yang paham teknologi.',
-                  'Tiga tanda paling umum yang bisa kamu kenali sejak awal adalah diminta bayar di '
-                  'depan, imbalan yang tidak masuk akal, dan tekanan waktu. Jika dua dari tiga '
-                  'muncul bersamaan, anggap pesan itu berisiko tinggi sampai terbukti sebaliknya.'],
+          'isi': ['Scam itu tipuan supaya kamu sendiri yang menyerahkan uang atau data. Siapa saja '
+                  'bisa kena. Curigai tiga hal: disuruh bayar dulu, hadiah tak masuk akal, dan '
+                  'didesak cepat.'],
           'poin': ['Diminta transfer atau bayar biaya dulu',
-                   'Hadiah, gaji, atau untung terlalu besar',
                    "Dipaksa cepat: 'hangus 1 jam', 'slot tinggal 2'",
-                   'Pengirim tidak dikenal atau mengaku pihak resmi lewat akun pribadi',
                    'Meminta kode OTP, PIN, atau password'],
           'contoh': "'Selamat, kamu menang HP! Transfer ongkir Rp25.000 dalam 1 jam.' Ada "
                     'permintaan bayar di depan, imbalan besar, dan batas waktu sekaligus.',
-          'gambar': 'scam-alur.svg',
-          'kapsyen': 'Alur penipuan: pesan palsu membujuk korban sampai uang berpindah ke penipu.'},
+          'gambar': 'scam-alur.svg'},
          {'judul': '2.2 Jenis-jenis scam populer',
           'tingkat': 'Menengah',
-          'isi': ['Giveaway palsu memakai nama selebgram atau merek dan meminta biaya ongkir atau '
-                  'pajak. Lowongan kerja bodong menjanjikan gaji besar untuk kerja ringan, lalu '
-                  'meminta biaya pendaftaran atau seragam. Penipuan jual-beli mengajak pindah ke '
-                  'luar aplikasi agar tidak ada perlindungan pembeli, atau meminta kode verifikasi '
-                  "dengan alasan 'cek keaslian akun'.",
-                  "Investasi bodong menjanjikan untung tetap yang tinggi dan 'dijamin', sering "
-                  'memakai testimoni palsu dan skema ajak teman. Pinjaman online ilegal menawarkan '
-                  'cair cepat, lalu menagih dengan ancaman dan menyebarkan data kontak. Romance '
-                  "scam membangun kedekatan berminggu-minggu sebelum meminta uang untuk 'keadaan "
-                  "darurat'."],
-          'poin': ['Giveaway palsu: bayar ongkir atau pajak dulu',
-                   'Lowongan bodong: biaya pendaftaran dan gaji tidak wajar',
-                   'Jual-beli: diajak transaksi di luar aplikasi',
+          'isi': ['Yang sering terjadi: hadiah palsu, lowongan kerja palsu, jual-beli di luar '
+                  'aplikasi, investasi yang "pasti untung", pinjol ilegal, dan kenalan online yang '
+                  'ujungnya minta uang.'],
+          'poin': ['Lowongan bodong: biaya pendaftaran dan gaji tidak wajar',
                    'Investasi bodong: untung tetap dan dijamin',
-                   'Pinjol ilegal: minta akses kontak dan galak menagih',
-                   'Romance scam: akrab cepat lalu minta uang']},
+                   'Pinjol ilegal: minta akses kontak dan galak menagih']},
          {'judul': '2.3 Psikologi di balik penipuan',
           'tingkat': 'Menengah',
-          'isi': ['Penipu memakai pola psikologis yang sama berulang kali. Urgensi membuatmu '
-                  'bertindak tanpa berpikir. Otoritas (mengaku polisi, bank, atau dosen) membuatmu '
-                  'patuh. Rasa takut (akun diblokir, denda) dan keserakahan (untung besar) '
-                  'mengalahkan logika. Bukti sosial (banyak testimoni) membuat tawaran terasa '
-                  'aman.',
-                  'Mengetahui polanya membantumu mengambil jeda. Saat merasa terburu-buru, takut, '
-                  'atau terlalu senang karena sebuah pesan, jadikan itu alarm: berhenti, tarik '
-                  'napas, dan verifikasi dulu lewat jalur lain. Penipu sangat tidak suka ketika '
-                  'korban punya waktu untuk berpikir.'],
+          'isi': ['Penipu memainkan perasaan: panik, takut, atau senang berlebihan. Kalau '
+                  'merasakannya gara-gara sebuah pesan, berhenti dulu dan cek lewat jalur lain.'],
           'poin': ["Urgensi: 'sekarang juga atau hangus'",
                    'Otoritas: mengaku aparat atau pihak resmi',
-                   'Ketakutan: ancaman blokir, denda, atau pidana',
-                   'Keserakahan: imbalan besar dengan usaha kecil',
-                   'Bukti sosial: testimoni dan tangkapan layar yang mudah dipalsukan']},
+                   'Ketakutan: ancaman blokir, denda, atau pidana']},
          {'judul': '2.4 Verifikasi dan langkah jika sudah tertipu',
           'tingkat': 'Pendalaman',
-          'isi': ['Verifikasi yang benar dilakukan lewat kanal yang kamu cari sendiri, bukan lewat '
-                  'kontak di pesan. Cari akun atau situs resmi, periksa lewat aplikasi, dan '
-                  'tanyakan ke orang lain sebelum membayar. Untuk lowongan, cek perusahaan di '
-                  'situs resminya dan hubungi HRD lewat kontak yang tertera di sana. Untuk '
-                  'investasi, periksa izin lembaga di situs regulator.',
-                  'Jika sudah terlanjur tertipu, bergerak cepat membantu. Hentikan komunikasi, '
-                  'kumpulkan bukti (tangkapan layar, nomor rekening, riwayat transaksi), segera '
-                  'hubungi bank atau penyedia e-wallet untuk meminta pemblokiran, ganti password '
-                  'akun yang terkait, lalu laporkan ke platform dan pihak berwenang. Jangan malu '
-                  'melapor, karena laporanmu membantu korban lain.'],
+          'isi': ['Cek lewat kontak resmi yang kamu cari sendiri. Kalau sudah tertipu: stop balas, '
+                  'simpan bukti, hubungi bank atau e-wallet, ganti password, lalu lapor.'],
           'poin': ['Verifikasi lewat kanal yang kamu cari sendiri',
-                   'Jangan bayar sebelum ada bukti dan jalur resmi',
                    'Setelah tertipu: stop kontak, simpan bukti, hubungi bank',
-                   'Ganti password dan aktifkan MFA pada akun terkait',
                    'Laporkan ke platform dan pihak berwenang'],
-          'gambar': 'scam-aman.svg',
-          'kapsyen': 'Alur aman: curiga, verifikasi lewat kanal resmi, lalu blokir dan laporkan.'}]}
+          'gambar': 'scam-aman.svg'}]}

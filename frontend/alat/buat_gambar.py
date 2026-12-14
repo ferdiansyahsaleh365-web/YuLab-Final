@@ -127,7 +127,7 @@ DIAGRAM = {
  "imp-verifikasi": ("Verifikasi out-of-band", 270,
    {"h": ("hp", 85, 95, "Pesan|mencurigakan"), "k": ("korban", 285, 95, "Kamu"), "w": ("web_resmi", 490, 95, "Kanal resmi|yang kamu cari sendiri"), "p": ("perisai", 650, 95, "Keputusan|aman")},
    [("h", "k", "curiga", "netral", 0), ("k", "w", "jalur lain", "aman", 0), ("w", "p", "terkonfirmasi", "aman", 0)]),
- "firewall-lapisan": ("Kamu sebagai human firewall", 380,
+ "firewall-lapisan": ("Kamu sebagai penyaring", 380,
    {"s": ("hacker", 85, 70, "Scam"), "e": ("email", 85, 175, "Phishing"), "b": ("bug", 85, 280, "Malware"), "k": ("korban", 365, 175, "Kamu:|berhenti, cek, verifikasi"), "p": ("perisai", 635, 175, "Akun dan data|aman")},
    [("s", "k", "", "bahaya", 0), ("e", "k", "", "bahaya", 0), ("b", "k", "", "bahaya", 0), ("k", "p", "lolos saringan", "aman", 0)]),
  "firewall-mfa": ("MFA menahan penyerang", 370,
