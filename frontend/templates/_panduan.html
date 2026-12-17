@@ -1,0 +1,20 @@
+{# Panduan membaca hasil menu Tools. Isinya dari ide/panduan.py. Variabel: panduan (daftar panduan). #}
+<section class="panduan" id="panduan" aria-labelledby="judul-panduan">
+  <h2 id="judul-panduan">Panduan</h2>
+  {% for s in panduan %}
+  <section class="level">
+    <h3>{{ s.judul }}</h3>
+    {% for p in s.isi %}<p>{{ p }}</p>{% endfor %}
+    {% if s.gambar %}
+    <figure class="gambar">
+      {{ gambar(s.gambar) }}
+      {% if s.kapsyen %}<figcaption>{{ s.kapsyen }}</figcaption>{% endif %}
+    </figure>
+    {% endif %}
+    <ul>{% for p in s.poin %}<li>{{ p }}</li>{% endfor %}</ul>
+  </section>
+  {% endfor %}
+  {% if request.endpoint != 'tools' %}
+  <p class="redup">Alur lengkap memakai ketiga alat ada di <a href="{{ url_for('tools') }}#panduan">halaman Tools</a>.</p>
+  {% endif %}
+</section>

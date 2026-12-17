@@ -1266,3 +1266,8 @@ main.admin-isi { min-width: 0; max-width: none; margin: 0; padding: 0; }
   .dt-mulai .aksi { flex-direction: column; align-items: stretch; }
   .dt-mulai .aksi .btn { width: 100%; }
 }
+
+/* Panduan di halaman Tools (isinya dari ide/panduan.py) */
+.panduan { margin-top: 2.2rem; scroll-margin-top: 90px; }
+.panduan > h2 { margin-bottom: .2rem; }
+.panduan .level { margin: 1.4rem 0; }
