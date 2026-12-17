@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Edukasi{% endblock %}
+{% block isi %}
+<section id="materi">
+  <h2>Semua materi</h2>
+  <p class="redup">Bebas dibuka, urutannya tidak wajib.</p>
+  <ol class="daftar-bab">
+    {% for b in bab_list %}
+    <li>
+      <a class="kartu" href="{{ url_for('materi', bab_id=b.id) }}">
+        <span class="no" aria-hidden="true">{{ loop.index }}</span>
+        <h3>{{ b.judul }}</h3>
+        <p>{{ b.ringkas }}</p>
+        <span class="ket"><span>{{ b.sub|length }} sub-bab</span></span>
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endblock %}
