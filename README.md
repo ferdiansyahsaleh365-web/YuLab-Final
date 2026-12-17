@@ -1,6 +1,6 @@
 # YuLab: Cybersecurity for Humans
 
-Website belajar keamanan siber (Flask). Pengunjung belajar lewat **game simulasi** (saran dosen: tanpa kuis): **Detektif Website** (pesan, website, dan profil sosmed tiruan, tandai bukti beserta alasannya, kotak alat tersembunyi, simulasi akibat). Ada juga 7 bab materi bertahap dengan gambar diagram yang ditautkan dari tiap kasus, serta Tools (VirusTotal, WHOIS, Analisis Pesan Scam) dan menu **Masukan** (rating bintang dan saran).
+Website belajar keamanan siber (Flask). Pengunjung belajar lewat **game simulasi** (saran dosen: tanpa kuis): **Detektif Website** (pesan, website, dan profil sosmed tiruan, tandai bukti beserta alasannya, kotak alat tersembunyi, simulasi akibat). Ada juga 4 bab materi singkat (3 sub-bab per bab) dengan gambar diagram yang ditautkan dari tiap kasus, serta Tools (VirusTotal, WHOIS, Analisis Pesan Scam, lengkap dengan panduan membaca hasilnya) dan menu **Masukan** (rating bintang dan saran).
 Pembagian folder dan tugas anggota: lihat `PEMBAGIAN_TUGAS.md`.
 
 ## Struktur
@@ -9,7 +9,8 @@ yulab-pbl/
 ├── run.py                    titik masuk: python3 run.py
 ├── PEMBAGIAN_TUGAS.md        siapa mengerjakan folder mana
 ├── ide/                      PENGEMBANGAN IDE
-│   ├── materi/               satu file per bab (sub-bab, poin, gambar)
+│   ├── materi/               satu file per bab (4 bab: scam, qr, imp, firewall; sub-bab, poin, gambar)
+│   ├── panduan.py            panduan membaca hasil menu Tools (alur, VirusTotal, WHOIS, Analisis Pesan)
 │   ├── game/teka_teki.py     7 kasus Detektif Website: pesan, website, profil sosmed, bukti dan alasannya, kotak alat, akibat
 │   ├── karakter.py
 │   └── dokumen/              analisis keamanan, panduan konten
@@ -25,7 +26,7 @@ yulab-pbl/
 │   ├── templates/_logo.html  logo YuLab "Jalur YL" untuk menu, footer, dan Tim (warnanya ikut tema)
 │   ├── static/img/logo/      file logo untuk podcast, laporan, poster (SVG, PNG), favicon, dan ikon aplikasi (ikon-192/512, ikon-maskable-512)
 │   ├── static/img/           logo Polibatam, foto tim, dan qr-yulab.png (QR ke alamat website)
-│   ├── static/gambar/        14 gambar diagram materi (SVG)
+│   ├── static/gambar/        9 gambar diagram materi dan panduan Tools (SVG)
 │   ├── static/uploads/       foto karakter pengguna
 │   ├── alat/buat_gambar.py   pembuat gambar diagram
 │   └── alat/buat_logo.py     pembuat file SVG logo YuLab
@@ -56,10 +57,19 @@ yulab-pbl/
 ## Alur belajar (saran dosen: paham lewat game simulasi)
 Fitur kuis (kuis awal, kuis bab, halaman hasil, jalur belajar) sudah **dihapus permanen**. Alamat lamanya (`/kuis-awal`, `/kuis/...`, `/hasil`) diarahkan ke `/game`, dan data kuis lama di session pengunjung dibuang otomatis.
 1. Pengunjung langsung main **Detektif Website** (tombol utama di beranda).
-2. Tiap kasus selesai dengan penjelasan dan tautan ke sub-bab materi yang membahasnya, jadi materi dibaca saat memang dibutuhkan.
+2. Tiap kasus selesai dengan penjelasan dan tautan ke sub-bab materi atau panduan Tools yang membahasnya, jadi materi dibaca saat memang dibutuhkan.
 3. Di akhir game: pangkat, **kartu story** untuk IG/WA, papan skor, dan **penilaian kejelasan 1 sampai 5** (untuk user testing, hanya angkanya yang dicatat), plus tautan ke menu Masukan.
 5. Selama bermain, **bilah status menempel** di bawah menu saat halaman digulir, jadi timer, skor, dan nyawa selalu terlihat. Detektif Website punya **timer naik** yang menunjukkan sisa waktu bonus cepat (+20% sampai 90 detik, +10% sampai 150 detik). Bonus tetap dihitung di server.
 4. Untuk stand: tombol **Mulai ulang dari awal** di halaman skor akhir Detektif menghapus data sesi pengunjung (papan skor tetap).
+
+## Materi (`/materi/<bab>`) dan panduan Tools
+Materi dirapikan jadi **4 bab, masing-masing 3 sub-bab**, semuanya seputar mengenali dan menghindari penipuan online:
+1. `scam`: Kenali Pola Penipuan
+2. `qr`: Waspada Link, QR & File Palsu
+3. `imp`: Akun Palsu & Bujukan Chat
+4. `firewall`: Amankan Akun & Cara Lapor
+
+Id bab dipertahankan dari versi 7 bab supaya alamat dan rujukan game tidak berubah. Bab lama yang sudah digabung atau dipindah (`dasar`, `perangkat`, `investigasi`) tidak dihapus dari alamatnya: `BAB_LAMA` di `backend/app.py` mengalihkannya ke bab baru atau ke panduan Tools. Isi bab "Investigasi Sederhana" pindah ke `ide/panduan.py` dan tampil di bagian **Panduan** pada halaman Tools dan tiap alat. Kasus game menautkan panduan itu dengan `("tools", "<kunci>")` di kolom `materi`. Jalur lapor di sub-bab 4.3 (CekRekening.id, AduanNomor.id, iasc.ojk.go.id, OJK 157, patrolisiber.id) bisa berubah, cek ulang sebelum stand dibuka.
 
 ## Game Detektif Website (`/game`)
 Terinspirasi CTF (event bergaya Vinco dan TryHackMe), tetapi dari sisi bertahan: pemain tidak menyerang apa pun, melainkan menyelidiki pesan dan **website tiruan** lalu memutuskan apakah itu **Aman**, **Phishing**, atau **Penipuan**.

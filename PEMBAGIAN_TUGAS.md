@@ -4,7 +4,7 @@ Folder dipisah menurut 4 peran supaya tiap anggota tahu persis file mana yang me
 
 | Peran | Folder | Isi | Keterkaitan mata kuliah |
 |---|---|---|---|
-| Pengembangan Ide | `ide/` | Materi per bab (`materi/`), kasus dan level game (`game/`), karakter, dokumen analisis (`dokumen/`) | Dasar Keamanan Siber |
+| Pengembangan Ide | `ide/` | Materi per bab (`materi/`, 4 bab), panduan Tools (`panduan.py`), kasus dan level game (`game/`), karakter, dokumen analisis (`dokumen/`) | Dasar Keamanan Siber |
 | Front End | `frontend/` | Halaman HTML (`templates/`), CSS (`static/css/`), logo (`templates/_logo.html`, `static/img/logo/`), **gambar diagram** (`static/gambar/`), pembuat gambar (`alat/`) | Algoritma dan Pemrograman (antarmuka) |
 | Back End | `backend/` | Server Flask (`app.py`), algoritma skor (`analisis.py`), mesin game (`game.py`), VirusTotal dan WHOIS (`tools_api.py`), pembaca API key (`konfigurasi.py`), pembatas pemakaian (`pembatas.py`), tes (`tes_backend.py`) | Algoritma dan Pemrograman |
 | Spesialis Linux | `linux/` dan `config/` | Log berizin terbatas (`logger.py`), papan skor game (`papan_skor.py`), terminal mini (`terminal.py`), skrip (`skrip/`), file API key (`config/`) | Linux Fundamental |
