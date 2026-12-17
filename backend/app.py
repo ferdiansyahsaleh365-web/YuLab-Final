@@ -18,6 +18,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 import ide
 from backend import admin, analisis as skor_pesan, game, konfigurasi, pembatas, statistik, tools_api
 from ide.game import JENIS_TANDA, KEPUTUSAN, LEVEL, TEKA_TEKI
+from ide.panduan import PANDUAN
 from linux import logger, masukan, papan_skor, terminal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -164,8 +165,15 @@ def beranda():
     return render_template("index.html", bab_list=ide.BAB)
 
 
+# Bab materi yang sudah digabung atau dipindah. Alamat lamanya (QR lama, tautan, cache) dialihkan, bukan 404.
+BAB_LAMA = {"dasar": "scam", "perangkat": "qr", "investigasi": None}   # None = pindah ke panduan di menu Tools
+
+
 @app.route("/materi/<bab_id>")
 def materi(bab_id):
+    if bab_id in BAB_LAMA:
+        tujuan = BAB_LAMA[bab_id]
+        return redirect(url_for("materi", bab_id=tujuan) if tujuan else url_for("tools") + "#panduan")
     bab = cari_bab(bab_id)
     idx = ide.BAB.index(bab)
     sebelum = ide.BAB[idx - 1] if idx > 0 else None
@@ -314,10 +322,10 @@ def karakter():
 def tools():
     for t in TOOLS:
         t["ada"] = konfigurasi.status(t["layanan"])["ada"] if t["layanan"] else None
-    return render_template("tools.html", tools=TOOLS)
+    return render_template("tools.html", tools=TOOLS, panduan=[PANDUAN["alur"]])
 
 
-def _jalankan_tool(layanan, fungsi, validasi, templat, nama_log):
+def _jalankan_tool(layanan, fungsi, validasi, templat, nama_log, kunci_panduan):
     """Urutan: key aktif? -> input valid? -> dalam batas pemakaian? -> hubungi layanan luar."""
     target = request.form.get("target", "").strip() if request.method == "POST" else ""
     hasil = galat = None
@@ -336,18 +344,18 @@ def _jalankan_tool(layanan, fungsi, validasi, templat, nama_log):
             galat = str(e)
             logger.tulis_log(pseudonim(), nama_log, "dibatasi" if isinstance(e, pembatas.Dibatasi) else "gagal")
     return render_template(templat, hasil=hasil, galat=galat, target=target, layanan=layanan,
-                           nama_layanan=NAMA_LAYANAN[layanan],
+                           nama_layanan=NAMA_LAYANAN[layanan], panduan=[PANDUAN[kunci_panduan]],
                            status={"ada": konfigurasi.status(layanan)["ada"]})
 
 
 @app.route("/tools/virustotal", methods=["GET", "POST"])
 def tool_virustotal():
-    return _jalankan_tool("vt", tools_api.vt_periksa, tools_api.jenis_target, "tool_vt.html", "virustotal")
+    return _jalankan_tool("vt", tools_api.vt_periksa, tools_api.jenis_target, "tool_vt.html", "virustotal", "vt")
 
 
 @app.route("/tools/whois", methods=["GET", "POST"])
 def tool_whois():
-    return _jalankan_tool("whois", tools_api.whois_periksa, lambda t: (tools_api.ambil_domain(t),), "tool_whois.html", "whois")
+    return _jalankan_tool("whois", tools_api.whois_periksa, lambda t: (tools_api.ambil_domain(t),), "tool_whois.html", "whois", "whois")
 
 
 @app.route("/tools/analisis-pesan", methods=["GET", "POST"])
@@ -357,7 +365,8 @@ def tool_pesan():
     if teks.strip():
         hasil = skor_pesan.analisis_pesan(teks)
         logger.tulis_log(pseudonim(), "analisis-pesan", f"skor={hasil['skor']} level={hasil['level']}")
-    return render_template("tool_pesan.html", hasil=hasil, teks=teks, kosong=(request.method == "POST" and not teks.strip()))
+    return render_template("tool_pesan.html", hasil=hasil, teks=teks, kosong=(request.method == "POST" and not teks.strip()),
+                           panduan=[PANDUAN["pesan"]])
 
 
 @app.route("/cli")
@@ -381,6 +390,9 @@ def _materi_teka(teka):
     """Tautan sub-bab materi yang terkait teka-teki (tampil setelah menjawab)."""
     hasil = []
     for bab_id, sub in teka["materi"]:
+        if bab_id == "tools":   # panduan di menu Tools (ide/panduan.py), bukan sub-bab materi
+            hasil.append({"url": url_for(PANDUAN[sub]["rute"]) + "#panduan", "judul": PANDUAN[sub]["judul"]})
+            continue
         bab = cari_bab(bab_id)
         hasil.append({"url": url_for("materi", bab_id=bab_id) + f"#sub{sub + 1}", "judul": bab["sub"][sub]["judul"]})
     return hasil

@@ -7,7 +7,7 @@ from importlib import import_module
 from .karakter import KARAKTER
 
 # Urutan bab sama dengan urutan tampil di website.
-ID_BAB = ['dasar', 'scam', 'qr', 'imp', 'firewall', 'perangkat', 'investigasi']
+ID_BAB = ['scam', 'qr', 'imp', 'firewall']
 
 
 def _muat(nama):

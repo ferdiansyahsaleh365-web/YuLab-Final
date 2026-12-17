@@ -4,7 +4,7 @@ Dokumen ini membantu bagian "analisis cybersecurity" pada laporan. Sesuaikan den
 
 ## Masalah yang diangkat
 Banyak insiden siber terjadi karena manusia dibujuk (social engineering), bukan karena sistem ditembus.
-Tujuan YuLab: mengubah kebiasaan pengguna lewat game simulasi (pesan dan website tiruan, simulasi akibat), materi bertahap, dan tools investigasi.
+Tujuan YuLab: mengubah kebiasaan pengguna lewat game simulasi (pesan dan website tiruan, simulasi akibat), materi singkat, dan tools investigasi beserta panduannya.
 
 ## Aset, ancaman, kerentanan, risiko, kontrol
 

@@ -54,7 +54,8 @@
 #   akibat       : simulasi akibat kalau keputusannya keliru {judul, saldo: [awal, akhir] (opsional), notif: [...]}.
 #                  Untuk kasus phishing/penipuan: akibat kalau pemain percaya. Untuk kasus aman: akibat kalau terlalu curiga.
 #   penjelasan   : alasan jawaban yang tepat
-#   materi       : daftar (id bab, nomor sub-bab mulai dari 0) untuk dibaca setelah menjawab
+#   materi       : daftar (id bab, nomor sub-bab mulai dari 0) untuk dibaca setelah menjawab.
+#                  Untuk panduan di menu Tools pakai ("tools", kunci), kunci dari ide/panduan.py: alur, vt, whois, pesan
 
 KEPUTUSAN = {
     "aman": {"nama": "Aman", "arti": "Asli dan wajar."},
@@ -272,7 +273,7 @@ TEKA_TEKI = [
         },
         "penjelasan": "Ini phishing. Siapa pun bisa menulis nama kampus sebagai nama pengirim email atau di depan domain miliknya. "
                       "Yang menentukan pemilik situs adalah domain utama di ujung kanan, sebelum garis miring pertama.",
-        "materi": [("qr", 2), ("imp", 1)],
+        "materi": [("qr", 0), ("imp", 1)],
     },
     {
         "id": "portal-resmi",
@@ -321,7 +322,7 @@ TEKA_TEKI = [
         "penjelasan": "Ini aman. Kasus ini melatihmu supaya tidak mencurigai semua halaman. "
                       "Kamu sendiri yang membuka alamatnya, domainnya cocok, dan halamannya tidak meminta data berlebihan. "
                       "Batas sesi 15 menit itu fitur keamanan biasa, bukan desakan.",
-        "materi": [("investigasi", 0)],
+        "materi": [("tools", "alur")],
     },
     # ------------------------------------------------------------------ SULIT
     {
@@ -386,7 +387,7 @@ TEKA_TEKI = [
         "penjelasan": "Ini phishing dengan typosquatting: domainnya dibuat mirip satu huruf supaya lolos dari mata. "
                       "Peringatan 'hati-hati penipuan' dan kalimat 'diawasi otoritas' ikut disalin dari situs asli, jadi bukan tanda aman. "
                       "Buka internet banking lewat aplikasi resmi atau alamat yang kamu ketik sendiri, bukan lewat iklan.",
-        "materi": [("qr", 2), ("investigasi", 2)],
+        "materi": [("qr", 0), ("tools", "whois")],
     },
     {
         "id": "lowongan-kerja",
@@ -488,7 +489,7 @@ TEKA_TEKI = [
                       "komentar yang dimatikan, dan korban yang sudah membayar. "
                       "Pemindai keamanan mengenali malware dan phishing teknis, bukan janji palsu, jadi penipuan seperti ini "
                       "hanya terlihat dari isi tawarannya dan dari verifikasi ke kanal resmi.",
-        "materi": [("scam", 1), ("investigasi", 3)],
+        "materi": [("scam", 1), ("tools", "alur")],
     },
     {
         "id": "unduhan-resmi",
@@ -544,6 +545,6 @@ TEKA_TEKI = [
         },
         "penjelasan": "Ini aman. File .exe tidak otomatis berbahaya. Yang menentukan: sumbernya resmi, kamu membukanya "
                       "dari aplikasi sendiri, dan checksum-nya cocok. Menolak semua pembaruan juga berisiko, karena celah lama tetap terbuka.",
-        "materi": [("perangkat", 1), ("perangkat", 0)],
+        "materi": [("qr", 2)],
     },
 ]

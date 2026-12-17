@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import ide
+from ide.panduan import PANDUAN
 from linux import logger, masukan, papan_skor
 from backend import admin, game, konfigurasi, pembatas, tools_api
 from backend.app import app
@@ -55,7 +56,8 @@ with c.session_transaction() as s: tok = s["csrf"]
 # halaman dan isi
 for u in ["/", "/tools", "/tools/virustotal", "/tools/whois", "/tools/analisis-pesan", "/tim", "/tentang", "/cli"]:
     cek(f"GET {u} = 200", ambil(u)[0] == 200)
-cek("bab = 7, tiap bab punya sub-bab", len(ide.BAB) == 7 and all(b["sub"] for b in ide.BAB))
+cek("bab = 4, tiap bab punya 3 sub-bab", len(ide.BAB) == 4 and [b["id"] for b in ide.BAB] == ["scam", "qr", "imp", "firewall"]
+    and all(len(b["sub"]) == 3 for b in ide.BAB))
 cek("anggota tim = 4", ambil("/tim")[1].count('class="kartu diam"') == 4)
 cek("menu Tools ada, CLI Tool tidak", ">Tools</a>" in ambil("/")[1] and "CLI Tool</a>" not in ambil("/")[1])
 
@@ -139,6 +141,28 @@ cek("kuis dihapus: data kuis lama di session pengunjung dibuang", _sisa == [])
 m = c2.get("/materi/imp").get_data(as_text=True)
 cek("materi: kotak praktik mengarah ke game, menyebut kasus terkait", 'id="praktik"' in m and 'href="/game"' in m and "Klaim kuota gratis" in m)
 cek("materi tetap terbuka bebas (tidak ada kunci)", all(c2.get(f"/materi/{b['id']}").status_code == 200 for b in ide.BAB))
+
+# ===== Materi dirapikan jadi 4 bab; investigasi pindah jadi panduan di menu Tools =====
+_gb = os.path.join(logger.ROOT, "frontend", "static", "gambar")
+cek("materi: semua gambar yang dirujuk bab dan panduan ada di folder gambar", all(
+    os.path.exists(os.path.join(_gb, x["gambar"])) for x in [s for b in ide.BAB for s in b["sub"]] + list(PANDUAN.values()) if x.get("gambar")))
+cek("materi: bab lama dialihkan, bukan 404 (dasar ke scam, perangkat ke qr, investigasi ke panduan Tools)",
+    c2.get("/materi/dasar").status_code == 302 and c2.get("/materi/dasar").headers["Location"].endswith("/materi/scam")
+    and c2.get("/materi/perangkat").headers["Location"].endswith("/materi/qr")
+    and c2.get("/materi/investigasi").headers["Location"].endswith("/tools#panduan"))
+cek("materi: bab yang memang tidak ada tetap 404", c2.get("/materi/ngawur").status_code == 404)
+cek("materi: beranda hanya memuat 4 bab", ambil("/")[1].count('class="no"') == 4 and "Investigasi Sederhana" not in ambil("/")[1])
+cek("panduan Tools: halaman Tools dan tiap alat memuat bagian Panduan",
+    all('id="panduan"' in ambil(u)[1] for u in ("/tools", "/tools/virustotal", "/tools/whois", "/tools/analisis-pesan")))
+cek("panduan Tools: isi tiap panduan tampil di halamannya",
+    PANDUAN["alur"]["judul"] in ambil("/tools")[1] and PANDUAN["vt"]["judul"] in ambil("/tools/virustotal")[1]
+    and PANDUAN["whois"]["judul"] in ambil("/tools/whois")[1] and PANDUAN["pesan"]["judul"] in ambil("/tools/analisis-pesan")[1])
+cek("materi: bab Link, QR & File menautkan ke menu Tools", "Buka Tools" in ambil("/materi/qr")[1] and "Buka Tools" not in ambil("/materi/scam")[1])
+with app.test_request_context():
+    _tk = app_modul._materi_teka({"materi": [("qr", 0), ("tools", "whois"), ("tools", "alur")]})
+cek("game: rujukan materi bisa mengarah ke sub-bab dan ke panduan Tools",
+    [m["url"] for m in _tk] == ["/materi/qr#sub1", "/tools/whois#panduan", "/tools#panduan"]
+    and _tk[1]["judul"] == PANDUAN["whois"]["judul"])
 
 # mulai ulang untuk pengunjung berikutnya (stand)
 png = b"\x89PNG\r\n\x1a\n" + b"0" * 40
@@ -297,12 +321,19 @@ cek("pembuka: sekali per sesi dan menghormati kurangi gerak", 'sessionStorage.ge
 cek("pembuka: bisa dilewati dan dibuang dari halaman", b"aturPembuka" in t.get("/static/js/yulab.js").data and b"pembuka-lewat" in t.get("/static/css/style.css").data)
 cek("pembuka: ada juga di halaman lain", 'class="layar-pembuka"' in t.get("/game").get_data(as_text=True))
 hm = t.get("/materi/qr").get_data(as_text=True)
-cek("materi: daftar isi samping, versi HP, dan progres baca", 'class="samping"' in hm and "toc-hp" in hm and "progres-baca" in hm and hm.count('href="#sub') >= 8)
+cek("materi: daftar isi samping, versi HP, dan progres baca", 'class="samping"' in hm and "toc-hp" in hm and "progres-baca" in hm and hm.count('href="#sub') >= 6)
 cek("css: bagian kuis dan hasil kuis sudah dibuang", all(x not in _css for x in (".kuis-", ".soal ", ".cincin", "salah-item", ".mini-bar")))
 
 # ===== Game "Detektif Website" =====
 import re as _re, stat as _stat, subprocess as _sp
 from ide.game import TEKA_TEKI, KEPUTUSAN, LEVEL, JENIS_TANDA
+
+
+def _materi_valid(bab, sub):
+    """Rujukan materi kasus game: (id bab, nomor sub-bab) atau ("tools", kunci panduan)."""
+    if bab == "tools":
+        return sub in PANDUAN
+    return 0 <= sub < len(next(b for b in ide.BAB if b["id"] == bab)["sub"])
 
 cek("game: 7 kasus, 2 mudah, 2 menengah, 3 sulit", len(TEKA_TEKI) == 7 and [sum(1 for t in TEKA_TEKI if t["level"] == lv) for lv in game.URUTAN_LEVEL] == [2, 2, 3])
 cek("game: minimal 2 jawaban aman, semua jenis keputusan terpakai", sum(1 for t in TEKA_TEKI if t["jawaban"] == "aman") >= 2 and {t["jawaban"] for t in TEKA_TEKI} == set(KEPUTUSAN))
@@ -313,7 +344,7 @@ cek("game: 6 alasan tanda, termasuk 'Kata-kata yang mendesak'", len(JENIS_TANDA)
 cek("game: tiap kasus punya kotak alat berisi tepat 3 alat (tanpa biaya), akibat, dan materi yang valid", all(
     len(t["alat"]) == 3 and all(set(a) == {"nama", "isi"} and a["isi"] for a in t["alat"])
     and t["akibat"]["judul"] and len(t["akibat"]["notif"]) >= 3 and t["materi"]
-    and all(0 <= sub < len(next(b for b in ide.BAB if b["id"] == bab)["sub"]) for bab, sub in t["materi"]) for t in TEKA_TEKI))
+    and all(_materi_valid(bab, sub) for bab, sub in t["materi"]) for t in TEKA_TEKI))
 cek("game: kotak alat disembunyikan di bagian wajar yang bisa diperiksa (tempatnya tidak membocorkan jawaban)",
     all(t["alat_di"] in game.id_bisa_ditandai(t) and t["alat_di"] not in game.id_bukti(t) for t in TEKA_TEKI))
 cek("game: kasus phishing/penipuan punya minimal 3 bukti, kasus aman tanpa bukti", all((len(game.id_bukti(t)) >= 3) == (t["jawaban"] != "aman") for t in TEKA_TEKI))

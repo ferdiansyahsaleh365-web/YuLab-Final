@@ -1,7 +1,7 @@
 # Panduan Menambah atau Mengubah Konten (Tim Pengembangan Ide)
 
 YuLab tidak memakai kuis lagi (saran dosen). Pemahaman pengunjung dilatih lewat game simulasi:
-**Detektif Website**. Materi tetap ada sebagai bacaan, dan tiap kasus game menautkan sub-bab yang membahasnya.
+**Detektif Website**. Materi tetap ada sebagai bacaan (4 bab, 3 sub-bab per bab), dan tiap kasus game menautkan sub-bab atau panduan Tools yang membahasnya.
 
 ## Mengubah isi materi
 Buka `ide/materi/<nama-bab>.py`. Tiap sub-bab punya: `judul`, `tingkat` (Dasar, Menengah, Pendalaman),
@@ -11,6 +11,9 @@ Buka `ide/materi/<nama-bab>.py`. Tiap sub-bab punya: `judul`, `tingkat` (Dasar, 
 1. Buat `ide/materi/<id>.py` (berisi `MATERI = {...}`).
 2. Tambahkan `<id>` ke daftar `ID_BAB` di `ide/__init__.py`.
 3. Tautkan bab itu dari kasus game lewat kolom `materi` (lihat di bawah), supaya pemain diarahkan ke sana setelah menjawab.
+
+## Mengubah panduan menu Tools
+Buka `ide/panduan.py`. Ada 4 panduan: `alur` (halaman Tools), `vt`, `whois`, dan `pesan`. Angka batas penilaian di sana harus sama dengan kode di `backend/tools_api.py` dan `backend/analisis.py`.
 
 ## Menambah gambar pada sub-bab
 Minta Tim Front End menambahkan diagram di `frontend/alat/buat_gambar.py`, lalu isi `gambar` dan `kapsyen` pada sub-bab.
@@ -63,7 +66,7 @@ kalau pemain terlalu curiga (misalnya batal mengurus nilai atau tidak memasang p
 - `tema` halaman menentukan warna website tiruan: `toko`, `operator`, `kampus`, `bank`, `karier`, atau `unduhan`.
 - `isian` hanya label kotak tiruan, bukan input. Jangan menambahkan tautan atau HTML di teks.
 - Sertakan kasus berjawaban `aman` supaya pemain tidak terbiasa mencurigai semua situs.
-- `materi` berisi pasangan (id bab, nomor sub-bab mulai dari 0) yang tampil sebagai "Pelajari lagi" setelah menjawab.
+- `materi` berisi pasangan (id bab, nomor sub-bab mulai dari 0) yang tampil sebagai "Pelajari lagi" setelah menjawab. Untuk panduan menu Tools pakai `("tools", "alur")`, `("tools", "vt")`, `("tools", "whois")`, atau `("tools", "pesan")`.
 
 Jalankan `python3 backend/tes_backend.py` setelahnya. Tes memeriksa flag unik, format URL, alasan bukti yang dikenal,
 kotak alat berisi 3 alat di bagian yang wajar, akibat, dan nomor sub-bab yang valid.
