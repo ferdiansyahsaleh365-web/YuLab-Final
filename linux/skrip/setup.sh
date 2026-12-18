@@ -8,7 +8,7 @@ cd "$ROOT"
 
 mkdir -p linux/logs linux/data config frontend/static/uploads
 for papan in papan-skor papan-firewall; do   # papan skor Detektif Website dan Human Firewall
-  [ -f "linux/data/$papan.csv" ] || printf 'tanggal,nama,skor,benar,total,level\n' > "linux/data/$papan.csv"
+  [ -f "linux/data/$papan.csv" ] || printf 'tanggal,nama,skor,benar,total,level,detik\n' > "linux/data/$papan.csv"
   chmod 600 "linux/data/$papan.csv"
 done
 chmod 700 linux/data                 # papan skor game: hanya pemilik

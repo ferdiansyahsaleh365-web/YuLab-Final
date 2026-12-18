@@ -16,7 +16,7 @@
       <div><strong>{{ rekap.bukti_ketemu }}/{{ rekap.bukti_total }}</strong><span>bukti ditemukan</span></div>
       <div><strong>{{ rekap.alasan_tepat }}/{{ rekap.bukti_ketemu }}</strong><span>bukti dengan alasan tepat</span></div>
     </div>
-    <p class="meta">Level {{ rekap.level }}.
+    <p class="meta">Level {{ rekap.level }}. Total waktu mengerjakan {{ rekap.waktu|durasi }}.
       {% if rekap.kalah and rekap.dimainkan < rekap.total %}{{ rekap.total - rekap.dimainkan }} kasus belum sempat dimainkan.{% endif %}</p>
   </section>
 
@@ -76,9 +76,13 @@
   {% else %}
   <form method="post" action="{{ url_for('game_papan') }}" class="form">
     <input type="hidden" name="_t" value="{{ csrf }}">
+    {% if akun_sekarang %}
+    <p>Skor akan tercatat atas nama akunmu: <strong>{{ akun_sekarang.nama }}</strong> <a href="{{ url_for('akun_profil') }}">(ganti nama)</a></p>
+    {% else %}
     <label for="nama">Nama di papan skor (opsional, cukup nama panggilan)</label>
     <input id="nama" name="nama" maxlength="20" value="{{ panggilan }}" autocomplete="off" placeholder="Kosongkan untuk tampil sebagai Anonim">
-    <p class="redup">Nama ini bisa dilihat pengunjung lain. Jangan pakai nama lengkap atau data pribadi.</p>
+    {% endif %}
+    <p class="redup">Papan skor diurutkan dari skor tertinggi; kalau skor sama, yang paling cepat selesai di atas. Nama ini bisa dilihat pengunjung lain, jadi jangan pakai nama lengkap atau data pribadi.</p>
     <button class="btn" type="submit">Masukkan skor ke papan skor</button>
   </form>
   {% endif %}

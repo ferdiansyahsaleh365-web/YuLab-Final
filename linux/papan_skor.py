@@ -7,9 +7,10 @@
 #
 # Disimpan sebagai file CSV supaya bisa diolah dengan perintah Linux:
 #   sort -t, -k3,3nr linux/data/papan-skor.csv | head      (skor tertinggi)
+# Urutan papan: skor tertinggi dulu; kalau skor sama, yang waktu pengerjaannya paling cepat di atas.
 # Folder linux/data berizin 700 dan file berizin 600 (hanya pemilik, yaitu user aplikasi, yang bisa membaca).
 # Yang disimpan hanya: tanggal, nama tampilan pilihan pemain (atau Anonim-xxxx), skor, jumlah benar,
-# jumlah teka-teki, dan level. Tidak ada alamat IP, ID sesi, atau data pribadi lain.
+# jumlah teka-teki, level, dan total waktu pengerjaan (detik). Tidak ada alamat IP, ID sesi, atau data pribadi lain.
 
 import csv
 import os
@@ -31,7 +32,7 @@ FILE = os.path.join(DATA_DIR, "papan-skor.csv")
 FILE_KUNCI = os.path.join(DATA_DIR, "papan-skor.lock")
 NAMA_FILE_FIREWALL = "papan-firewall.csv"
 JENIS = ("detektif", "firewall")
-KOLOM = ["tanggal", "nama", "skor", "benar", "total", "level"]
+KOLOM = ["tanggal", "nama", "skor", "benar", "total", "level", "detik"]   # detik: total waktu pengerjaan (kolom baru, di akhir)
 BATAS_BARIS = 1000   # kalau lebih dari ini, file dirapikan
 SISA_RAPI = 500      # saat dirapikan, simpan 500 skor tertinggi
 
@@ -90,30 +91,49 @@ def _baca(jenis="detektif"):
         isi = list(csv.DictReader(f))
     for i, r in enumerate(isi):
         try:
+            detik = r.get("detik")   # skor lama (sebelum ada kolom detik) tidak punya catatan waktu
             baris.append({"tanggal": r["tanggal"], "nama": r["nama"], "skor": int(r["skor"]),
-                          "benar": int(r["benar"]), "total": int(r["total"]), "level": r["level"], "baris": i})
+                          "benar": int(r["benar"]), "total": int(r["total"]), "level": r["level"],
+                          "detik": int(detik) if detik not in (None, "") else None, "baris": i})
         except (KeyError, TypeError, ValueError):
             continue  # baris rusak dilewati
     return baris
 
 
+def _kunci_urut(r):
+    """Skor tertinggi dulu; kalau sama, waktu pengerjaan tercepat. Skor lama tanpa catatan waktu
+    ditaruh di belakang skor lain yang sama besar."""
+    return (-r["skor"], r["detik"] if r["detik"] is not None else float("inf"), -r["benar"], r["tanggal"])
+
+
 def _urut(baris):
-    return sorted(baris, key=lambda r: (-r["skor"], -r["benar"], r["tanggal"]))
+    return sorted(baris, key=_kunci_urut)
 
 
-def tambah(nama, skor, benar, total, level, jenis="detektif"):
-    """Tambahkan satu skor. Mengembalikan (nama yang tersimpan, peringkat)."""
+def _kepala_lama(jenis):
+    """True kalau file masih berkepala lama (belum ada kolom detik)."""
+    with open(_berkas(jenis)[0], "r", encoding="utf-8", newline="") as f:
+        return next(csv.reader(f), []) != KOLOM
+
+
+def tambah(nama, skor, benar, total, level, jenis="detektif", detik=None):
+    """Tambahkan satu skor. detik = total waktu pengerjaan (None kalau tidak diketahui).
+    Mengembalikan (nama yang tersimpan, peringkat)."""
     nama = bersihkan_nama(nama)
     data = {"tanggal": datetime.now().strftime("%Y-%m-%d %H:%M"), "nama": nama, "skor": int(skor),
-            "benar": int(benar), "total": int(total), "level": str(level)[:10]}
+            "benar": int(benar), "total": int(total), "level": str(level)[:10],
+            "detik": None if detik is None else max(0, int(detik))}
     with _kunci(eksklusif=True, jenis=jenis):   # satu penulis dalam satu waktu
         semua = _baca(jenis)
+        if _kepala_lama(jenis):   # file dari versi sebelum ada kolom detik: tambahkan kolomnya dulu
+            _rapikan(semua, jenis)
         with open(_berkas(jenis)[0], "a", encoding="utf-8", newline="") as f:
-            csv.writer(f).writerow([data[k] for k in KOLOM])
+            csv.writer(f).writerow(["" if data[k] is None else data[k] for k in KOLOM])
         semua.append(data)
         if len(semua) > BATAS_BARIS:
             _rapikan(_urut(semua)[:SISA_RAPI], jenis)
-    peringkat = 1 + sum(1 for r in semua if (r["skor"], r["benar"]) > (data["skor"], data["benar"]))
+    kunci_baru = _kunci_urut(data)
+    peringkat = 1 + sum(1 for r in semua if _kunci_urut(r) < kunci_baru)
     return nama, peringkat
 
 
@@ -126,7 +146,7 @@ def _rapikan(baris, jenis="detektif"):
         w = csv.writer(f)
         w.writerow(KOLOM)
         for r in baris:
-            w.writerow([r[k] for k in KOLOM])
+            w.writerow(["" if r.get(k) is None else r[k] for k in KOLOM])
     os.replace(sementara, file)
 
 

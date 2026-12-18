@@ -35,6 +35,9 @@ SKRIP_ANALISIS = os.path.join(logger.ROOT, "linux", "skrip", "analisis-stand.sh"
 os.chmod(tmp.name, 0o600)
 # password admin tes juga di folder sementara, supaya config/admin.env asli tidak tersentuh
 admin.FILE_ADMIN = os.path.join(tempfile.mkdtemp(), "admin.env")
+from backend import akun as _akun_modul
+_akun_modul.FILE_DB = os.path.join(_data_tes, "akun.db")   # database akun tes juga di folder sementara
+admin.FILE_GAGAL = os.path.join(_data_tes, "admin-gagal.json")   # hitungan salah password juga di folder sementara
 
 # pembatas dilonggarkan dulu supaya tes lain tidak terganggu; tes pembatas ada di bagian bawah
 BATAS_ASLI = (dict(pembatas.BATAS_KESELURUHAN), dict(pembatas.BATAS_PENGUNJUNG))
@@ -566,6 +569,8 @@ cek("papan skor: nama disaring, peringkat tampil, nama dipakai lagi di kartu sto
 g.post("/game/papan", data={"_t": tg, "nama": "Kedua kali"})
 baris_csv = open(papan_skor.FILE, encoding="utf-8").read().splitlines()
 cek("papan skor: satu permainan hanya bisa masuk sekali", len(baris_csv) == 2 and "Kedua kali" not in baris_csv[1])
+cek("papan skor: kolom detik (total waktu pengerjaan) tersimpan dan tampil di halaman akhir",
+    baris_csv[0].endswith(",detik") and baris_csv[1].split(",")[-1].isdigit() and "Total waktu mengerjakan" in g.get("/game/selesai").get_data(as_text=True))
 cek("papan skor: file berizin 600 dan folder 700", _stat.S_IMODE(os.stat(papan_skor.FILE).st_mode) == 0o600 and _stat.S_IMODE(os.stat(papan_skor.DATA_DIR).st_mode) == 0o700)
 h = g.get("/game/papan-skor").get_data(as_text=True)
 cek("papan skor: halaman menampilkan skor", "bRubahb 11" in h and "refresh" not in h)
@@ -633,6 +638,34 @@ for i in range(3):
     papan_skor.tambah(f"Pemain {i}", 100 * i, i, 7, "mudah")
 atas = papan_skor.teratas(10)
 cek("papan skor: urut dari skor tertinggi", [r_["skor"] for r_ in atas] == sorted([r_["skor"] for r_ in atas], reverse=True) and atas[0]["peringkat"] == 1)
+# ----- urutan papan skor: skor tertinggi, lalu waktu tercepat -----
+_asli_papan = (papan_skor.DATA_DIR, papan_skor.FILE, papan_skor.FILE_KUNCI)
+_akar_p = tempfile.mkdtemp()
+os.makedirs(os.path.join(_akar_p, "linux", "skrip")); os.makedirs(os.path.join(_akar_p, "linux", "data"))
+papan_skor.DATA_DIR = os.path.join(_akar_p, "linux", "data")
+papan_skor.FILE = os.path.join(papan_skor.DATA_DIR, "papan-skor.csv")
+papan_skor.FILE_KUNCI = os.path.join(papan_skor.DATA_DIR, "papan-skor.lock")
+open(papan_skor.FILE, "w", encoding="utf-8").write("tanggal,nama,skor,benar,total,level\n2026-12-01 10:00,Lama,300,3,3,mudah\n")   # file versi lama
+cek("papan skor: file lama tanpa kolom detik tetap terbaca (waktu kosong)", [(r_["nama"], r_["detik"]) for r_ in papan_skor.teratas(10)] == [("Lama", None)])
+_, _p_cepat = papan_skor.tambah("Cepat", 300, 3, 3, "mudah", detik=90)
+_, _p_lambat = papan_skor.tambah("Lambat", 300, 3, 3, "mudah", detik=200)
+_, _p_atas = papan_skor.tambah("Juara", 400, 3, 3, "mudah", detik=999)
+_urut_p = [r_["nama"] for r_ in papan_skor.teratas(10)]
+cek("papan skor: skor sama, waktu tercepat di atas; skor lama tanpa waktu paling belakang; skor lebih tinggi tetap menang",
+    _urut_p == ["Juara", "Cepat", "Lambat", "Lama"] and [r_["peringkat"] for r_ in papan_skor.teratas(10)] == [1, 2, 3, 4])
+cek("papan skor: peringkat yang dikembalikan tambah() sama dengan urutan papan (Cepat 1 saat masuk, Lambat 2, Juara 1)",
+    (_p_cepat, _p_lambat, _p_atas) == (1, 2, 1))
+_isi_p = open(papan_skor.FILE, encoding="utf-8").read().splitlines()
+cek("papan skor: file lama otomatis diberi kolom detik saat skor baru masuk, baris lama utuh",
+    _isi_p[0] == "tanggal,nama,skor,benar,total,level,detik" and "2026-12-01 10:00,Lama,300,3,3,mudah," in _isi_p and any(b.endswith(",90") for b in _isi_p))
+_skrip_p = os.path.join(_akar_p, "linux", "skrip", "papan-skor.sh")
+open(_skrip_p, "w").write(open(os.path.join(logger.ROOT, "linux", "skrip", "papan-skor.sh")).read())
+_top_sh = _sp.run(["bash", _skrip_p, "top", "10"], capture_output=True, text=True).stdout
+_nama_sh = [b.split()[-1] for b in _top_sh.splitlines()[1:]]
+cek("papan-skor.sh: urutan sama (skor, lalu waktu tercepat), waktu tampil menit:detik", _nama_sh == ["Juara", "Cepat", "Lambat", "Lama"]
+    and "1:30" in _top_sh and "3:20" in _top_sh and "16:39" in _top_sh)
+papan_skor.DATA_DIR, papan_skor.FILE, papan_skor.FILE_KUNCI = _asli_papan
+cek("papan skor: filter durasi (125 detik = 2:05, kosong = strip)", app.jinja_env.filters["durasi"](125) == "2:05" and app.jinja_env.filters["durasi"](None) == "-")
 _sk = _sp.run(["bash", SKRIP_ANALISIS, logger.LOG_FILE], capture_output=True, text=True).stdout
 _st_g = statistik.ringkas(logger.baca_log())
 cek("analisis-stand.sh: bagian game ikut dihitung, sama dengan statistik admin", "Permainan selesai        : 1" in _sk
@@ -653,8 +686,23 @@ cek("log tidak memuat API key atau target", KEY_VT not in log and KEY_WHOIS not 
 k2 = app.test_client(); k2.get("/")
 cek("halaman biasa tidak memuat efek.js, detektif.js, fw.js, atau kartu.js", all(f"js/{n}" not in k2.get(u).get_data(as_text=True)
     for n in ("efek.js", "detektif.js", "fw.js", "kartu.js") for u in ("/", "/game", "/materi/scam", "/tools")))
-_r = k2.get("/static/img/qr-yulab.png")
-cek("kartu story dan layar stand: file QR code tersedia", _r.status_code == 200 and _r.data[:4] == b"\x89PNG"); _r.close()
+_r = k2.get("/qr.png", base_url="http://alamat-baru.contoh.test")
+cek("QR code: dibuat saat diminta, berupa PNG, tidak disimpan di cache", _r.status_code == 200 and _r.data[:4] == b"\x89PNG"
+    and "no-store" in _r.headers.get("Cache-Control", "")); _r.close()
+_r_lama = k2.get("/static/img/qr-yulab.png")
+cek("QR code: file QR statis yang bisa basi sudah dihapus", _r_lama.status_code == 404); _r_lama.close()
+def _qr_isi(png_bytes):   # baca ulang isi QR dari PNG (dekode sederhana lewat segno tidak ada, jadi bandingkan hasil buatan)
+    return png_bytes
+import segno as _segno, io as _io
+def _png(teks):
+    b = _io.BytesIO(); _segno.make(teks, error="m").save(b, kind="png", scale=12, border=2); return b.getvalue()
+_qa = k2.get("/qr.png", base_url="https://alamat-baru.contoh.test"); _qb = k2.get("/qr.png", base_url="https://alamat-lain.contoh.test")
+cek("QR code: isinya mengikuti alamat yang dipakai membuka halaman (alamat berganti, QR ikut berganti)",
+    _qa.data == _png("https://alamat-baru.contoh.test/") and _qb.data == _png("https://alamat-lain.contoh.test/") and _qa.data != _qb.data)
+os.environ["PUBLIC_URL"] = "https://yulab.contoh.ts.net/"
+_qp = k2.get("/qr.png", base_url="http://127.0.0.1:5000")
+cek("QR code: PUBLIC_URL mengalahkan alamat localhost", _qp.data == _png("https://yulab.contoh.ts.net/"))
+del os.environ["PUBLIC_URL"]; _qa.close(); _qb.close(); _qp.close()
 _kj = k2.get("/static/js/kartu.js").get_data(as_text=True)
 cek("kartu.js: dipakai kedua game, nama di kartu tidak dikirim ke server", "data-nama-kartu" in _kj and "fetch(" not in _kj and "teksBagikan" in _kj)
 _dj = k2.get("/static/js/detektif.js").get_data(as_text=True)
@@ -662,9 +710,17 @@ cek("detektif.js: memakai alat lewat fetch dengan header X-Game, tanda lewat sel
     and "form-putusan" in _dj and ".pilih-tanda select" in _dj and "petunjukUrl" not in _dj)
 h = k2.get("/stand").get_data(as_text=True)
 _st = statistik.ringkas([b for b in logger.baca_log() if b.startswith(__import__("time").strftime("%Y-%m-%d"))])
-cek("layar stand: 3 slide (QR, statistik hari ini, papan skor), dimuat ulang otomatis", h.count("data-slide") == 3 and "qr-yulab.png" in h
-    and 'http-equiv="refresh"' in h and "js/stand.js" in h and "Hari ini di stand YuLab" in h)
-cek("layar stand: angka hari ini dan kasus yang paling sering bikin tertipu", f"<strong>{_st['pengunjung']}</strong><span>pengunjung</span>" in h
+cek("layar stand: 3 slide (QR dinamis, statistik hari ini, papan skor), skor baru tanpa refresh", h.count("data-slide") == 3 and "/qr.png" in h
+    and "qr-yulab.png" not in h and "<noscript><meta http-equiv=\"refresh\"" in h and "js/stand.js" in h and "Hari ini di stand YuLab" in h
+    and "data-papan" in h and 'data-stat="pengunjung"' in h)
+_sd_ = k2.get("/stand/data"); _sj = _sd_.get_json()
+cek("stand/data: JSON angka dan papan, tidak disimpan di cache", _sd_.status_code == 200 and "no-store" in _sd_.headers.get("Cache-Control", "")
+    and _sj["pengunjung"] == _st["pengunjung"] and [r_["nama"] for r_ in _sj["papan"]] == [r_["nama"] for r_ in papan_skor.teratas(5)]
+    and all(":" in r_["waktu"] or r_["waktu"] == "-" for r_ in _sj["papan"]))
+_stand_js = k2.get("/static/js/stand.js").get_data(as_text=True)
+cek("stand.js: ambil /stand/data berkala, nama pemain lewat textContent (bukan innerHTML)", "/stand/data" in _stand_js and "textContent" in _stand_js
+    and "innerHTML" not in _stand_js.replace("bukan innerHTML", ""))
+cek("layar stand: angka hari ini dan kasus yang paling sering bikin tertipu", f"<strong data-stat=\"pengunjung\">{_st['pengunjung']}</strong><span>pengunjung</span>" in h
     and _st["kasus_keliru"] and "Kasus yang paling sering bikin tertipu hari ini: <strong>Toko HP super murah</strong>" in h)
 cek("layar stand: papan skor tampil", "Papan skor Detektif Website" in h)
 _contoh = ["2026-10-29 10:00:00 | a | game-jawab | id=toko-diskon tepat=0 nyaris=0 poin=0 alat=1 bukti=1/6 alasan=1 salah=0 detik=40",
@@ -764,6 +820,22 @@ r_ = b.post("/admin/masuk", data={"_t": tb_, "password": PASS_ADMIN})
 cek("admin: 5 kali salah, login dikunci sementara walau password benar (429)", kode_ == [401] * 5 and r_.status_code == 429 and b.get("/admin").status_code == 302)
 cek("admin: kunci login hilang setelah 15 menit", admin.terkunci("127.0.0.1") > 0 and admin.terkunci("127.0.0.1", sekarang=__import__("time").time() + 16 * 60) == 0)
 admin.reset()
+# Hitungan salah password harus dipakai bersama oleh semua proses (worker gunicorn), bukan per proses.
+# Dulu hitungannya di memori: dengan 2 worker, login baru terkunci setelah sekitar 10 kali salah, bukan 5.
+_kode_gagal = ("import sys; sys.path.insert(0, %r); from backend import admin; admin.FILE_GAGAL = %r; "
+               "admin.catat_gagal('10.9.8.7')" % (logger.ROOT, admin.FILE_GAGAL))
+for _ in range(3):   # tiga percobaan salah dari tiga proses yang berbeda
+    _sp.run([sys.executable, "-c", _kode_gagal], check=True)
+cek("admin: percobaan salah dari proses berbeda dihitung bersama (3 dari 3 proses)",
+    admin.terkunci("10.9.8.7") == 0 and len(admin._baca_file().get("10.9.8.7", [])) == 3)
+admin.catat_gagal("10.9.8.7"); admin.catat_gagal("10.9.8.7")
+cek("admin: 3 salah dari proses lain + 2 salah di sini = 5, langsung dikunci", admin.terkunci("10.9.8.7") > 0)
+_sp.run([sys.executable, "-c", _kode_gagal.replace("catat_gagal('10.9.8.7')", "reset()")], check=True)
+cek("admin: reset dari proses lain mengosongkan hitungan", admin.terkunci("10.9.8.7") == 0)
+cek("admin: file hitungan berizin 600", __import__("stat").S_IMODE(os.stat(admin.FILE_GAGAL).st_mode) == 0o600)
+open(admin.FILE_GAGAL, "w").write("{rusak")
+cek("admin: file hitungan rusak tidak mengunci admin selamanya", admin.terkunci("127.0.0.1") == 0)
+admin.reset()
 
 # Masukan pengunjung: rating, bagian, saran (hanya admin yang membaca saran)
 m1 = app.test_client(); m1.get("/")
@@ -849,6 +921,103 @@ cek("cli log: admin yang login melihat semua aktivitas", "mode admin" in _oa and
 cek("cli: fungsi penyaring log", _term.boleh_dilihat("w | user-1 | cek-url | x", "user-1", False)
     and not _term.boleh_dilihat("w | user-1 | admin-masuk | ", "user-1", False) and not _term.boleh_dilihat("rusak", "user-1", False)
     and _term.boleh_dilihat("w | user-2 | admin-masuk | ", "user-1", True))
+admin.reset()
+
+# ===== Akun pemain (opsional): username+password dan Google =====
+import sqlite3 as _sq
+def _klien():
+    k_ = app.test_client(); k_.get("/")
+    with k_.session_transaction() as s_: return k_, s_["csrf"]
+def _sesi(k_):
+    with k_.session_transaction() as s_: return dict(s_)
+u1, tu1 = _klien()
+cek("akun: tanpa login, panel profil menawarkan Masuk/daftar dan main tetap bisa", "Masuk</a> atau" in u1.get("/").get_data(as_text=True) and u1.get("/game").status_code == 200)
+cek("akun: halaman akun tanpa login diarahkan ke masuk", u1.get("/akun").headers["Location"].endswith("/akun/masuk"))
+cek("akun: daftar menolak username jelek dan password pendek (400)",
+    u1.post("/akun/daftar", data={"_t": tu1, "username": "A b", "password": "panjang-sekali-1"}).status_code == 400
+    and u1.post("/akun/daftar", data={"_t": tu1, "username": "budi_01", "password": "pendek"}).status_code == 400
+    and "akun" not in _sesi(u1))
+csrf_lama = _sesi(u1)["csrf"]
+r_ = u1.post("/akun/daftar", data={"_t": tu1, "username": "Budi_01", "password": "rahasia-123", "nama": "<b>Budi</b>"})
+cek("akun: daftar berhasil, langsung login, token CSRF diganti, nama disaring", r_.status_code == 302 and "akun" in _sesi(u1)
+    and _sesi(u1)["csrf"] != csrf_lama and _sesi(u1)["panggilan"] == "bBudib")
+tu1 = _sesi(u1)["csrf"]
+cek("akun: panel menampilkan nama akun", "Masuk sebagai <strong>bBudib</strong>" in u1.get("/").get_data(as_text=True))
+_db = _sq.connect(_akun_modul.FILE_DB); _baris = _db.execute("SELECT username, password_hash, google_sub FROM akun").fetchall(); _db.close()
+cek("akun: password disimpan sebagai hash (bukan teks biasa), username huruf kecil, file database berizin 600",
+    _baris[0][0] == "budi_01" and "rahasia-123" not in _baris[0][1] and _baris[0][1].startswith(("scrypt:", "pbkdf2:"))
+    and __import__("stat").S_IMODE(os.stat(_akun_modul.FILE_DB).st_mode) == 0o600)
+u2, tu2 = _klien()
+cek("akun: username yang sama (beda huruf besar) ditolak", u2.post("/akun/daftar", data={"_t": tu2, "username": "BUDI_01", "password": "lain-lain-123"}).status_code == 400)
+cek("akun: kolom jebakan bot menolak diam-diam", u2.post("/akun/daftar", data={"_t": tu2, "username": "botbot", "password": "rahasia-123", "situs": "x"}).status_code == 302
+    and "akun" not in _sesi(u2) and _akun_modul.cek_login("botbot", "rahasia-123") is None)
+cek("akun: password salah 401, username tidak dikenal juga 401 (tidak membocorkan siapa yang terdaftar)",
+    u2.post("/akun/masuk", data={"_t": tu2, "username": "budi_01", "password": "salah"}).status_code == 401
+    and u2.post("/akun/masuk", data={"_t": tu2, "username": "tidakada", "password": "salah"}).status_code == 401)
+for _ in range(4): u2.post("/akun/masuk", data={"_t": tu2, "username": "budi_01", "password": "salah"})   # 1 salah di atas + 4 = 5
+r_ = u2.post("/akun/masuk", data={"_t": tu2, "username": "budi_01", "password": "rahasia-123"})
+cek("akun: 5 kali salah mengunci akun itu, walau password benar (429)", r_.status_code == 429 and "akun" not in _sesi(u2))
+_sisa = _akun_modul.daftar("temanku", "rahasia-456")[0]
+cek("akun: kunci per username, orang lain di wifi yang sama tetap bisa masuk", _sisa is not None
+    and u2.post("/akun/masuk", data={"_t": tu2, "username": "temanku", "password": "rahasia-456"}).status_code == 302 and "akun" in _sesi(u2))
+admin.reset()
+u2.post("/akun/keluar", data={"_t": _sesi(u2)["csrf"]})
+cek("akun: keluar menghapus akun dari sesi", "akun" not in _sesi(u2))
+u3, tu3 = _klien()
+r_ = u3.post("/akun/masuk", data={"_t": tu3, "username": "budi_01", "password": "rahasia-123", "next": "//jahat.example"})
+cek("akun: next ke situs lain diabaikan (cegah open redirect)", r_.status_code == 302 and r_.headers["Location"] in ("/", "http://localhost/"))
+u3.post("/akun/keluar", data={"_t": _sesi(u3)["csrf"]})
+r_ = u3.post("/akun/masuk", data={"_t": _sesi(u3)["csrf"], "username": "budi_01", "password": "rahasia-123", "next": "/game/papan-skor"})
+cek("akun: next ke halaman sendiri dipakai", r_.headers["Location"].endswith("/game/papan-skor"))
+# skor atas nama akun: isian nama dari form diabaikan
+_tulis_asli = logger.tulis_log; logger.tulis_log = lambda *a, **k: None
+tu3 = _sesi(u3)["csrf"]
+u3.post("/game/mulai", data={"_t": tu3, "level": "mudah"})
+for _kep in ["aman", "aman"]: u3.post("/game/jawab", data={"_t": tu3, "keputusan": _kep}); u3.post("/game/lanjut", data={"_t": tu3})
+h = u3.get("/game/selesai").get_data(as_text=True)
+cek("akun: halaman akhir game menyebut skor atas nama akun, tanpa kolom nama", "Skor akan tercatat atas nama akunmu: <strong>bBudib</strong>" in h and 'id="nama"' not in h)
+u3.post("/game/papan", data={"_t": tu3, "nama": "Penyamar"})
+cek("akun: papan skor memakai nama akun, bukan isian form", any(r_["nama"] == "bBudib" for r_ in papan_skor.teratas(50)) and not any(r_["nama"] == "Penyamar" for r_ in papan_skor.teratas(50)))
+logger.tulis_log = _tulis_asli
+u3.post("/mulai-ulang", data={"_t": tu3})
+cek("akun: mulai ulang (stand) mengeluarkan akun dari perangkat", "akun" not in _sesi(u3))
+u4, tu4 = _klien(); u4.post("/akun/masuk", data={"_t": tu4, "username": "budi_01", "password": "rahasia-123"})
+u4.post("/akun", data={"_t": _sesi(u4)["csrf"], "nama": "=Nama Baru"})
+cek("akun: ganti nama tampilan disaring (karakter rumus spreadsheet dibuang)", _akun_modul.ambil(_sesi(u4)["akun"])["nama"] == "Nama Baru")
+cek("akun: halaman masuk dan daftar tampil", u4.get("/akun/masuk").status_code == 302 and _klien()[0].get("/akun/masuk").status_code == 200 and _klien()[0].get("/akun/daftar").status_code == 200)
+
+# Google: tanpa key tombol dan rute tidak ada; dengan key, klien Google dipalsukan
+_g0, _tg0 = _klien()
+cek("google: tanpa GOOGLE_CLIENT_ID tombol tidak tampil dan rute 404",
+    "Masuk dengan Google" not in _g0.get("/akun/masuk").get_data(as_text=True) and _g0.get("/akun/google").status_code == 404
+    and _g0.get("/akun/google/balik").status_code == 404)
+os.environ["GOOGLE_CLIENT_ID"], os.environ["GOOGLE_CLIENT_SECRET"] = "id-uji", "rahasia-uji"
+class _GooglePalsu:
+    hasil = {"userinfo": {"sub": "google-111", "email": "rahasia@gmail.com", "name": "Nama Asli Lengkap"}}
+    def authorize_redirect(self, uri): app_modul.redirect.__self__ if False else None; return app_modul.redirect("https://accounts.google.com/o/oauth2/v2/auth?redirect_uri=" + uri)
+    def authorize_access_token(self):
+        if isinstance(self.hasil, Exception): raise self.hasil
+        return self.hasil
+_klien_asli = app_modul._klien_google; app_modul._klien_google = lambda: _GooglePalsu()
+cek("google: dengan key, tombol tampil dan /akun/google mengarah ke Google dengan alamat balik yang benar",
+    "Masuk dengan Google" in _g0.get("/akun/masuk").get_data(as_text=True)
+    and "accounts.google.com" in _g0.get("/akun/google").headers["Location"] and "/akun/google/balik" in _g0.get("/akun/google").headers["Location"])
+r_ = _g0.get("/akun/google/balik")
+_a_g = _akun_modul.masuk_google("google-111")
+_db = _sq.connect(_akun_modul.FILE_DB); _isi_db = str(_db.execute("SELECT * FROM akun").fetchall()); _db.close()
+cek("google: callback sukses membuat akun dan login; nama acak Pemain-xxxx; email dan nama asli Google tidak disimpan",
+    r_.status_code == 302 and "akun" in _sesi(_g0) and _a_g["nama"].startswith("Pemain-") and _sesi(_g0)["akun"] == _a_g["id"]
+    and "rahasia@gmail.com" not in _isi_db and "Nama Asli" not in _isi_db)
+_g1, _tg1 = _klien(); _g1.get("/akun/google/balik")
+cek("google: ID Google yang sama selalu ke akun yang sama (tidak membuat akun ganda)", _sesi(_g1)["akun"] == _a_g["id"])
+cek("google: akun yang hanya punya Google tidak bisa masuk lewat password", _akun_modul.cek_login(_a_g["nama"], "") is None
+    and _akun_modul.cek_login("", "apa-saja") is None)
+for _gagal_g in (Exception("state tidak cocok"), {"userinfo": {}}, {}):
+    _g2, _tg2 = _klien(); _GooglePalsu.hasil = _gagal_g
+    r_ = _g2.get("/akun/google/balik")
+    cek(f"google: callback gagal ({type(_gagal_g).__name__}) tidak login dan kembali ke halaman masuk", r_.status_code == 302 and "akun" not in _sesi(_g2) and r_.headers["Location"].endswith("/akun/masuk"))
+app_modul._klien_google = _klien_asli
+del os.environ["GOOGLE_CLIENT_ID"], os.environ["GOOGLE_CLIENT_SECRET"]
 admin.reset()
 os.unlink(tmp.name)
 print("\nSEMUA TES LULUS" if not gagal else f"\n{len(gagal)} TES GAGAL: {gagal}")

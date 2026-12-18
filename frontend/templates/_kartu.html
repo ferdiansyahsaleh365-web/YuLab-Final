@@ -10,7 +10,7 @@
          data-baris='{{ baris|tojson }}' data-teks-bagikan="{{ teks_bagikan }}" data-nama-file="{{ nama_file }}"
          data-alamat="{{ request.host }}"
          data-logo="{{ url_for('static', filename='img/logo/yulab-latar-gelap.png') }}"
-         data-qr="{{ url_for('static', filename='img/qr-yulab.png') }}">
+         data-qr="{{ url_for('qr_png') }}">
   <canvas class="pratinjau-kartu" width="1080" height="1920" role="img" aria-label="Pratinjau kartu story: {{ judul }}, skor {{ skor }}"></canvas>
   <div>
     <h2 id="judul-bagikan">Upload ke story</h2>

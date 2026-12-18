@@ -20,7 +20,7 @@ esac
 FILE="$DATA/$NAMA.csv"
 KUNCI="$DATA/$NAMA.lock"
 CADANGAN="$DATA/cadangan"
-KEPALA="tanggal,nama,skor,benar,total,level"
+KEPALA="tanggal,nama,skor,benar,total,level,detik"
 export LC_ALL=C
 umask 077   # file dan folder baru hanya untuk pemilik
 
@@ -38,10 +38,14 @@ teratas() {
     echo "Papan skor masih kosong."
     return
   fi
-  printf '%-10s %6s  %-6s %-9s %s\n' "Peringkat" "Skor" "Tepat" "Level" "Nama"
-  # kolom: 1 tanggal, 2 nama, 3 skor, 4 benar, 5 total, 6 level
-  tail -n +2 "$FILE" | sort -t, -k3,3nr -k4,4nr | head -n "$n" |
-    awk -F, '{ printf "%-10d %6d  %s/%-4s %-9s %s\n", NR, $3, $4, $5, $6, $2 }'
+  printf '%-10s %6s  %-6s %-9s %-7s %s\n' "Peringkat" "Skor" "Tepat" "Level" "Waktu" "Nama"
+  # kolom: 1 tanggal, 2 nama, 3 skor, 4 benar, 5 total, 6 level, 7 detik (total waktu pengerjaan)
+  # urutan: skor tertinggi dulu, lalu waktu tercepat. Skor lama tanpa catatan waktu dianggap paling lambat.
+  tail -n +2 "$FILE" |
+    awk -F, 'BEGIN { OFS = "," } { sub(/\r$/, ""); if ($7 == "") $7 = 999999; print }' |   # CSV dari Python berakhiran CRLF
+    sort -t, -k3,3nr -k7,7n -k4,4nr | head -n "$n" |
+    awk -F, '{ w = ($7 == 999999) ? "-" : sprintf("%d:%02d", int($7 / 60), $7 % 60)
+               printf "%-10d %6d  %s/%-4s %-9s %-7s %s\n", NR, $3, $4, $5, $6, w, $2 }'
 }
 
 cadang() {

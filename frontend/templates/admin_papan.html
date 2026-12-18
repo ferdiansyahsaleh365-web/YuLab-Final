@@ -20,11 +20,11 @@
     {% if papan[jenis] %}
     <div class="gulir-tabel">
     <table class="tabel">
-      <thead><tr><th>Peringkat</th><th>Nama</th><th>Skor</th><th>Waktu</th><th><span class="sr-only">Aksi</span></th></tr></thead>
+      <thead><tr><th>Peringkat</th><th>Nama</th><th>Skor</th><th>Waktu</th><th>Tanggal</th><th><span class="sr-only">Aksi</span></th></tr></thead>
       <tbody>
         {% for r in papan[jenis] %}
         <tr>
-          <td>{{ r.peringkat }}</td><td>{{ r.nama }}</td><td>{{ r.skor }}</td><td>{{ r.tanggal }}</td>
+          <td>{{ r.peringkat }}</td><td>{{ r.nama }}</td><td>{{ r.skor }}</td><td>{{ r.detik|durasi }}</td><td>{{ r.tanggal }}</td>
           <td>
             <form method="post" action="{{ url_for('admin_hapus_skor', jenis=jenis) }}">
               <input type="hidden" name="_t" value="{{ csrf }}">

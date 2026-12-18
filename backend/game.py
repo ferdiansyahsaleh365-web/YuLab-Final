@@ -376,4 +376,5 @@ def rekap(state):
             "berikut": {"id": lanjut, "nama": LEVEL[lanjut]["nama"], "jumlah": len(daftar_level(lanjut))} if lanjut else None,
             "level": LEVEL[state["level"]]["nama"], "maks": maks, "persen": persen, "pangkat": pangkat(persen),
             "bukti_ketemu": sum(b["ketemu"] for b in baris), "bukti_total": sum(b["jumlah_bukti"] for b in baris),
-            "alasan_tepat": sum(b["penuh"] for b in baris), "alat": sum(b["alat"] for b in baris)}
+            "alasan_tepat": sum(b["penuh"] for b in baris), "alat": sum(b["alat"] for b in baris),
+            "waktu": sum(b["detik"] for b in baris)}   # total detik mengerjakan semua kasus (untuk urutan papan skor)

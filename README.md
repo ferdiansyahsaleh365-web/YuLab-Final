@@ -25,7 +25,7 @@ yulab-pbl/
 │   ├── static/js/sw.js       service worker versi aplikasi (PWA): halaman offline kalau internet putus
 │   ├── templates/_logo.html  logo YuLab "Jalur YL" untuk menu, footer, dan Tim (warnanya ikut tema)
 │   ├── static/img/logo/      file logo untuk podcast, laporan, poster (SVG, PNG), favicon, dan ikon aplikasi (ikon-192/512, ikon-maskable-512)
-│   ├── static/img/           logo Polibatam, foto tim, dan qr-yulab.png (QR ke alamat website)
+│   ├── static/img/           logo Polibatam dan foto tim (QR dibuat otomatis di /qr.png)
 │   ├── static/gambar/        9 gambar diagram materi dan panduan Tools (SVG)
 │   ├── static/uploads/       foto karakter pengguna
 │   ├── alat/buat_gambar.py   pembuat gambar diagram
@@ -96,7 +96,7 @@ Buka `/stand` di TV atau laptop yang menghadap pengunjung, lalu tekan **Layar pe
 
 Halaman dimuat ulang otomatis tiap 2 menit supaya angkanya selalu baru. Panah kiri/kanan atau klik layar untuk pindah slide. Isinya hanya angka gabungan dan nama tampilan papan skor, jadi tidak perlu login. Tautannya juga ada di dasbor admin.
 
-**QR code** ada di `frontend/static/img/qr-yulab.png` dan mengarah ke alamat website sekarang (`…ts.net`). Kalau alamatnya berubah, buat QR baru (di generator QR mana pun) lalu ganti file itu dengan nama yang sama.
+**QR code** dibuat otomatis oleh server di `/qr.png` dari alamat yang dipakai membuka halaman, jadi tidak perlu diganti manual kalau alamat berubah. Kalau layar stand dibuka lewat `localhost` di laptop server, isi environment variable `PUBLIC_URL` (mis. `https://yulab.contoh.ts.net`) supaya QR tidak mengarah ke localhost.
 
 ## Versi aplikasi Android (PWA)
 Website ini bisa dipasang di HP Android seperti aplikasi, tanpa Play Store dan tanpa file APK.
@@ -215,7 +215,20 @@ Layanan systemd menggunakan titik masuk `wsgi:app`, misalnya:
 gunicorn --workers 2 --bind 127.0.0.1:8000 wsgi:app
 ```
 
+Hitungan salah password admin disimpan di `linux/data/admin-gagal.json` (dikunci flock), jadi batas 5 kali berlaku sama berapa pun jumlah worker.
+
 Untuk situs HTTPS, set environment variable `SECRET_KEY` yang panjang dan `SESSION_COOKIE_SECURE=true`.
+
+## Akun pemain (opsional)
+Pemain tetap bisa main tanpa akun. Akun (menu avatar, kanan atas) membuat nama di papan skor tetap sama dari perangkat mana pun. Data di `linux/data/akun.db` (SQLite, izin 600, tidak ikut Git); password disimpan sebagai hash.
+
+Login Google aktif otomatis kalau dua environment variable ini diisi (tanpa itu tombolnya tidak muncul):
+```bash
+GOOGLE_CLIENT_ID=...apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=...
+SECRET_KEY=...panjang dan TETAP (wajib kalau worker lebih dari satu)
+```
+Cara mendapatkannya: Google Cloud Console, buat project, APIs & Services, OAuth consent screen, lalu Credentials, Create OAuth client ID, tipe Web application. Isi **Authorized redirect URI** persis: `https://ALAMAT-SITUSMU/akun/google/balik` (harus HTTPS, kecuali `localhost` untuk uji coba). Yang diminta dari Google hanya scope `openid`, jadi email dan nama asli tidak diterima atau disimpan; nama di papan skor dibuat acak `Pemain-xxxx` dan bisa diganti pemain.
 
 ## Analisis hasil stand (Spesialis Linux)
 Log aktivitas anonim (`linux/logs/aktivitas.log`) hanya berisi ID acak, aksi, dan angka hasil. Setelah stand, jalankan:
@@ -225,7 +238,7 @@ bash linux/skrip/analisis-stand.sh
 Skrip memakai `grep`, `awk`, `sort`, dan `uniq` untuk menghitung jumlah pengunjung, rata-rata penilaian kejelasan, jumlah dan rata-rata bintang menu Masukan, hasil Detektif Website (keputusan tepat, salah jenis, persentase bukti yang ditemukan dan alasannya yang tepat, pemakaian kotak alat, kasus yang paling sering bikin tertipu), dan jumlah permintaan yang ditahan pembatas.
 
 ## Papan skor game (Spesialis Linux)
-Papan skor Detektif Website disimpan di `linux/data/papan-skor.csv`. Folder 700, file 600). Yang disimpan hanya tanggal, nama tampilan pilihan pemain (atau `Anonim-xxxx`), skor, jumlah tepat, jumlah kasus, dan level.
+Papan skor Detektif Website disimpan di `linux/data/papan-skor.csv`. Folder 700, file 600). Yang disimpan hanya tanggal, nama tampilan pilihan pemain (atau `Anonim-xxxx`), skor, jumlah tepat, jumlah kasus, level, dan total waktu pengerjaan (detik). Urutan: skor tertinggi dulu, kalau sama yang tercepat di atas. File lama tanpa kolom `detik` otomatis ditambah kolomnya saat ada skor baru.
 ```bash
 bash linux/skrip/papan-skor.sh            # 10 skor tertinggi (tail, sort, awk)
 bash linux/skrip/papan-skor.sh top 20
