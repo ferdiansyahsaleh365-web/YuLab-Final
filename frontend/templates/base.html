@@ -47,7 +47,7 @@
     </button>
     <nav id="nav-menu" aria-label="Menu utama">
       <a href="{{ url_for('game_awal') }}"{% if ep.startswith('game') %} aria-current="page"{% endif %}>Detektif Digital</a>
-      <a href="{{ url_for('beranda') }}#materi"{% if ep == 'materi' %} aria-current="page"{% endif %}>Edukasi</a>
+      <a href="{{ url_for('edukasi') }}"{% if ep == 'edukasi' or ep == 'materi' %} aria-current="page"{% endif %}>Edukasi</a>
       <a href="{{ url_for('tools') }}"{% if ep == 'tools' or ep.startswith('tool_') %} aria-current="page"{% endif %}>Tools</a>
       <a href="{{ url_for('tentang') }}"{% if ep == 'tentang' %} aria-current="page"{% endif %}>Tentang</a>
       <a href="{{ url_for('tim') }}"{% if ep == 'tim' %} aria-current="page"{% endif %}>Tim</a>
