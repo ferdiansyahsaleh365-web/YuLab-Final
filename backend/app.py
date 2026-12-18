@@ -165,6 +165,10 @@ def beranda():
     return render_template("index.html", bab_list=ide.BAB)
 
 
+@app.route("/edukasi")
+def edukasi():
+    return render_template("edukasi.html", bab_list=ide.BAB)
+            
 # Bab materi yang sudah digabung atau dipindah. Alamat lamanya (QR lama, tautan, cache) dialihkan, bukan 404.
 BAB_LAMA = {"dasar": "scam", "perangkat": "qr", "investigasi": None}   # None = pindah ke panduan di menu Tools
 
