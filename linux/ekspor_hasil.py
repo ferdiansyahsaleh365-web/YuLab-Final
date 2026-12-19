@@ -12,7 +12,8 @@ Yang dibuat (default di folder uji/):
 Privasi:
   - Log aslinya sudah memakai ID acak per pengunjung (user-xxxxxx), tanpa nama, IP, atau password.
   - P01, P02, ... diberikan berdasarkan urutan kemunculan pertama di log. Tabel pemetaan P01 <-> user-xxxxxx
-    TIDAK disimpan di mana pun, jadi hasil ekspor tidak bisa dikembalikan ke ID aslinya.
+    tidak disimpan. Catatan: waktu aksi di CSV sama dengan log aslinya, jadi yang memegang kedua berkas masih bisa
+    mencocokkannya. ID di log sendiri acak dan tidak berisi identitas, tapi jangan sebarkan log mentahnya.
   - Aksi admin (admin-*) tidak diekspor: itu bukan interaksi peserta.
   - Nama di papan skor dan isi saran dari halaman Masukan tidak ada di log, jadi tidak ikut terekspor.
 """
