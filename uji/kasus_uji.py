@@ -70,8 +70,8 @@ for kode, jenis, u, skor, level, ket in [
     ("U12", "Aneh", "xn--pypal-4ve.com", 5, "TINGGI", "tanpa skema, domain punycode (tanpa HTTPS +2, punycode +2, tanda hubung +1)"),
     ("U13", "Aneh", "https://" + "a" * 5000 + ".com", 1, "RENDAH", "URL 5000 karakter: tidak error, URL panjang +1"),
 ]:
-    kasus(kode, jenis, "Cek URL", u if len(u) < 60 and u.strip() else (repr(u) if u == "" or not u.strip() else u[:20] + "... (5000 karakter)"),
-          f"skor {skor}, {level} ({ket})")(_url(u, skor, level))
+    tampil = "(kosong)" if u == "" else f"(hanya {len(u)} spasi)" if not u.strip() else u if len(u) < 60 else u[:20] + "... (5000 karakter)"
+    kasus(kode, jenis, "Cek URL", tampil, f"skor {skor}, {level} ({ket})")(_url(u, skor, level))
 
 
 @kasus("U14", "Aneh", "Cek URL", "https://рaураl.com (huruf Cyrillic р, а, у, tanpa punycode)",
@@ -154,7 +154,10 @@ for kode, jenis, args, total, ket in [
     ("G08", "Batas", (True, False, 0, 0, 10, 3, 999), 20, "tepat tapi salah tandai 10x: tidak di bawah 20% poin dasar"),
     ("G09", "Aneh", (False, False, 0, 0, 5, 3, 60), 0, "keliru + salah tandai 5x: total tidak negatif"),
 ]:
-    kasus(kode, jenis, "Poin game", f"level mudah, {args}", f"total {total} ({ket})")(_poin(args, total))
+    t_, n_, pe_, se_, sa_, jb_, dt_ = args
+    uraian = (f"level mudah; keputusan {'tepat' if t_ else 'nyaris' if n_ else 'keliru'}; bukti tepat {pe_} dari {jb_}"
+              f"; salah tandai {sa_}; waktu {dt_} detik")
+    kasus(kode, jenis, "Poin game", uraian, f"total {total} ({ket})")(_poin(args, total))
 
 
 @kasus("G10", "Aneh", "Timer game", "jam sistem mundur (sekarang < waktu mulai)", "durasi 0, tidak negatif")

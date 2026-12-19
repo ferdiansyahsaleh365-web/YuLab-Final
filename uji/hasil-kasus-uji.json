@@ -66,7 +66,7 @@
   "id": "U08",
   "jenis": "Aneh",
   "fitur": "Cek URL",
-  "masukan": "''",
+  "masukan": "(kosong)",
   "diharapkan": "skor 0, RENDAH (URL kosong)",
   "hasil": "skor 0, RENDAH",
   "status": "LULUS"
@@ -75,7 +75,7 @@
   "id": "U09",
   "jenis": "Aneh",
   "fitur": "Cek URL",
-  "masukan": "'     '",
+  "masukan": "(hanya 5 spasi)",
   "diharapkan": "skor 0, RENDAH (hanya spasi)",
   "hasil": "skor 0, RENDAH",
   "status": "LULUS"
@@ -219,7 +219,7 @@
   "id": "G01",
   "jenis": "Normal",
   "fitur": "Poin game",
-  "masukan": "level mudah, (True, False, 3, 0, 0, 3, 60)",
+  "masukan": "level mudah; keputusan tepat; bukti tepat 3 dari 3; salah tandai 0; waktu 60 detik",
   "diharapkan": "total 220 (100 keputusan + 60 bukti + 40 teliti + 20 cepat)",
   "hasil": "total 220 (keputusan 100, bukti 60, teliti 40, cepat 20)",
   "status": "LULUS"
@@ -228,7 +228,7 @@
   "id": "G02",
   "jenis": "Normal",
   "fitur": "Poin game",
-  "masukan": "level mudah, (False, False, 0, 0, 0, 3, 60)",
+  "masukan": "level mudah; keputusan keliru; bukti tepat 0 dari 3; salah tandai 0; waktu 60 detik",
   "diharapkan": "total 0 (keputusan keliru, tanpa bukti)",
   "hasil": "total 0 (keputusan 0, bukti 0, teliti 0, cepat 0)",
   "status": "LULUS"
@@ -237,7 +237,7 @@
   "id": "G03",
   "jenis": "Normal",
   "fitur": "Poin game",
-  "masukan": "level mudah, (False, True, 0, 0, 0, 3, 60)",
+  "masukan": "level mudah; keputusan nyaris; bukti tepat 0 dari 3; salah tandai 0; waktu 60 detik",
   "diharapkan": "total 50 (nyaris (phishing tertukar penipuan): setengah poin)",
   "hasil": "total 50 (keputusan 50, bukti 0, teliti 0, cepat 0)",
   "status": "LULUS"
@@ -246,7 +246,7 @@
   "id": "G04",
   "jenis": "Batas",
   "fitur": "Poin game",
-  "masukan": "level mudah, (True, False, 0, 0, 0, 3, 90)",
+  "masukan": "level mudah; keputusan tepat; bukti tepat 0 dari 3; salah tandai 0; waktu 90 detik",
   "diharapkan": "total 120 (detik 90: masih bonus cepat 20%)",
   "hasil": "total 120 (keputusan 100, bukti 0, teliti 0, cepat 20)",
   "status": "LULUS"
@@ -255,7 +255,7 @@
   "id": "G05",
   "jenis": "Batas",
   "fitur": "Poin game",
-  "masukan": "level mudah, (True, False, 0, 0, 0, 3, 91)",
+  "masukan": "level mudah; keputusan tepat; bukti tepat 0 dari 3; salah tandai 0; waktu 91 detik",
   "diharapkan": "total 110 (detik 91: bonus turun ke 10%)",
   "hasil": "total 110 (keputusan 100, bukti 0, teliti 0, cepat 10)",
   "status": "LULUS"
@@ -264,7 +264,7 @@
   "id": "G06",
   "jenis": "Batas",
   "fitur": "Poin game",
-  "masukan": "level mudah, (True, False, 0, 0, 0, 3, 150)",
+  "masukan": "level mudah; keputusan tepat; bukti tepat 0 dari 3; salah tandai 0; waktu 150 detik",
   "diharapkan": "total 110 (detik 150: masih bonus 10%)",
   "hasil": "total 110 (keputusan 100, bukti 0, teliti 0, cepat 10)",
   "status": "LULUS"
@@ -273,7 +273,7 @@
   "id": "G07",
   "jenis": "Batas",
   "fitur": "Poin game",
-  "masukan": "level mudah, (True, False, 0, 0, 0, 3, 151)",
+  "masukan": "level mudah; keputusan tepat; bukti tepat 0 dari 3; salah tandai 0; waktu 151 detik",
   "diharapkan": "total 100 (detik 151: tanpa bonus cepat)",
   "hasil": "total 100 (keputusan 100, bukti 0, teliti 0, cepat 0)",
   "status": "LULUS"
@@ -282,7 +282,7 @@
   "id": "G08",
   "jenis": "Batas",
   "fitur": "Poin game",
-  "masukan": "level mudah, (True, False, 0, 0, 10, 3, 999)",
+  "masukan": "level mudah; keputusan tepat; bukti tepat 0 dari 3; salah tandai 10; waktu 999 detik",
   "diharapkan": "total 20 (tepat tapi salah tandai 10x: tidak di bawah 20% poin dasar)",
   "hasil": "total 20 (keputusan 100, bukti -200, teliti 0, cepat 0)",
   "status": "LULUS"
@@ -291,7 +291,7 @@
   "id": "G09",
   "jenis": "Aneh",
   "fitur": "Poin game",
-  "masukan": "level mudah, (False, False, 0, 0, 5, 3, 60)",
+  "masukan": "level mudah; keputusan keliru; bukti tepat 0 dari 3; salah tandai 5; waktu 60 detik",
   "diharapkan": "total 0 (keliru + salah tandai 5x: total tidak negatif)",
   "hasil": "total 0 (keputusan 0, bukti -100, teliti 0, cepat 0)",
   "status": "LULUS"
@@ -347,7 +347,7 @@
   "fitur": "Nama papan skor",
   "masukan": "(kosong)",
   "diharapkan": "diganti Anonim-xxxx",
-  "hasil": "'Anonim-96d0'",
+  "hasil": "'Anonim-bd79'",
   "status": "LULUS"
  },
  {

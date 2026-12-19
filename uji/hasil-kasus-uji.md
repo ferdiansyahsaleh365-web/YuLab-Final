@@ -7,8 +7,8 @@
 | U05 | Batas | Cek URL | http://example.com | skor 2, SEDANG (skor 2: tepat di batas SEDANG) | skor 2, SEDANG | LULUS |
 | U06 | Batas | Cek URL | http://example.com/login/bonus | skor 4, SEDANG (skor 4: satu di bawah batas TINGGI (5)) | skor 4, SEDANG | LULUS |
 | U07 | Batas | Cek URL | http://example.com/a.apk | skor 5, TINGGI (skor 5: tepat di batas TINGGI (tanpa HTTPS +2, .apk +3)) | skor 5, TINGGI | LULUS |
-| U08 | Aneh | Cek URL | '' | skor 0, RENDAH (URL kosong) | skor 0, RENDAH | LULUS |
-| U09 | Aneh | Cek URL | '     ' | skor 0, RENDAH (hanya spasi) | skor 0, RENDAH | LULUS |
+| U08 | Aneh | Cek URL | (kosong) | skor 0, RENDAH (URL kosong) | skor 0, RENDAH | LULUS |
+| U09 | Aneh | Cek URL | (hanya 5 spasi) | skor 0, RENDAH (hanya spasi) | skor 0, RENDAH | LULUS |
 | U10 | Aneh | Cek URL | http://[::1 | skor 0, RENDAH (format IPv6 rusak: tidak boleh error) | skor 0, RENDAH | LULUS |
 | U11 | Aneh | Cek URL | HTTPS://POLIBATAM.AC.ID | skor 0, RENDAH (huruf kapital semua) | skor 0, RENDAH | LULUS |
 | U12 | Aneh | Cek URL | xn--pypal-4ve.com | skor 5, TINGGI (tanpa skema, domain punycode (tanpa HTTPS +2, punycode +2, tanda hubung +1)) | skor 5, TINGGI | LULUS |
@@ -24,21 +24,21 @@
 | P08 | Aneh | Analisis pesan | Teks mirip SQL injection: ' OR 1=1; DROP TABLE users;-- | tidak error | skor 0, RENDAH | LULUS |
 | P09 | Aneh | Analisis pesan (web) | <script>alert(1)</script> klik bit.ly/x | halaman 200, skrip tidak muncul mentah (di-escape) | HTTP 200, skrip mentah TIDAK ada di halaman | LULUS |
 | P10 | Aneh | Analisis pesan (web) | 100.000 karakter lewat formulir | halaman 200 dan selesai kurang dari 5 detik | HTTP 200, 0.00 detik | LULUS |
-| G01 | Normal | Poin game | level mudah, (True, False, 3, 0, 0, 3, 60) | total 220 (100 keputusan + 60 bukti + 40 teliti + 20 cepat) | total 220 (keputusan 100, bukti 60, teliti 40, cepat 20) | LULUS |
-| G02 | Normal | Poin game | level mudah, (False, False, 0, 0, 0, 3, 60) | total 0 (keputusan keliru, tanpa bukti) | total 0 (keputusan 0, bukti 0, teliti 0, cepat 0) | LULUS |
-| G03 | Normal | Poin game | level mudah, (False, True, 0, 0, 0, 3, 60) | total 50 (nyaris (phishing tertukar penipuan): setengah poin) | total 50 (keputusan 50, bukti 0, teliti 0, cepat 0) | LULUS |
-| G04 | Batas | Poin game | level mudah, (True, False, 0, 0, 0, 3, 90) | total 120 (detik 90: masih bonus cepat 20%) | total 120 (keputusan 100, bukti 0, teliti 0, cepat 20) | LULUS |
-| G05 | Batas | Poin game | level mudah, (True, False, 0, 0, 0, 3, 91) | total 110 (detik 91: bonus turun ke 10%) | total 110 (keputusan 100, bukti 0, teliti 0, cepat 10) | LULUS |
-| G06 | Batas | Poin game | level mudah, (True, False, 0, 0, 0, 3, 150) | total 110 (detik 150: masih bonus 10%) | total 110 (keputusan 100, bukti 0, teliti 0, cepat 10) | LULUS |
-| G07 | Batas | Poin game | level mudah, (True, False, 0, 0, 0, 3, 151) | total 100 (detik 151: tanpa bonus cepat) | total 100 (keputusan 100, bukti 0, teliti 0, cepat 0) | LULUS |
-| G08 | Batas | Poin game | level mudah, (True, False, 0, 0, 10, 3, 999) | total 20 (tepat tapi salah tandai 10x: tidak di bawah 20% poin dasar) | total 20 (keputusan 100, bukti -200, teliti 0, cepat 0) | LULUS |
-| G09 | Aneh | Poin game | level mudah, (False, False, 0, 0, 5, 3, 60) | total 0 (keliru + salah tandai 5x: total tidak negatif) | total 0 (keputusan 0, bukti -100, teliti 0, cepat 0) | LULUS |
+| G01 | Normal | Poin game | level mudah; keputusan tepat; bukti tepat 3 dari 3; salah tandai 0; waktu 60 detik | total 220 (100 keputusan + 60 bukti + 40 teliti + 20 cepat) | total 220 (keputusan 100, bukti 60, teliti 40, cepat 20) | LULUS |
+| G02 | Normal | Poin game | level mudah; keputusan keliru; bukti tepat 0 dari 3; salah tandai 0; waktu 60 detik | total 0 (keputusan keliru, tanpa bukti) | total 0 (keputusan 0, bukti 0, teliti 0, cepat 0) | LULUS |
+| G03 | Normal | Poin game | level mudah; keputusan nyaris; bukti tepat 0 dari 3; salah tandai 0; waktu 60 detik | total 50 (nyaris (phishing tertukar penipuan): setengah poin) | total 50 (keputusan 50, bukti 0, teliti 0, cepat 0) | LULUS |
+| G04 | Batas | Poin game | level mudah; keputusan tepat; bukti tepat 0 dari 3; salah tandai 0; waktu 90 detik | total 120 (detik 90: masih bonus cepat 20%) | total 120 (keputusan 100, bukti 0, teliti 0, cepat 20) | LULUS |
+| G05 | Batas | Poin game | level mudah; keputusan tepat; bukti tepat 0 dari 3; salah tandai 0; waktu 91 detik | total 110 (detik 91: bonus turun ke 10%) | total 110 (keputusan 100, bukti 0, teliti 0, cepat 10) | LULUS |
+| G06 | Batas | Poin game | level mudah; keputusan tepat; bukti tepat 0 dari 3; salah tandai 0; waktu 150 detik | total 110 (detik 150: masih bonus 10%) | total 110 (keputusan 100, bukti 0, teliti 0, cepat 10) | LULUS |
+| G07 | Batas | Poin game | level mudah; keputusan tepat; bukti tepat 0 dari 3; salah tandai 0; waktu 151 detik | total 100 (detik 151: tanpa bonus cepat) | total 100 (keputusan 100, bukti 0, teliti 0, cepat 0) | LULUS |
+| G08 | Batas | Poin game | level mudah; keputusan tepat; bukti tepat 0 dari 3; salah tandai 10; waktu 999 detik | total 20 (tepat tapi salah tandai 10x: tidak di bawah 20% poin dasar) | total 20 (keputusan 100, bukti -200, teliti 0, cepat 0) | LULUS |
+| G09 | Aneh | Poin game | level mudah; keputusan keliru; bukti tepat 0 dari 3; salah tandai 5; waktu 60 detik | total 0 (keliru + salah tandai 5x: total tidak negatif) | total 0 (keputusan 0, bukti -100, teliti 0, cepat 0) | LULUS |
 | G10 | Aneh | Timer game | jam sistem mundur (sekarang < waktu mulai) | durasi 0, tidak negatif | 0 detik | LULUS |
 | G11 | Aneh | Timer game | kasus dibiarkan 10 jam | durasi dibatasi 3600 detik | 3600 detik | LULUS |
 | S01 | Normal | Nama papan skor | Budi | Budi | 'Budi' | LULUS |
 | S02 | Batas | Nama papan skor | 20 huruf 'a' | 20 karakter utuh | 'aaaaaaaaaaaaaaaaaaaa' | LULUS |
 | S03 | Batas | Nama papan skor | 25 huruf 'a' | dipotong jadi 20 karakter | 'aaaaaaaaaaaaaaaaaaaa' | LULUS |
-| S04 | Batas | Nama papan skor | (kosong) | diganti Anonim-xxxx | 'Anonim-96d0' | LULUS |
+| S04 | Batas | Nama papan skor | (kosong) | diganti Anonim-xxxx | 'Anonim-bd79' | LULUS |
 | S05 | Aneh | Nama papan skor | =HYPERLINK("http://jahat.id") | tidak diawali = + - @ dan tanpa tanda kurung | 'HYPERLINKhttpjahat.i' | LULUS |
 | S06 | Aneh | Nama papan skor | <script>alert(1)</script> | tanda < > ( ) dibuang | 'scriptalert1script' | LULUS |
 | S07 | Aneh | Nama papan skor | '; DROP TABLE skor;-- | karakter ' ; dibuang | 'DROP TABLE skor--' | LULUS |
