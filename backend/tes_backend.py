@@ -154,7 +154,8 @@ cek("materi: bab lama dialihkan, bukan 404 (dasar ke scam, perangkat ke qr, inve
     and c2.get("/materi/perangkat").headers["Location"].endswith("/materi/qr")
     and c2.get("/materi/investigasi").headers["Location"].endswith("/tools#panduan"))
 cek("materi: bab yang memang tidak ada tetap 404", c2.get("/materi/ngawur").status_code == 404)
-cek("materi: beranda hanya memuat 4 bab", ambil("/")[1].count('class="no"') == 4 and "Investigasi Sederhana" not in ambil("/")[1])
+cek("materi: halaman Edukasi hanya memuat 4 bab (daftar bab pindah dari beranda ke /edukasi)", ambil("/edukasi")[1].count('class="no"') == 4
+    and "Investigasi Sederhana" not in ambil("/edukasi")[1])
 cek("panduan Tools: halaman Tools dan tiap alat memuat bagian Panduan",
     all('id="panduan"' in ambil(u)[1] for u in ("/tools", "/tools/virustotal", "/tools/whois", "/tools/analisis-pesan")))
 cek("panduan Tools: isi tiap panduan tampil di halamannya",
@@ -450,7 +451,7 @@ cek("ringkasan level: skor maksimal = jumlah skor maksimal kasus di level itu, j
 g = app.test_client(); g.get("/")
 with g.session_transaction() as s_: tg = s_["csrf"]
 _b = g.get("/").get_data(as_text=True)
-cek("game: menu Detektif Website ada, halaman awal tampil", '>Detektif Website</a>' in _b
+cek("game: menu Detektif Digital ada, halaman awal tampil", '>Detektif Digital</a>' in _b
     and "Mulai Permainan" in g.get("/game").get_data(as_text=True))
 cek("game: /game/main dan /game/selesai tanpa permainan diarahkan ke /game", g.get("/game/main").headers.get("Location", "").endswith("/game") and g.get("/game/selesai").headers.get("Location", "").endswith("/game"))
 cek("game: POST tanpa token ditolak", g.post("/game/mulai", data={"level": "mudah"}).status_code == 400 and g.post("/game/jawab", data={"keputusan": "aman"}).status_code == 400
@@ -1019,6 +1020,30 @@ for _gagal_g in (Exception("state tidak cocok"), {"userinfo": {}}, {}):
 app_modul._klien_google = _klien_asli
 del os.environ["GOOGLE_CLIENT_ID"], os.environ["GOOGLE_CLIENT_SECRET"]
 admin.reset()
+
+# ===== Ekspor hasil user testing dengan pseudonim P01, P02, ... =====
+import csv as _csv
+from linux import ekspor_hasil as _eks
+_log_x = os.path.join(tempfile.mkdtemp(), "x.log"); _out_x = tempfile.mkdtemp()
+open(_log_x, "w", encoding="utf-8").write(
+    "2026-12-19 10:00:00 | user-aaaaaa | game-mulai | level=mudah teka=3\n"
+    "2026-12-19 10:00:30 | user-bbbbbb | game-mulai | level=sulit teka=3\n"
+    "2026-12-19 10:01:00 | user-aaaaaa | game-jawab | id=x tepat=1 nyaris=0 poin=100\n"
+    "2026-12-19 10:01:30 | user-aaaaaa | game-selesai | level=mudah skor=100 benar=1\n"
+    "2026-12-19 10:02:00 | user-zzzzzz | game-mulai | level=mudah teka=3\n"
+    "2026-12-19 10:02:10 | user-aaaaaa | admin-masuk | \n"
+    "baris rusak tanpa pemisah\n"
+    "2026-12-19 10:03:00 | user-bbbbbb | penilaian | kejelasan=4 game=1\n")
+_n, _a = _eks.ekspor(_log_x, _out_x, kecualikan=["user-zzzzzz"])
+_rows = list(_csv.DictReader(open(os.path.join(_out_x, "hasil-interaksi.csv"), encoding="utf-8")))
+_ring = {r_["peserta"]: r_ for r_ in _csv.DictReader(open(os.path.join(_out_x, "ringkasan-peserta.csv"), encoding="utf-8"))}
+_teks_x = open(os.path.join(_out_x, "hasil-interaksi.csv"), encoding="utf-8").read()
+cek("ekspor: pengguna diberi P01, P02 menurut urutan muncul; anggota yang dikecualikan tidak dihitung", (_n, _a) == (2, 5)
+    and [r_["peserta"] for r_ in _rows] == ["P01", "P02", "P01", "P01", "P02"])
+cek("ekspor: ID asli (user-xxxxxx) tidak ada di hasil, aksi admin dan baris rusak dilewati",
+    "user-" not in _teks_x and "admin" not in _teks_x and "rusak" not in _teks_x)
+cek("ekspor: ringkasan per peserta (kasus tepat, skor akhir, penilaian)", _ring["P01"]["kasus_tepat"] == "1" and _ring["P01"]["skor_akhir"] == "100"
+    and _ring["P01"]["selesai_game"] == "1" and _ring["P02"]["kejelasan_1_5"] == "4" and _ring["P02"]["level"] == "")
 os.unlink(tmp.name)
 print("\nSEMUA TES LULUS" if not gagal else f"\n{len(gagal)} TES GAGAL: {gagal}")
 sys.exit(1 if gagal else 0)
