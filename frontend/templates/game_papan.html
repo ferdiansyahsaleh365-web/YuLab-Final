@@ -7,11 +7,11 @@
   {% if baris %}
   <div class="gulir-tabel">
   <table class="tabel papan">
-    <thead><tr><th>Peringkat</th><th>Nama</th><th>Skor</th><th>Tepat</th><th>Level</th><th>Waktu</th></tr></thead>
+    <thead><tr><th>Peringkat</th><th>Nama</th><th>Skor</th><th>Waktu</th><th>Tepat</th><th>Level</th><th>Tanggal</th></tr></thead>
     <tbody>
       {% for r in baris %}
       <tr>
-        <td>{{ r.peringkat }}</td><td>{{ r.nama }}</td><td><strong>{{ r.skor }}</strong></td>
+        <td>{{ r.peringkat }}</td><td>{{ r.nama }}</td><td><strong>{{ r.skor }}</strong></td><td>{{ r.detik|durasi }}</td>
         <td>{{ r.benar }}/{{ r.total }}</td><td>{{ r.level|capitalize }}</td><td>{{ r.tanggal }}</td>
       </tr>
       {% endfor %}
@@ -21,7 +21,7 @@
   {% else %}
   <p>Belum ada skor. Jadilah yang pertama.</p>
   {% endif %}
-  <p class="redup">Menampilkan 10 skor tertinggi. Nama berasal dari pilihan pemain dan tidak disertai data pribadi.{% if layar %} Halaman ini dimuat ulang otomatis setiap 20 detik.{% endif %}</p>
+  <p class="redup">Menampilkan 10 teratas: skor tertinggi dulu, kalau skor sama yang paling cepat selesai di atas. Waktu = total lama mengerjakan semua kasus (menit:detik). Nama berasal dari pilihan pemain dan tidak disertai data pribadi.{% if layar %} Halaman ini dimuat ulang otomatis setiap 20 detik.{% endif %}</p>
   <div class="aksi"><a class="btn" href="{{ url_for('game_awal') }}">Main sekarang</a></div>
 </div>
 {% endblock %}

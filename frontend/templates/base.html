@@ -70,6 +70,14 @@
           {% if avatar.foto %}<img src="{{ avatar.foto }}" alt="Karakter">{% else %}{{ avatar.emoji }}{% endif %}
         </button>
         <div id="panel" class="panel" hidden>
+          <div class="akun-panel">
+            {% if akun_sekarang %}
+            <p>Masuk sebagai <strong>{{ akun_sekarang.nama }}</strong></p>
+            <p><a href="{{ url_for('akun_profil') }}">Akunku</a></p>
+            {% else %}
+            <p><a href="{{ url_for('akun_masuk', next=request.path) }}">Masuk</a> atau <a href="{{ url_for('akun_daftar', next=request.path) }}">daftar</a> <span class="meta">(opsional)</span></p>
+            {% endif %}
+          </div>
           <h3>Karakter kamu</h3>
           <form method="post" action="{{ url_for('karakter') }}" class="pilihan-kecil">
             <input type="hidden" name="_t" value="{{ csrf }}">

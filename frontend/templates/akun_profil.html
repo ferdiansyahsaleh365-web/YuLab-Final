@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Akunku{% endblock %}
+{% block isi %}
+<div class="sempit admin-masuk">
+  <h1>Akunku</h1>
+  <p>Masuk sebagai <strong>{{ a.nama }}</strong>. Skor yang kamu kirim ke papan skor tercatat dengan nama ini.</p>
+  <form method="post" action="{{ url_for('akun_profil') }}" class="form">
+    <input type="hidden" name="_t" value="{{ csrf }}">
+    <label for="nama">Nama tampilan di papan skor</label>
+    <input id="nama" name="nama" maxlength="20" value="{{ a.nama }}" autocomplete="off" required>
+    <p class="meta">Dilihat semua orang di papan skor. Jangan pakai nama lengkap.</p>
+    <button class="btn" type="submit">Simpan nama</button>
+  </form>
+  <form method="post" action="{{ url_for('akun_keluar') }}">
+    <input type="hidden" name="_t" value="{{ csrf }}">
+    <button class="btn ghost" type="submit">Keluar</button>
+  </form>
+</div>
+{% endblock %}

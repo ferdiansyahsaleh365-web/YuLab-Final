@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Masuk akun{% endblock %}
+{% block isi %}
+<div class="sempit admin-masuk">
+  <h1>Masuk akun</h1>
+  <p class="redup">Akun itu opsional. Tanpa akun kamu tetap bisa main dan masuk papan skor. Dengan akun, namamu di papan skor tetap sama dari perangkat mana pun.</p>
+  {% if galat %}<p class="pesan galat" role="alert">{{ galat }}</p>{% endif %}
+  <form method="post" action="{{ url_for('akun_masuk') }}" class="form">
+    <input type="hidden" name="_t" value="{{ csrf }}">
+    <input type="hidden" name="next" value="{{ tujuan }}">
+    <label for="username">Username</label>
+    <input id="username" name="username" maxlength="20" autocomplete="username" autocapitalize="none" required autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" maxlength="128" autocomplete="current-password" required>
+    <button class="btn" type="submit">Masuk</button>
+  </form>
+  {% if google_aktif %}
+  <p><a class="btn ghost" href="{{ url_for('akun_google', next=tujuan) }}">Masuk dengan Google</a></p>
+  <p class="meta">Dari Google kami hanya menerima ID akun, bukan email atau nama aslimu.</p>
+  {% endif %}
+  <p>Belum punya akun? <a href="{{ url_for('akun_daftar', next=tujuan) }}">Daftar</a></p>
+</div>
+{% endblock %}

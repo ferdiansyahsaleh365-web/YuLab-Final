@@ -2,6 +2,7 @@
 # Tim Back End: server dan halaman (Flask).
 # Jalankan dari folder utama:  python3 run.py   lalu buka http://127.0.0.1:5000
 
+import io
 import math
 import os
 import re
@@ -11,12 +12,14 @@ import time
 from collections import defaultdict, deque
 from functools import wraps
 
+import segno
+from authlib.integrations.flask_client import OAuth
 from markupsafe import Markup
 from flask import Flask, render_template, request, session, redirect, url_for, abort, flash, jsonify, send_file, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import ide
-from backend import admin, analisis as skor_pesan, game, konfigurasi, pembatas, statistik, tools_api
+from backend import admin, akun, analisis as skor_pesan, game, konfigurasi, pembatas, statistik, tools_api
 from ide.game import JENIS_TANDA, KEPUTUSAN, LEVEL, TEKA_TEKI
 from ide.panduan import PANDUAN
 from linux import logger, masukan, papan_skor, terminal
@@ -37,6 +40,10 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
 FOLDER_UPLOAD = os.path.join(app.static_folder, "uploads")
 os.makedirs(FOLDER_UPLOAD, exist_ok=True)
+
+if os.environ.get("GOOGLE_CLIENT_ID") and not os.environ.get("SECRET_KEY"):
+    app.logger.warning("PERINGATAN: login Google aktif tapi SECRET_KEY belum diisi. Dengan beberapa worker, "
+                       "sesi login Google akan gagal. Isi SECRET_KEY yang tetap.")
 
 # Pesan untuk pengelola di log server (bukan untuk pengunjung): status API key Tools.
 for _baris in konfigurasi.laporan_awal():
@@ -101,6 +108,45 @@ def cari_bab(bab_id):
     abort(404)
 
 
+def akun_sekarang():
+    """Akun pemain yang sedang login ({id, nama}) atau None. Akun yang sudah tidak ada dikeluarkan dari sesi."""
+    if "akun" not in session:
+        return None
+    a_ = akun.ambil(session["akun"])
+    if a_ is None:
+        session.pop("akun", None)
+    return a_
+
+
+def google_aktif():
+    return bool(os.environ.get("GOOGLE_CLIENT_ID") and os.environ.get("GOOGLE_CLIENT_SECRET"))
+
+
+_oauth = OAuth(app)
+
+
+def _klien_google():
+    """Klien Google (OpenID Connect). Hanya meminta scope 'openid': yang diterima cuma ID akun, bukan email atau nama."""
+    if "google" not in _oauth._clients:
+        _oauth.register(name="google", client_id=os.environ["GOOGLE_CLIENT_ID"], client_secret=os.environ["GOOGLE_CLIENT_SECRET"],
+                        server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
+                        client_kwargs={"scope": "openid"})
+    return _oauth.google
+
+
+def _tujuan_aman(tujuan, cadangan="/"):
+    """Hanya alamat di website ini (cegah open redirect)."""
+    tujuan = tujuan or ""
+    return tujuan if tujuan.startswith("/") and not tujuan.startswith("//") and not tujuan.startswith("/\\") else cadangan
+
+
+def _mulai_sesi_akun(a_):
+    """Setelah login: token CSRF baru (cegah session fixation), nama akun jadi nama papan skor."""
+    session["csrf"] = secrets.token_hex(16)
+    session["akun"] = a_["id"]
+    session["panggilan"] = a_["nama"]
+
+
 @app.template_filter("angka")
 def format_angka(n):
     """1499000 -> 1.499.000 (pemisah ribuan gaya Indonesia)."""
@@ -111,6 +157,15 @@ def format_angka(n):
 def format_desimal(n):
     """4.3 -> 4,3 (koma desimal gaya Indonesia). None -> tanda strip."""
     return "-" if n is None else str(n).replace(".", ",")
+
+
+@app.template_filter("durasi")
+def format_durasi(detik):
+    """125 -> 2:05 (menit:detik). None (skor lama tanpa catatan waktu) -> tanda strip."""
+    if detik is None:
+        return "-"
+    menit, sisa = divmod(int(detik), 60)
+    return f"{menit}:{sisa:02d}"
 
 
 @app.context_processor
@@ -127,6 +182,7 @@ def data_umum():
     session.setdefault("csrf", secrets.token_hex(16))
     return {"csrf": session["csrf"], "avatar": avatar, "daftar_karakter": ide.KARAKTER, "pilihan_karakter": k,
             "panggilan": session.get("panggilan", ""),
+            "akun_sekarang": akun_sekarang(), "google_aktif": google_aktif(),
             "admin_aktif": "admin" in session and admin.aktif(session)}
 
 
@@ -546,7 +602,9 @@ def game_papan():
     state = _state_game()
     if state and state["fase"] == "selesai" and not state["dikirim"]:
         rek = game.rekap(state)
-        nama, peringkat = papan_skor.tambah(request.form.get("nama", ""), rek["skor"], rek["benar"], rek["total"], state["level"])
+        a_ = akun_sekarang()   # kalau login, skor tercatat atas nama akun (bukan isian form)
+        nama, peringkat = papan_skor.tambah(a_["nama"] if a_ else request.form.get("nama", ""), rek["skor"], rek["benar"],
+                                            rek["total"], state["level"], detik=rek["waktu"])
         state.update(dikirim=True, nama_papan=nama, peringkat=peringkat)
         session["game"] = state
         if not nama.startswith("Anonim-"):
@@ -559,6 +617,136 @@ def game_papan():
 def game_papan_skor():
     """Papan skor. Tambahkan ?layar=1 untuk layar stand: tulisan besar dan muat ulang otomatis."""
     return render_template("game_papan.html", baris=papan_skor.teratas(10), layar=request.args.get("layar") == "1")
+
+
+# ---------- Akun pemain (opsional) ----------
+# Logika di backend/akun.py. Pemain tetap bisa main tanpa login. "Mulai ulang" (stand) ikut mengeluarkan akun dari perangkat.
+# Salah password dibatasi per alamat + username (bukan per alamat saja, karena wifi stand dipakai bersama), hitungannya
+# dibagi antar worker lewat admin.py.
+
+def _kunci_gagal(username):
+    return f"pemain:{request.remote_addr or '?'}:{akun.rapikan_username(username)[:20]}"
+
+
+@app.route("/akun/masuk", methods=["GET", "POST"])
+def akun_masuk():
+    if akun_sekarang():
+        return redirect(url_for("akun_profil"))
+    tujuan = _tujuan_aman(request.values.get("next"))
+    galat, kode = None, 200
+    if request.method == "POST":
+        user, kunci = request.form.get("username", ""), None
+        kunci = _kunci_gagal(user)
+        sisa = admin.terkunci(kunci)
+        if sisa:
+            galat, kode = f"Terlalu banyak percobaan yang salah. Coba lagi dalam {math.ceil(sisa / 60)} menit.", 429
+        else:
+            a_ = akun.cek_login(user, request.form.get("password", ""))
+            if a_:
+                admin.bersihkan_gagal(kunci)
+                _mulai_sesi_akun(a_)
+                logger.tulis_log(pseudonim(), "akun-masuk", "cara=password")
+                return redirect(tujuan)
+            admin.catat_gagal(kunci)
+            logger.tulis_log(pseudonim(), "akun-gagal", "")   # username dan password tidak pernah dicatat
+            galat, kode = "Username atau password salah.", 401
+    return render_template("akun_masuk.html", galat=galat, tujuan=tujuan), kode
+
+
+@app.route("/akun/daftar", methods=["GET", "POST"])
+def akun_daftar():
+    if akun_sekarang():
+        return redirect(url_for("akun_profil"))
+    tujuan = _tujuan_aman(request.values.get("next"))
+    galat, kode = None, 200
+    if request.method == "POST":
+        if request.form.get("situs"):   # kolom jebakan bot
+            return redirect(url_for("beranda"))
+        if not _boleh_kirim_masukan_akun(request.remote_addr or "?"):
+            galat, kode = "Terlalu banyak pendaftaran dari jaringan ini. Coba lagi beberapa menit lagi.", 429
+        else:
+            a_, galat = akun.daftar(request.form.get("username", ""), request.form.get("password", ""), request.form.get("nama", ""))
+            if a_:
+                _mulai_sesi_akun(a_)
+                logger.tulis_log(pseudonim(), "akun-daftar", "cara=password")
+                flash("Akun dibuat. Kamu sudah masuk.")
+                return redirect(tujuan)
+            kode = 400
+    return render_template("akun_daftar.html", galat=galat, tujuan=tujuan, user=request.form.get("username", ""),
+                           nama=request.form.get("nama", "")), kode
+
+
+BATAS_DAFTAR_IP = (20, 600)   # maksimal 20 pendaftaran per 10 menit per alamat (stand berbagi wifi)
+_daftar_ip = defaultdict(deque)
+_kunci_daftar = threading.Lock()
+
+
+def _boleh_kirim_masukan_akun(alamat, sekarang=None):
+    t = time.monotonic() if sekarang is None else sekarang
+    jumlah, rentang = BATAS_DAFTAR_IP
+    with _kunci_daftar:
+        if len(_daftar_ip) > 5000:
+            _daftar_ip.clear()
+        antrean = _daftar_ip[alamat]
+        while antrean and t - antrean[0] > rentang:
+            antrean.popleft()
+        if len(antrean) >= jumlah:
+            return False
+        antrean.append(t)
+        return True
+
+
+@app.route("/akun/keluar", methods=["POST"])
+def akun_keluar():
+    if "akun" in session:
+        logger.tulis_log(pseudonim(), "akun-keluar", "")
+    session.pop("akun", None)
+    session.pop("panggilan", None)
+    return redirect(url_for("beranda"))
+
+
+@app.route("/akun", methods=["GET", "POST"])
+def akun_profil():
+    a_ = akun_sekarang()
+    if not a_:
+        return redirect(url_for("akun_masuk"))
+    if request.method == "POST":
+        baru = akun.ganti_nama(a_["id"], request.form.get("nama", ""))
+        if baru:
+            session["panggilan"] = baru
+            flash("Nama tampilan diganti.")
+        else:
+            flash("Isi nama dulu.")
+        return redirect(url_for("akun_profil"))
+    return render_template("akun_profil.html", a=a_)
+
+
+@app.route("/akun/google")
+def akun_google():
+    if not google_aktif():
+        abort(404)
+    session["masuk_tujuan"] = _tujuan_aman(request.args.get("next"))
+    return _klien_google().authorize_redirect(url_for("akun_google_balik", _external=True))
+
+
+@app.route("/akun/google/balik")
+def akun_google_balik():
+    if not google_aktif():
+        abort(404)
+    try:
+        token = _klien_google().authorize_access_token()   # memeriksa state, nonce, dan tanda tangan id_token
+        sub = (token.get("userinfo") or {}).get("sub")
+    except Exception:   # state tidak cocok, kode kedaluwarsa, pemain menolak, Google tidak terjangkau
+        app.logger.warning("Login Google gagal", exc_info=True)
+        sub = None
+    a_ = akun.masuk_google(sub) if sub else None
+    if not a_:
+        flash("Masuk dengan Google gagal atau dibatalkan. Coba lagi.")
+        return redirect(url_for("akun_masuk"))
+    tujuan = _tujuan_aman(session.pop("masuk_tujuan", "/"))
+    _mulai_sesi_akun(a_)
+    logger.tulis_log(pseudonim(), "akun-masuk", "cara=google")
+    return redirect(tujuan)
 
 
 # ---------- Admin ----------
@@ -750,15 +938,49 @@ def favicon():
 # (diputar oleh JavaScript di stand.html). Halaman dimuat ulang otomatis supaya angkanya selalu baru.
 # Isinya hanya angka gabungan dan nama tampilan papan skor yang memang sudah publik, jadi tidak perlu login.
 
-@app.route("/stand")
-def stand():
+def _data_stand():
+    """Angka hari ini + 5 teratas papan skor. Dipakai halaman /stand dan /stand/data (diambil ulang stand.js tiap beberapa detik)."""
     hari_ini = time.strftime("%Y-%m-%d")
     st = statistik.ringkas([b for b in logger.baca_log() if b.startswith(hari_ini)])
     # kasus Detektif Website yang paling sering membuat pengunjung tertipu hari ini
     kasus_keliru = [(NAMA_KASUS.get(i, i), n) for i, n in st["kasus_keliru"][:3]]
-    return render_template("stand.html", st=st, kasus_keliru=kasus_keliru,
-                           papan_detektif=papan_skor.teratas(5, "detektif"),
-                           alamat=request.host, tanggal=time.strftime("%d-%m-%Y"))
+    return st, kasus_keliru, papan_skor.teratas(5, "detektif")
+
+
+def alamat_publik():
+    """Alamat website yang dikodekan ke QR. Isi PUBLIC_URL (mis. https://yulab.contoh.ts.net) kalau stand dibuka
+    lewat localhost di laptop server; kalau kosong, dipakai alamat yang dipakai browser untuk membuka halaman ini."""
+    return (os.environ.get("PUBLIC_URL", "").strip().rstrip("/") or request.host_url.rstrip("/")) + "/"
+
+
+@app.route("/stand")
+def stand():
+    st, kasus_keliru, papan = _data_stand()
+    return render_template("stand.html", st=st, kasus_keliru=kasus_keliru, papan_detektif=papan,
+                           alamat=alamat_publik().split("://", 1)[-1].rstrip("/"), tanggal=time.strftime("%d-%m-%Y"))
+
+
+@app.route("/stand/data")
+def stand_data():
+    """JSON untuk layar stand: skor baru dan angka hari ini masuk tanpa muat ulang halaman."""
+    st, kasus_keliru, papan = _data_stand()
+    resp = jsonify(
+        pengunjung=st["pengunjung"], detektif_selesai=st["detektif_selesai"],
+        rata=None if st["detektif_rata"] is None else int(round(st["detektif_rata"])),
+        persen_bukti=st["persen_bukti"], kasus_keliru=kasus_keliru[0][0] if kasus_keliru else None,
+        papan=[{"peringkat": r["peringkat"], "nama": r["nama"], "skor": r["skor"], "waktu": format_durasi(r["detik"])} for r in papan])
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.route("/qr.png")
+def qr_png():
+    """QR code ke alamat website, dibuat saat diminta (bukan file tetap), jadi selalu cocok dengan alamat yang sedang dipakai."""
+    buf = io.BytesIO()
+    segno.make(alamat_publik(), error="m").save(buf, kind="png", scale=12, border=2)
+    resp = send_file(io.BytesIO(buf.getvalue()), mimetype="image/png", max_age=0)
+    resp.headers["Cache-Control"] = "no-store"   # alamat bisa berganti, jangan disimpan browser
+    return resp
 
 
 # ---------- Aplikasi Android (PWA) ----------
