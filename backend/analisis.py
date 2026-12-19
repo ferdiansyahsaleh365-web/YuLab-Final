@@ -37,7 +37,7 @@ def cek_url(url):
     """Input: URL dummy. Output: (skor, level, daftar temuan)."""
     temuan = []
     skor = 0
-    u = url.strip().lower()
+    u = url.strip().lower() if isinstance(url, str) else ""   # masukan bukan teks dianggap kosong
     if not u:
         return 0, "RENDAH", ["URL kosong, tidak ada yang diperiksa."]
     if not u.startswith(("http://", "https://")):
@@ -303,7 +303,7 @@ def sorot(teks, sorotan):
 
 def analisis_pesan(teks):
     """Dipakai menu Tools > Analisis Pesan Scam. Menilai tanda bahaya, pola penipuan, dan tautan di dalam pesan."""
-    teks = teks.strip()[:2000]
+    teks = teks.strip()[:2000] if isinstance(teks, str) else ""   # masukan bukan teks dianggap kosong
     h = nilai_pesan(teks)
     tautan = re.findall(r"(?:https?://|www\.|(?<![\w.])(?:" + "|".join(re.escape(s) for s in SHORTENER) + r")/)[^\s]+", teks, re.I)[:3]
     tautan += [x for x in re.findall(r"(?<![\w/])[\w.-]+\.(?:" + "|".join(TLD_RAWAN) + r"|apk)(?:/[^\s]*)?", teks, re.I)

@@ -9,8 +9,10 @@
 #   sort -t, -k3,3nr linux/data/papan-skor.csv | head      (skor tertinggi)
 # Urutan papan: skor tertinggi dulu; kalau skor sama, yang waktu pengerjaannya paling cepat di atas.
 # Folder linux/data berizin 700 dan file berizin 600 (hanya pemilik, yaitu user aplikasi, yang bisa membaca).
-# Yang disimpan hanya: tanggal, nama tampilan pilihan pemain (atau Anonim-xxxx), skor, jumlah benar,
-# jumlah teka-teki, level, dan total waktu pengerjaan (detik). Tidak ada alamat IP, ID sesi, atau data pribadi lain.
+# Yang disimpan hanya: tanggal, ID pemain (YL-XXXXXX, dibuat server, tidak bisa diubah pemain), skor, jumlah benar,
+# jumlah teka-teki, level, dan total waktu pengerjaan (detik). Nama yang diketik pemain TIDAK disimpan dan tidak
+# tampil di papan skor mana pun. Pemain yang masuk 10 besar membuktikan diri dengan menunjukkan ID-nya.
+# Catatan: kolom CSV tetap bernama "nama" supaya file lama dan skrip Linux lama tetap terbaca; isinya kini ID pemain.
 
 import csv
 import os
@@ -46,6 +48,38 @@ def bersihkan_nama(nama):
     nama = re.sub(r"[^\w .\-]", "", str(nama or ""))[:20]
     nama = re.sub(r"\s+", " ", nama).strip().lstrip("-.=+@ ")
     return nama or "Anonim-" + secrets.token_hex(2)
+
+
+ALFABET_ID = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"   # tanpa I, L, O, 0, 1 supaya tidak tertukar saat dibaca
+POLA_ID = re.compile(r"YL-[A-HJKMNP-Z2-9]{6}")
+
+
+def kode_baru():
+    """ID pemain acak, mis. YL-K7M2QX."""
+    return "YL-" + "".join(secrets.choice(ALFABET_ID) for _ in range(6))
+
+
+def kode_valid(kode):
+    return bool(POLA_ID.fullmatch(str(kode or "")))
+
+
+def kode_akun(akun_id):
+    """ID tetap untuk satu akun (sama di semua perangkat). Diturunkan dengan HMAC dari rahasia server di
+    linux/data/id.key (izin 600), jadi tidak bisa ditebak dari nomor akun."""
+    import hmac
+    os.makedirs(DATA_DIR, exist_ok=True)
+    FILE_KUNCI_ID = os.path.join(DATA_DIR, "id.key")
+    if not os.path.exists(FILE_KUNCI_ID):
+        try:
+            fd = os.open(FILE_KUNCI_ID, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w") as f:
+                f.write(secrets.token_hex(32))
+        except FileExistsError:
+            pass
+    with open(FILE_KUNCI_ID, encoding="utf-8") as f:
+        rahasia = f.read().strip().encode()
+    h = hmac.new(rahasia, f"akun:{int(akun_id)}".encode(), hashlib.sha256).digest()
+    return "YL-" + "".join(ALFABET_ID[b % len(ALFABET_ID)] for b in h[:6])
 
 
 def _berkas(jenis):
@@ -132,8 +166,12 @@ def tambah(nama, skor, benar, total, level, jenis="detektif", detik=None):
         semua.append(data)
         if len(semua) > BATAS_BARIS:
             _rapikan(_urut(semua)[:SISA_RAPI], jenis)
-    kunci_baru = _kunci_urut(data)
-    peringkat = 1 + sum(1 for r in semua if _kunci_urut(r) < kunci_baru)
+    terbaik = {}   # satu ID satu peringkat: yang dihitung skor terbaiknya
+    for r in semua:
+        k = _kunci_urut(r)
+        if r["nama"] not in terbaik or k < terbaik[r["nama"]]:
+            terbaik[r["nama"]] = k
+    peringkat = 1 + sum(1 for n, k in terbaik.items() if n != nama and k < terbaik[nama])
     return nama, peringkat
 
 
@@ -150,15 +188,44 @@ def _rapikan(baris, jenis="detektif"):
     os.replace(sementara, file)
 
 
-def teratas(n=10, jenis="detektif"):
+def teratas(n=10, jenis="detektif", unik=True):
+    """n skor teratas. unik=True (papan publik): tiap ID tampil sekali dengan skor terbaiknya.
+    unik=False (panel admin): semua baris, supaya admin bisa menghapus baris mana pun."""
     with _kunci(eksklusif=False, jenis=jenis):
-        baris = _urut(_baca(jenis))[:n]
+        urut = _urut(_baca(jenis))
+    if unik:
+        lihat, tunggal = set(), []
+        for r in urut:
+            if r["nama"] not in lihat:
+                lihat.add(r["nama"])
+                tunggal.append(r)
+        urut = tunggal
+    baris = urut[:n]
     for i, r in enumerate(baris, 1):
         r["peringkat"] = i
     return baris
 
 
 # ---------- Khusus admin ----------
+
+def anonimkan(jenis="detektif"):
+    """Ganti setiap nama lama (yang diketik pemain, atau Anonim-xxxx) dengan ID pemain. Nama yang sama mendapat
+    ID yang sama. Mengembalikan jumlah baris yang diubah. Jalankan sekali setelah memperbarui aplikasi:
+    python3 -c "from linux import papan_skor as p; print(p.anonimkan())" """
+    with _kunci(eksklusif=True, jenis=jenis):
+        semua = _baca(jenis)
+        peta, diubah = {}, 0
+        for r in semua:
+            if not kode_valid(r["nama"]):
+                if r["nama"] not in peta:
+                    peta[r["nama"]] = kode_baru()
+                r["nama"] = peta[r["nama"]]
+                diubah += 1
+        if diubah:
+            cadangkan(jenis)
+            _rapikan(semua, jenis)
+    return diubah
+
 
 def cadangkan(jenis="detektif"):
     """Buat cadangan tar.gz bertanggal + file sha256 di linux/data/cadangan (izin 600).
