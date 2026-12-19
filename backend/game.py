@@ -18,6 +18,7 @@
 # State disimpan di session dan hanya berisi angka dan id. Kunci jawaban dan daftar bukti TIDAK pernah
 # disimpan di session (session bisa dibaca pemain), jadi pengecekan jawaban selalu di server.
 
+import random
 import time
 
 from ide.game import JENIS_TANDA, KEPUTUSAN, LEVEL, TEKA_TEKI
@@ -145,9 +146,46 @@ def id_bisa_ditandai(teka):
 
 # ---------- Level dan skor maksimal ----------
 
+# Susunan tiap level: jenis kasus apa saja yang dimainkan. Kasus yang mengisi tiap tempat DIPILIH ACAK dari bank
+# (semua kasus di ide/game/teka_teki.py), dan urutan mainnya juga diacak. Susunannya tetap, jadi tiap pemain
+# tetap mendapat kombinasi yang seimbang (mis. Menengah selalu satu situs palsu dan satu situs asli),
+# dan skor antar pemain di level yang sama tetap bisa dibandingkan.
+SUSUNAN = {"mudah": ("penipuan", "phishing"),
+           "menengah": ("phishing", "aman"),
+           "sulit": ("phishing", "penipuan", "aman")}
+
+
 def daftar_level(level):
-    """Kasus milik satu level saja, urut sesuai TEKA_TEKI."""
+    """BANK kasus milik satu level (semua kasus yang mungkin keluar), urut sesuai TEKA_TEKI."""
     return [t["id"] for t in TEKA_TEKI if t["level"] == level]
+
+
+def jumlah_main(level):
+    """Berapa kasus yang dimainkan di satu level (bukan ukuran bank)."""
+    return len(SUSUNAN[level])
+
+
+def pilih_kasus(level, rng=random, hindari=()):
+    """Pilih kasus untuk satu permainan: satu kasus acak untuk tiap tempat di SUSUNAN, lalu urutannya diacak.
+    hindari = id kasus yang sudah pernah dimainkan pemain ini; dipakai kalau masih ada pilihan lain,
+    kalau tidak ada pilihan lain kasus lama boleh keluar lagi. Tidak pernah ada kasus ganda dalam satu permainan."""
+    hindari, terpilih = set(hindari), []
+    for jenis in SUSUNAN[level]:
+        calon = [t["id"] for t in TEKA_TEKI if t["level"] == level and t["jawaban"] == jenis and t["id"] not in terpilih]
+        baru = [i for i in calon if i not in hindari]
+        if baru or calon:
+            terpilih.append(rng.choice(baru or calon))
+    rng.shuffle(terpilih)
+    return terpilih
+
+
+def _jenis_di_bank(level, jenis):
+    return [t for t in TEKA_TEKI if t["level"] == level and t["jawaban"] == jenis]
+
+
+def maks_sesi(state):
+    """Skor maksimal untuk kasus yang benar-benar keluar di permainan ini."""
+    return sum(maks_kasus(cari(i)) for i in state["urutan"])
 
 
 def level_berikutnya(level):
@@ -162,8 +200,16 @@ def maks_kasus(teka):
     return lv["poin"] + len(id_bukti(teka)) * lv["bukti"] + BONUS_TELITI * lv["bukti"] + lv["poin"] * BONUS_CEPAT[0][1] // 100
 
 
+def rentang_maks(level):
+    """(terkecil, terbesar) skor maksimal yang mungkin untuk satu level, tergantung kasus yang keluar."""
+    kecil = sum(min(maks_kasus(t) for t in _jenis_di_bank(level, j)) for j in SUSUNAN[level])
+    besar = sum(max(maks_kasus(t) for t in _jenis_di_bank(level, j)) for j in SUSUNAN[level])
+    return kecil, besar
+
+
 def maks_level(level):
-    return sum(maks_kasus(cari(i)) for i in daftar_level(level))
+    """Skor maksimal tertinggi yang mungkin di level ini (untuk tampilan awal; skor sebenarnya tergantung kasus yang keluar)."""
+    return rentang_maks(level)[1]
 
 
 def ringkasan_level():
@@ -171,21 +217,22 @@ def ringkasan_level():
     hasil = []
     for lv in URUTAN_LEVEL:
         berikut = level_berikutnya(lv)
-        hasil.append({"id": lv, "nama": LEVEL[lv]["nama"], "desk": LEVEL[lv]["desk"], "jumlah": len(daftar_level(lv)),
-                      "maks": maks_level(lv), "berikut": LEVEL[berikut]["nama"] if berikut else None})
+        kecil, besar = rentang_maks(lv)
+        hasil.append({"id": lv, "nama": LEVEL[lv]["nama"], "desk": LEVEL[lv]["desk"], "jumlah": jumlah_main(lv),
+                      "maks": besar, "maks_min": kecil, "berikut": LEVEL[berikut]["nama"] if berikut else None})
     return hasil
 
 
 # ---------- Jalannya permainan ----------
 
-def mulai(level, sekarang=None):
-    """Buat state game baru. Mengembalikan None kalau level tidak dikenal."""
+def mulai(level, sekarang=None, rng=random, hindari=()):
+    """Buat state game baru dengan kasus acak (lihat pilih_kasus). Mengembalikan None kalau level tidak dikenal."""
     if level not in LEVEL:
         return None
     return {
         "v": VERSI,
         "level": level,
-        "urutan": daftar_level(level),
+        "urutan": pilih_kasus(level, rng, hindari),
         "ke": 0,               # nomor kasus yang sedang dimainkan (mulai 0)
         "fase": "main",        # main: sedang menyelidiki, hasil: sudah menjawab, selesai: game berakhir
         "skor": 0,
@@ -367,13 +414,13 @@ def rekap(state):
         baris.append({"judul": teka["judul"], "level": LEVEL[teka["level"]]["nama"], "tepat": bool(tepat), "nyaris": bool(nyaris),
                       "poin": poin, "alat": alat, "detik": detik, "ketemu": ketemu, "penuh": penuh, "jumlah_bukti": jml_bukti,
                       "salah": salah, "jawaban": KEPUTUSAN[teka["jawaban"]]["nama"], "flag": teka["flag"] if tepat else None})
-    maks = maks_level(state["level"])
+    maks = maks_sesi(state)
     persen = min(100, state["skor"] * 100 // maks) if maks else 0
     kalah = state["nyawa"] <= 0
     lanjut = None if kalah else level_berikutnya(state["level"])
     return {"skor": state["skor"], "benar": sum(1 for b in baris if b["tepat"]), "dimainkan": len(baris),
             "total": len(state["urutan"]), "nyawa": state["nyawa"], "kalah": kalah, "baris": baris,
-            "berikut": {"id": lanjut, "nama": LEVEL[lanjut]["nama"], "jumlah": len(daftar_level(lanjut))} if lanjut else None,
+            "berikut": {"id": lanjut, "nama": LEVEL[lanjut]["nama"], "jumlah": jumlah_main(lanjut)} if lanjut else None,
             "level": LEVEL[state["level"]]["nama"], "maks": maks, "persen": persen, "pangkat": pangkat(persen),
             "bukti_ketemu": sum(b["ketemu"] for b in baris), "bukti_total": sum(b["jumlah_bukti"] for b in baris),
             "alasan_tepat": sum(b["penuh"] for b in baris), "alat": sum(b["alat"] for b in baris),

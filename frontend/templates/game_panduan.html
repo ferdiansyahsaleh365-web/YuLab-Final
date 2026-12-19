@@ -13,7 +13,7 @@
   </div>
   <p class="redup">{{ pilihan.desk }} {% if pilihan.berikut %}Selesai level ini, kamu bisa lanjut ke level {{ pilihan.berikut }}.{% else %}Ini level terakhir.{% endif %}</p>
   <div class="dt-strip-kanan">
-    <span class="meta">{{ pilihan.jumlah }} kasus, skor maksimal {{ pilihan.maks|angka }}</span>
+    <span class="meta">{{ pilihan.jumlah }} kasus acak, skor maksimal {% if pilihan.maks_min != pilihan.maks %}{{ pilihan.maks_min|angka }} sampai {% endif %}{{ pilihan.maks|angka }}</span>
     <a href="{{ url_for('game_level') }}">Ganti level</a>
   </div>
 </div>

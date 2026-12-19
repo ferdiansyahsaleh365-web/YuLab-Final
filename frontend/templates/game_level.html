@@ -20,7 +20,7 @@
       <span class="isi-level">
         <strong>{{ lv.nama }}</strong>
         <span>{{ lv.desk }}</span>
-        <span class="meta">{{ lv.jumlah }} kasus, skor maksimal {{ lv.maks|angka }}</span>
+        <span class="meta">{{ lv.jumlah }} kasus acak, skor maksimal {% if lv.maks_min != lv.maks %}{{ lv.maks_min|angka }} sampai {% endif %}{{ lv.maks|angka }}</span>
       </span>
     </label>
     {% endfor %}

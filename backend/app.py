@@ -502,12 +502,14 @@ def game_panduan():
 
 @app.route("/game/mulai", methods=["POST"])
 def game_mulai():
-    state = game.mulai(request.form.get("level", ""))
+    dilihat = [i for i in session.get("kasus_dilihat", []) if isinstance(i, str)]
+    state = game.mulai(request.form.get("level", ""), hindari=dilihat)
     if not state:
         flash("Pilih level dulu sebelum mulai.")
         return redirect(url_for("game_level"))
     session["game"] = state
-    logger.tulis_log(pseudonim(), "game-mulai", f"level={state['level']} teka={len(state['urutan'])}")
+    session["kasus_dilihat"] = (dilihat + state["urutan"])[-40:]   # supaya main ulang tidak mengulang kasus yang sama
+    logger.tulis_log(pseudonim(), "game-mulai", f"level={state['level']} teka={len(state['urutan'])} kasus={','.join(state['urutan'])}")
     return redirect(url_for("game_main"))
 
 

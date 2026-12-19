@@ -548,3 +548,16 @@ TEKA_TEKI = [
         "materi": [("qr", 2)],
     },
 ]
+
+
+# Bank kasus tambahan, satu berkas per level (ide/game/bank_mudah.py, bank_menengah.py, bank_sulit.py).
+# Game memilih kasus acak per tempat di susunan level (lihat SUSUNAN di backend/game.py), jadi makin banyak kasus
+# di bank, makin beragam yang didapat tiap pemain. Berkas yang belum ada dilewati.
+import importlib as _importlib
+
+for _nama in ("bank_mudah", "bank_menengah", "bank_sulit"):
+    try:
+        TEKA_TEKI += _importlib.import_module("ide.game." + _nama).KASUS
+    except ModuleNotFoundError as _e:
+        if _e.name != "ide.game." + _nama:
+            raise

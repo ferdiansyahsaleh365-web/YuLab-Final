@@ -339,9 +339,19 @@ def _materi_valid(bab, sub):
         return sub in PANDUAN
     return 0 <= sub < len(next(b for b in ide.BAB if b["id"] == bab)["sub"])
 
-cek("game: 7 kasus, 2 mudah, 2 menengah, 3 sulit", len(TEKA_TEKI) == 7 and [sum(1 for t in TEKA_TEKI if t["level"] == lv) for lv in game.URUTAN_LEVEL] == [2, 2, 3])
+BANK_MINIMAL = 1   # naikkan jadi 2 setelah kasus tambahan masuk bank
+import random as _rand_modul
+_pilih_asli = game.pilih_kasus
+_URUTAN_TETAP = {"mudah": ["toko-diskon", "kuota-gratis"], "menengah": ["portal-palsu", "portal-resmi"], "sulit": ["bank-mirip", "lowongan-kerja", "unduhan-resmi"]}
+def _pilih_deterministik(level, rng=_rand_modul, hindari=()):
+    """Tes alur web butuh urutan kasus yang tetap. Undian acak yang sebenarnya hanya jalan kalau tes memberi benih (rng) sendiri."""
+    return list(_URUTAN_TETAP[level]) if rng is _rand_modul else _pilih_asli(level, rng, hindari)
+game.pilih_kasus = _pilih_deterministik
+cek("bank soal: setiap tempat di susunan level punya minimal 1 kasus di bank (diharapkan 2 atau lebih supaya benar-benar acak)",
+    all(sum(1 for t in TEKA_TEKI if t["level"] == lv and t["jawaban"] == j) >= BANK_MINIMAL for lv in game.URUTAN_LEVEL for j in game.SUSUNAN[lv]))
+cek("bank soal: susunan level = 2 kasus mudah, 2 menengah, 3 sulit yang dimainkan", [game.jumlah_main(lv) for lv in game.URUTAN_LEVEL] == [2, 2, 3])
 cek("game: minimal 2 jawaban aman, semua jenis keputusan terpakai", sum(1 for t in TEKA_TEKI if t["jawaban"] == "aman") >= 2 and {t["jawaban"] for t in TEKA_TEKI} == set(KEPUTUSAN))
-cek("game: id dan flag unik, format YULAB{...}", len({t["id"] for t in TEKA_TEKI}) == 7 and len({t["flag"] for t in TEKA_TEKI}) == 7
+cek("game: id dan flag unik, format YULAB{...}", len({t["id"] for t in TEKA_TEKI}) == len(TEKA_TEKI) and len({t["flag"] for t in TEKA_TEKI}) == len(TEKA_TEKI)
     and all(_re.fullmatch(r"YULAB\{[a-z0-9_]+\}", t["flag"]) for t in TEKA_TEKI))
 cek("game: 6 alasan tanda, termasuk 'Kata-kata yang mendesak'", len(JENIS_TANDA) == 6 and JENIS_TANDA["desak"]["nama"] == "Kata-kata yang mendesak"
     and all(j["ikon"] and j["nama"] and j["arti"] for j in JENIS_TANDA.values()))
@@ -382,6 +392,33 @@ cek("level Menengah dan Sulit hanya berisi kasusnya sendiri (2 dan 3), tidak ada
     [game.cari(i)["level"] for i in game.mulai("menengah")["urutan"]] == ["menengah"] * 2
     and [game.cari(i)["level"] for i in game.mulai("sulit")["urutan"]] == ["sulit"] * 3
     and len({i for lv in ("mudah", "menengah", "sulit") for i in game.daftar_level(lv)}) == len(TEKA_TEKI))
+
+# ----- bank soal: kasus acak per pemain -----
+import random as _rd
+_semua_ok, _susunan_ok, _ganda, _berubah = True, True, False, set()
+for _n in range(300):
+    for _lv in game.URUTAN_LEVEL:
+        _u = game.mulai(_lv, rng=_rd.Random(_n))["urutan"]
+        _jenis = sorted(game.cari(i)["jawaban"] for i in _u)
+        _susunan_ok &= _jenis == sorted(game.SUSUNAN[_lv]) and all(game.cari(i)["level"] == _lv for i in _u)
+        _ganda |= len(set(_u)) != len(_u)
+        _berubah.add((_lv, tuple(_u)))
+cek("bank soal: 900 undian, susunan jenis kasus selalu sesuai level, semua kasus sesuai level, tidak pernah ada kasus ganda", _susunan_ok and not _ganda)
+cek("bank soal: undian yang sama (benih sama) menghasilkan kasus yang sama, benih lain bisa berbeda",
+    game.mulai("sulit", rng=_rd.Random(5))["urutan"] == game.mulai("sulit", rng=_rd.Random(5))["urutan"])
+if BANK_MINIMAL >= 2:
+    _per_level = {lv: {u for l_, u in _berubah if l_ == lv} for lv in game.URUTAN_LEVEL}
+    cek("bank soal: pemain berbeda mendapat kasus dan urutan berbeda (banyak kombinasi per level)", all(len(v) >= 6 for v in _per_level.values()))
+    cek("bank soal: setiap kasus di bank pernah keluar", {i for _, u in _berubah for i in u} == {t["id"] for t in TEKA_TEKI})
+_u1 = game.mulai("mudah", rng=_rd.Random(1))["urutan"]
+_u2 = game.mulai("mudah", rng=_rd.Random(1), hindari=_u1)["urutan"]
+cek("bank soal: main ulang menghindari kasus yang sudah pernah dimainkan kalau masih ada pilihan lain",
+    (not set(_u1) & set(_u2)) if BANK_MINIMAL >= 2 else True)
+cek("bank soal: kalau semua kasus sudah pernah dimainkan, kasus lama boleh keluar lagi (game tetap jalan)",
+    len(game.mulai("mudah", rng=_rd.Random(3), hindari=[t["id"] for t in TEKA_TEKI])["urutan"]) == 2)
+_st_m = game.mulai("sulit", rng=_rd.Random(7))
+cek("bank soal: skor maksimal dihitung dari kasus yang keluar, selalu di dalam rentang level (terkecil sampai terbesar)",
+    game.rentang_maks("sulit")[0] <= game.maks_sesi(_st_m) <= game.rentang_maks("sulit")[1] and game.rekap(_st_m)["maks"] == game.maks_sesi(_st_m))
 cek("level berikutnya: mudah -> menengah -> sulit -> tidak ada",
     game.level_berikutnya("mudah") == "menengah" and game.level_berikutnya("menengah") == "sulit" and game.level_berikutnya("sulit") is None)
 cek("kotak alat: satu alat saja, memakai lagi alat yang sama boleh, alat lain dan nomor asing ditolak",
@@ -442,10 +479,10 @@ cek("pangkat: batas 85, 65, 40", [game.pangkat(x)["nama"] for x in (100, 85, 84,
 _baru = str(game.mulai("mudah"))
 cek("state game tidak menyimpan kunci jawaban, bukti, alasan, atau flag", "YULAB{" not in _baru and not any(k in _baru for k in KEPUTUSAN)
     and "bukti" not in _baru and not any(k in _baru for k in JENIS_TANDA))
-cek("ringkasan level: skor maksimal = jumlah skor maksimal kasus di level itu, jumlah kasus semua level = semua kasus",
+cek("ringkasan level: skor maksimal level = skor maksimal tertinggi yang mungkin, jumlah kasus yang dimainkan 2, 2, 3",
     game.maks_kasus(teka1) == 280
-    and game.ringkasan_level()[0]["maks"] == sum(game.maks_kasus(game.cari(i)) for i in game.daftar_level("mudah"))
-    and sum(lv["jumlah"] for lv in game.ringkasan_level()) == len(TEKA_TEKI))
+    and game.ringkasan_level()[0]["maks"] == game.rentang_maks("mudah")[1]
+    and [lv["jumlah"] for lv in game.ringkasan_level()] == [2, 2, 3])
 
 # alur lewat halaman
 g = app.test_client(); g.get("/")
