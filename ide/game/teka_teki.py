@@ -548,3 +548,18 @@ TEKA_TEKI = [
         "materi": [("qr", 2)],
     },
 ]
+
+
+# Bank kasus tambahan, satu berkas per level. Game memilih kasus acak per tempat di susunan level (lihat SUSUNAN di
+# backend/game.py), jadi makin banyak kasus di bank, makin beragam yang didapat tiap pemain.
+# Cara menambah soal: tambahkan satu dict ke KASUS di berkas level yang sesuai (format sama seperti di atas).
+from ide.game.bank_mudah import KASUS as _MUDAH        # noqa: E402
+from ide.game.bank_menengah import KASUS as _MENENGAH  # noqa: E402
+from ide.game.bank_sulit import KASUS as _SULIT        # noqa: E402
+
+TEKA_TEKI += _MUDAH + _MENENGAH + _SULIT
+
+_id = [t["id"] for t in TEKA_TEKI]
+_flag = [t["flag"] for t in TEKA_TEKI]
+assert len(_id) == len(set(_id)), "id kasus ganda di bank soal"
+assert len(_flag) == len(set(_flag)), "flag ganda di bank soal"

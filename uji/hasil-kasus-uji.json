@@ -1,0 +1,542 @@
+[
+ {
+  "id": "U01",
+  "jenis": "Normal",
+  "fitur": "Cek URL",
+  "masukan": "https://polibatam.ac.id",
+  "diharapkan": "skor 0, RENDAH (situs resmi, HTTPS, tanpa ciri aneh)",
+  "hasil": "skor 0, RENDAH",
+  "status": "LULUS"
+ },
+ {
+  "id": "U02",
+  "jenis": "Normal",
+  "fitur": "Cek URL",
+  "masukan": "http://bit.ly/promo-gift",
+  "diharapkan": "skor 6, TINGGI (tanpa HTTPS +2, link pendek +2, kata promo dan gift +2)",
+  "hasil": "skor 6, TINGGI",
+  "status": "LULUS"
+ },
+ {
+  "id": "U03",
+  "jenis": "Normal",
+  "fitur": "Cek URL",
+  "masukan": "https://paypa1-login.verify-akun.xyz/secure",
+  "diharapkan": "skor 6, TINGGI (tanda hubung +1, angka mirip huruf +1, TLD .xyz +1, kata login/verify/akun +3)",
+  "hasil": "skor 6, TINGGI",
+  "status": "LULUS"
+ },
+ {
+  "id": "U04",
+  "jenis": "Batas",
+  "fitur": "Cek URL",
+  "masukan": "https://a-b-c.com",
+  "diharapkan": "skor 1, RENDAH (skor 1: satu di bawah batas SEDANG (2))",
+  "hasil": "skor 1, RENDAH",
+  "status": "LULUS"
+ },
+ {
+  "id": "U05",
+  "jenis": "Batas",
+  "fitur": "Cek URL",
+  "masukan": "http://example.com",
+  "diharapkan": "skor 2, SEDANG (skor 2: tepat di batas SEDANG)",
+  "hasil": "skor 2, SEDANG",
+  "status": "LULUS"
+ },
+ {
+  "id": "U06",
+  "jenis": "Batas",
+  "fitur": "Cek URL",
+  "masukan": "http://example.com/login/bonus",
+  "diharapkan": "skor 4, SEDANG (skor 4: satu di bawah batas TINGGI (5))",
+  "hasil": "skor 4, SEDANG",
+  "status": "LULUS"
+ },
+ {
+  "id": "U07",
+  "jenis": "Batas",
+  "fitur": "Cek URL",
+  "masukan": "http://example.com/a.apk",
+  "diharapkan": "skor 5, TINGGI (skor 5: tepat di batas TINGGI (tanpa HTTPS +2, .apk +3))",
+  "hasil": "skor 5, TINGGI",
+  "status": "LULUS"
+ },
+ {
+  "id": "U08",
+  "jenis": "Aneh",
+  "fitur": "Cek URL",
+  "masukan": "(kosong)",
+  "diharapkan": "skor 0, RENDAH (URL kosong)",
+  "hasil": "skor 0, RENDAH",
+  "status": "LULUS"
+ },
+ {
+  "id": "U09",
+  "jenis": "Aneh",
+  "fitur": "Cek URL",
+  "masukan": "(hanya 5 spasi)",
+  "diharapkan": "skor 0, RENDAH (hanya spasi)",
+  "hasil": "skor 0, RENDAH",
+  "status": "LULUS"
+ },
+ {
+  "id": "U10",
+  "jenis": "Aneh",
+  "fitur": "Cek URL",
+  "masukan": "http://[::1",
+  "diharapkan": "skor 0, RENDAH (format IPv6 rusak: tidak boleh error)",
+  "hasil": "skor 0, RENDAH",
+  "status": "LULUS"
+ },
+ {
+  "id": "U11",
+  "jenis": "Aneh",
+  "fitur": "Cek URL",
+  "masukan": "HTTPS://POLIBATAM.AC.ID",
+  "diharapkan": "skor 0, RENDAH (huruf kapital semua)",
+  "hasil": "skor 0, RENDAH",
+  "status": "LULUS"
+ },
+ {
+  "id": "U12",
+  "jenis": "Aneh",
+  "fitur": "Cek URL",
+  "masukan": "xn--pypal-4ve.com",
+  "diharapkan": "skor 5, TINGGI (tanpa skema, domain punycode (tanpa HTTPS +2, punycode +2, tanda hubung +1))",
+  "hasil": "skor 5, TINGGI",
+  "status": "LULUS"
+ },
+ {
+  "id": "U13",
+  "jenis": "Aneh",
+  "fitur": "Cek URL",
+  "masukan": "https://aaaaaaaaaaaa... (5000 karakter)",
+  "diharapkan": "skor 1, RENDAH (URL 5000 karakter: tidak error, URL panjang +1)",
+  "hasil": "skor 1, RENDAH",
+  "status": "LULUS"
+ },
+ {
+  "id": "U14",
+  "jenis": "Aneh",
+  "fitur": "Cek URL",
+  "masukan": "https://рaураl.com (huruf Cyrillic р, а, у, tanpa punycode)",
+  "diharapkan": "Tidak error. Diketahui: homograf Unicode yang belum di-punycode belum terdeteksi (keterbatasan)",
+  "hasil": "tidak error, skor 0, RENDAH",
+  "status": "LULUS"
+ },
+ {
+  "id": "P01",
+  "jenis": "Normal",
+  "fitur": "Analisis pesan",
+  "masukan": "Pesan hadiah palsu + link bit.ly + minta kode OTP",
+  "diharapkan": "level TINGGI",
+  "hasil": "skor 100, TINGGI",
+  "status": "LULUS"
+ },
+ {
+  "id": "P02",
+  "jenis": "Normal",
+  "fitur": "Analisis pesan",
+  "masukan": "Pesan biasa: jadwal kuliah",
+  "diharapkan": "skor 0, RENDAH",
+  "hasil": "skor 0, RENDAH",
+  "status": "LULUS"
+ },
+ {
+  "id": "P03",
+  "jenis": "Normal",
+  "fitur": "Analisis pesan",
+  "masukan": "Pesan resmi yang MELARANG membagikan kode OTP",
+  "diharapkan": "RENDAH (kalimat larangan bukan permintaan kode)",
+  "hasil": "skor 27, RENDAH",
+  "status": "LULUS"
+ },
+ {
+  "id": "P04",
+  "jenis": "Batas",
+  "fitur": "Analisis pesan",
+  "masukan": "Teks kosong",
+  "diharapkan": "skor 0, RENDAH, tidak error",
+  "hasil": "skor 0, RENDAH",
+  "status": "LULUS"
+ },
+ {
+  "id": "P05",
+  "jenis": "Batas",
+  "fitur": "Analisis pesan",
+  "masukan": "5000 huruf 'a' (batas baca 2000 karakter)",
+  "diharapkan": "tidak error, RENDAH",
+  "hasil": "skor 0, RENDAH",
+  "status": "LULUS"
+ },
+ {
+  "id": "P06",
+  "jenis": "Aneh",
+  "fitur": "Analisis pesan",
+  "masukan": "Permintaan OTP disamarkan: 'Kirim k0d3 O T P kamu sekarang'",
+  "diharapkan": "tetap terdeteksi (bukan RENDAH)",
+  "hasil": "skor 100, TINGGI",
+  "status": "LULUS"
+ },
+ {
+  "id": "P07",
+  "jenis": "Aneh",
+  "fitur": "Analisis pesan",
+  "masukan": "Hanya emoji",
+  "diharapkan": "tidak error, RENDAH",
+  "hasil": "skor 0, RENDAH",
+  "status": "LULUS"
+ },
+ {
+  "id": "P08",
+  "jenis": "Aneh",
+  "fitur": "Analisis pesan",
+  "masukan": "Teks mirip SQL injection: ' OR 1=1; DROP TABLE users;--",
+  "diharapkan": "tidak error",
+  "hasil": "skor 0, RENDAH",
+  "status": "LULUS"
+ },
+ {
+  "id": "P09",
+  "jenis": "Aneh",
+  "fitur": "Analisis pesan (web)",
+  "masukan": "<script>alert(1)</script> klik bit.ly/x",
+  "diharapkan": "halaman 200, skrip tidak muncul mentah (di-escape)",
+  "hasil": "HTTP 200, skrip mentah TIDAK ada di halaman",
+  "status": "LULUS"
+ },
+ {
+  "id": "P10",
+  "jenis": "Aneh",
+  "fitur": "Analisis pesan (web)",
+  "masukan": "100.000 karakter lewat formulir",
+  "diharapkan": "halaman 200 dan selesai kurang dari 5 detik",
+  "hasil": "HTTP 200, 0.00 detik",
+  "status": "LULUS"
+ },
+ {
+  "id": "G01",
+  "jenis": "Normal",
+  "fitur": "Poin game",
+  "masukan": "level mudah; keputusan tepat; bukti tepat 3 dari 3; salah tandai 0; waktu 60 detik",
+  "diharapkan": "total 220 (100 keputusan + 60 bukti + 40 teliti + 20 cepat)",
+  "hasil": "total 220 (keputusan 100, bukti 60, teliti 40, cepat 20)",
+  "status": "LULUS"
+ },
+ {
+  "id": "G02",
+  "jenis": "Normal",
+  "fitur": "Poin game",
+  "masukan": "level mudah; keputusan keliru; bukti tepat 0 dari 3; salah tandai 0; waktu 60 detik",
+  "diharapkan": "total 0 (keputusan keliru, tanpa bukti)",
+  "hasil": "total 0 (keputusan 0, bukti 0, teliti 0, cepat 0)",
+  "status": "LULUS"
+ },
+ {
+  "id": "G03",
+  "jenis": "Normal",
+  "fitur": "Poin game",
+  "masukan": "level mudah; keputusan nyaris; bukti tepat 0 dari 3; salah tandai 0; waktu 60 detik",
+  "diharapkan": "total 50 (nyaris (phishing tertukar penipuan): setengah poin)",
+  "hasil": "total 50 (keputusan 50, bukti 0, teliti 0, cepat 0)",
+  "status": "LULUS"
+ },
+ {
+  "id": "G04",
+  "jenis": "Batas",
+  "fitur": "Poin game",
+  "masukan": "level mudah; keputusan tepat; bukti tepat 0 dari 3; salah tandai 0; waktu 90 detik",
+  "diharapkan": "total 120 (detik 90: masih bonus cepat 20%)",
+  "hasil": "total 120 (keputusan 100, bukti 0, teliti 0, cepat 20)",
+  "status": "LULUS"
+ },
+ {
+  "id": "G05",
+  "jenis": "Batas",
+  "fitur": "Poin game",
+  "masukan": "level mudah; keputusan tepat; bukti tepat 0 dari 3; salah tandai 0; waktu 91 detik",
+  "diharapkan": "total 110 (detik 91: bonus turun ke 10%)",
+  "hasil": "total 110 (keputusan 100, bukti 0, teliti 0, cepat 10)",
+  "status": "LULUS"
+ },
+ {
+  "id": "G06",
+  "jenis": "Batas",
+  "fitur": "Poin game",
+  "masukan": "level mudah; keputusan tepat; bukti tepat 0 dari 3; salah tandai 0; waktu 150 detik",
+  "diharapkan": "total 110 (detik 150: masih bonus 10%)",
+  "hasil": "total 110 (keputusan 100, bukti 0, teliti 0, cepat 10)",
+  "status": "LULUS"
+ },
+ {
+  "id": "G07",
+  "jenis": "Batas",
+  "fitur": "Poin game",
+  "masukan": "level mudah; keputusan tepat; bukti tepat 0 dari 3; salah tandai 0; waktu 151 detik",
+  "diharapkan": "total 100 (detik 151: tanpa bonus cepat)",
+  "hasil": "total 100 (keputusan 100, bukti 0, teliti 0, cepat 0)",
+  "status": "LULUS"
+ },
+ {
+  "id": "G08",
+  "jenis": "Batas",
+  "fitur": "Poin game",
+  "masukan": "level mudah; keputusan tepat; bukti tepat 0 dari 3; salah tandai 10; waktu 999 detik",
+  "diharapkan": "total 20 (tepat tapi salah tandai 10x: tidak di bawah 20% poin dasar)",
+  "hasil": "total 20 (keputusan 100, bukti -200, teliti 0, cepat 0)",
+  "status": "LULUS"
+ },
+ {
+  "id": "G09",
+  "jenis": "Aneh",
+  "fitur": "Poin game",
+  "masukan": "level mudah; keputusan keliru; bukti tepat 0 dari 3; salah tandai 5; waktu 60 detik",
+  "diharapkan": "total 0 (keliru + salah tandai 5x: total tidak negatif)",
+  "hasil": "total 0 (keputusan 0, bukti -100, teliti 0, cepat 0)",
+  "status": "LULUS"
+ },
+ {
+  "id": "G10",
+  "jenis": "Aneh",
+  "fitur": "Timer game",
+  "masukan": "jam sistem mundur (sekarang < waktu mulai)",
+  "diharapkan": "durasi 0, tidak negatif",
+  "hasil": "0 detik",
+  "status": "LULUS"
+ },
+ {
+  "id": "G11",
+  "jenis": "Aneh",
+  "fitur": "Timer game",
+  "masukan": "kasus dibiarkan 10 jam",
+  "diharapkan": "durasi dibatasi 3600 detik",
+  "hasil": "3600 detik",
+  "status": "LULUS"
+ },
+ {
+  "id": "S01",
+  "jenis": "Normal",
+  "fitur": "Nama papan skor",
+  "masukan": "Budi",
+  "diharapkan": "Budi",
+  "hasil": "'Budi'",
+  "status": "LULUS"
+ },
+ {
+  "id": "S02",
+  "jenis": "Batas",
+  "fitur": "Nama papan skor",
+  "masukan": "20 huruf 'a'",
+  "diharapkan": "20 karakter utuh",
+  "hasil": "'aaaaaaaaaaaaaaaaaaaa'",
+  "status": "LULUS"
+ },
+ {
+  "id": "S03",
+  "jenis": "Batas",
+  "fitur": "Nama papan skor",
+  "masukan": "25 huruf 'a'",
+  "diharapkan": "dipotong jadi 20 karakter",
+  "hasil": "'aaaaaaaaaaaaaaaaaaaa'",
+  "status": "LULUS"
+ },
+ {
+  "id": "S04",
+  "jenis": "Batas",
+  "fitur": "Nama papan skor",
+  "masukan": "(kosong)",
+  "diharapkan": "diganti Anonim-xxxx",
+  "hasil": "'Anonim-1fab'",
+  "status": "LULUS"
+ },
+ {
+  "id": "S05",
+  "jenis": "Aneh",
+  "fitur": "Nama papan skor",
+  "masukan": "=HYPERLINK(\"http://jahat.id\")",
+  "diharapkan": "tidak diawali = + - @ dan tanpa tanda kurung",
+  "hasil": "'HYPERLINKhttpjahat.i'",
+  "status": "LULUS"
+ },
+ {
+  "id": "S06",
+  "jenis": "Aneh",
+  "fitur": "Nama papan skor",
+  "masukan": "<script>alert(1)</script>",
+  "diharapkan": "tanda < > ( ) dibuang",
+  "hasil": "'scriptalert1script'",
+  "status": "LULUS"
+ },
+ {
+  "id": "S07",
+  "jenis": "Aneh",
+  "fitur": "Nama papan skor",
+  "masukan": "'; DROP TABLE skor;--",
+  "diharapkan": "karakter ' ; dibuang",
+  "hasil": "'DROP TABLE skor--'",
+  "status": "LULUS"
+ },
+ {
+  "id": "S08",
+  "jenis": "Batas",
+  "fitur": "Urutan papan skor",
+  "masukan": "skor sama 300, waktu 200 dt vs 90 dt, skor 400 waktu 999 dt, skor lama tanpa waktu",
+  "diharapkan": "urutan: skor 400, lalu 90 dt, 200 dt, lalu skor tanpa waktu",
+  "hasil": "Juara > Cepat > Lambat > TanpaWaktu",
+  "status": "LULUS"
+ },
+ {
+  "id": "S09",
+  "jenis": "Aneh",
+  "fitur": "Papan skor (bersamaan)",
+  "masukan": "4 proses menulis 10 skor sekaligus (40 skor)",
+  "diharapkan": "40 baris tersimpan, tidak ada yang hilang atau rusak",
+  "hasil": "40 baris baru",
+  "status": "LULUS"
+ },
+ {
+  "id": "A01",
+  "jenis": "Normal",
+  "fitur": "Daftar akun",
+  "masukan": "username 'ferdi_uji', password 11 karakter",
+  "diharapkan": "HTTP 302: akun dibuat (302 ke halaman awal)",
+  "hasil": "HTTP 302",
+  "status": "LULUS"
+ },
+ {
+  "id": "A02",
+  "jenis": "Batas",
+  "fitur": "Daftar akun",
+  "masukan": "username 'abc', password 8 karakter",
+  "diharapkan": "HTTP 302: username 3 karakter dan password 8 karakter: diterima",
+  "hasil": "HTTP 302",
+  "status": "LULUS"
+ },
+ {
+  "id": "A03",
+  "jenis": "Batas",
+  "fitur": "Daftar akun",
+  "masukan": "username 'ab', password 8 karakter",
+  "diharapkan": "HTTP 400: username 2 karakter: ditolak",
+  "hasil": "HTTP 400",
+  "status": "LULUS"
+ },
+ {
+  "id": "A04",
+  "jenis": "Batas",
+  "fitur": "Daftar akun",
+  "masukan": "username 'aaaaaaaaaaaaaaaaaaaa', password 8 karakter",
+  "diharapkan": "HTTP 302: username 20 karakter: diterima",
+  "hasil": "HTTP 302",
+  "status": "LULUS"
+ },
+ {
+  "id": "A05",
+  "jenis": "Batas",
+  "fitur": "Daftar akun",
+  "masukan": "username 'aaaaaaaaaaaaaaaaaaaaa', password 8 karakter",
+  "diharapkan": "HTTP 400: username 21 karakter: ditolak",
+  "hasil": "HTTP 400",
+  "status": "LULUS"
+ },
+ {
+  "id": "A06",
+  "jenis": "Batas",
+  "fitur": "Daftar akun",
+  "masukan": "username 'pwpendek', password 7 karakter",
+  "diharapkan": "HTTP 400: password 7 karakter: ditolak",
+  "hasil": "HTTP 400",
+  "status": "LULUS"
+ },
+ {
+  "id": "A07",
+  "jenis": "Aneh",
+  "fitur": "Daftar akun",
+  "masukan": "username 'Nama Spasi', password 8 karakter",
+  "diharapkan": "HTTP 400: username berisi spasi dan huruf besar: ditolak",
+  "hasil": "HTTP 400",
+  "status": "LULUS"
+ },
+ {
+  "id": "A08",
+  "jenis": "Aneh",
+  "fitur": "Daftar akun",
+  "masukan": "username \"admin'--\", password 8 karakter",
+  "diharapkan": "HTTP 400: username seperti SQL injection: ditolak",
+  "hasil": "HTTP 400",
+  "status": "LULUS"
+ },
+ {
+  "id": "A09",
+  "jenis": "Aneh",
+  "fitur": "Daftar akun",
+  "masukan": "username 'FERDI_UJI', password 13 karakter",
+  "diharapkan": "HTTP 400: username sama beda huruf besar: ditolak (sudah dipakai)",
+  "hasil": "HTTP 400",
+  "status": "LULUS"
+ },
+ {
+  "id": "A10",
+  "jenis": "Aneh",
+  "fitur": "Login akun",
+  "masukan": "5 kali password salah, lalu password benar",
+  "diharapkan": "percobaan ke-6 ditolak (HTTP 429), walau password benar",
+  "hasil": "5x salah -> [401, 401, 401, 401, 401], percobaan ke-6 -> 429",
+  "status": "LULUS"
+ },
+ {
+  "id": "A11",
+  "jenis": "Aneh",
+  "fitur": "Login akun",
+  "masukan": "username tidak dikenal vs username dikenal, password sama-sama salah",
+  "diharapkan": "respons sama (401), tidak membocorkan siapa yang terdaftar",
+  "hasil": "401 dan 401",
+  "status": "LULUS"
+ },
+ {
+  "id": "A12",
+  "jenis": "Aneh",
+  "fitur": "Login akun",
+  "masukan": "POST tanpa token CSRF",
+  "diharapkan": "ditolak (HTTP 400)",
+  "hasil": "HTTP 400",
+  "status": "LULUS"
+ },
+ {
+  "id": "A13",
+  "jenis": "Aneh",
+  "fitur": "Login akun",
+  "masukan": "parameter next=//jahat.example (alihkan ke situs luar)",
+  "diharapkan": "diabaikan, tetap di situs ini",
+  "hasil": "Location: /",
+  "status": "LULUS"
+ },
+ {
+  "id": "T01",
+  "jenis": "Normal",
+  "fitur": "Layar stand",
+  "masukan": "GET /stand/data",
+  "diharapkan": "JSON berisi pengunjung dan papan, tidak disimpan cache",
+  "hasil": "HTTP 200, kunci ['detektif_selesai', 'kasus_keliru', 'papan', 'pengunjung', 'persen_bukti', 'rata']",
+  "status": "LULUS"
+ },
+ {
+  "id": "T02",
+  "jenis": "Normal",
+  "fitur": "QR code stand",
+  "masukan": "GET /qr.png dari dua alamat berbeda",
+  "diharapkan": "dua QR berbeda sesuai alamat yang dipakai",
+  "hasil": "PNG 487 dan 485 byte, sama=False",
+  "status": "LULUS"
+ },
+ {
+  "id": "T03",
+  "jenis": "Aneh",
+  "fitur": "Rute tidak ada",
+  "masukan": "GET /halaman-ngawur dan /materi/ngawur",
+  "diharapkan": "404, bukan error server",
+  "hasil": "404 dan 404",
+  "status": "LULUS"
+ }
+]
