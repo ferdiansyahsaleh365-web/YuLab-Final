@@ -118,6 +118,17 @@ def akun_sekarang():
     return a_
 
 
+def kode_pemain():
+    """ID pemain untuk papan skor (YL-XXXXXX). Dibuat server, tidak bisa diubah pemain. Akun yang login memakai ID
+    tetap yang sama di semua perangkat; tanpa login, ID disimpan di sesi browser."""
+    a_ = akun_sekarang()
+    if a_:
+        return papan_skor.kode_akun(a_["id"])
+    if not papan_skor.kode_valid(session.get("kode_pemain")):
+        session["kode_pemain"] = papan_skor.kode_baru()
+    return session["kode_pemain"]
+
+
 def google_aktif():
     return bool(os.environ.get("GOOGLE_CLIENT_ID") and os.environ.get("GOOGLE_CLIENT_SECRET"))
 
@@ -182,6 +193,7 @@ def data_umum():
     session.setdefault("csrf", secrets.token_hex(16))
     return {"csrf": session["csrf"], "avatar": avatar, "daftar_karakter": ide.KARAKTER, "pilihan_karakter": k,
             "panggilan": session.get("panggilan", ""),
+            "kode_pemain": kode_pemain(),
             "akun_sekarang": akun_sekarang(), "google_aktif": google_aktif(),
             "admin_aktif": "admin" in session and admin.aktif(session)}
 
@@ -604,14 +616,12 @@ def game_papan():
     state = _state_game()
     if state and state["fase"] == "selesai" and not state["dikirim"]:
         rek = game.rekap(state)
-        a_ = akun_sekarang()   # kalau login, skor tercatat atas nama akun (bukan isian form)
-        nama, peringkat = papan_skor.tambah(a_["nama"] if a_ else request.form.get("nama", ""), rek["skor"], rek["benar"],
+        # Papan skor hanya memuat ID pemain buatan server. Isian nama dari form tidak dipakai dan tidak disimpan.
+        nama, peringkat = papan_skor.tambah(kode_pemain(), rek["skor"], rek["benar"],
                                             rek["total"], state["level"], detik=rek["waktu"])
         state.update(dikirim=True, nama_papan=nama, peringkat=peringkat)
         session["game"] = state
-        if not nama.startswith("Anonim-"):
-            session["panggilan"] = nama  # dipakai lagi sebagai nama di kartu story dan papan skor berikutnya
-        logger.tulis_log(pseudonim(), "game-papan", f"skor={rek['skor']} peringkat={peringkat}")  # nama tidak dicatat
+        logger.tulis_log(pseudonim(), "game-papan", f"skor={rek['skor']} peringkat={peringkat}")  # ID papan tidak dicatat
     return redirect(url_for("game_selesai") + "#papan")
 
 
@@ -817,7 +827,7 @@ def admin_dasbor():
 @perlu_admin
 def admin_papan():
     return _tampil_admin("admin_papan.html", nama_papan=NAMA_PAPAN,
-                         papan={j: papan_skor.teratas(100, j) for j in papan_skor.JENIS},
+                         papan={j: papan_skor.teratas(100, j, unik=False) for j in papan_skor.JENIS},
                          jumlah={j: papan_skor.jumlah(j) for j in papan_skor.JENIS})
 
 

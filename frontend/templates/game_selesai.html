@@ -76,13 +76,10 @@
   {% else %}
   <form method="post" action="{{ url_for('game_papan') }}" class="form">
     <input type="hidden" name="_t" value="{{ csrf }}">
-    {% if akun_sekarang %}
-    <p>Skor akan tercatat atas nama akunmu: <strong>{{ akun_sekarang.nama }}</strong> <a href="{{ url_for('akun_profil') }}">(ganti nama)</a></p>
-    {% else %}
-    <label for="nama">Nama di papan skor (opsional, cukup nama panggilan)</label>
-    <input id="nama" name="nama" maxlength="20" value="{{ panggilan }}" autocomplete="off" placeholder="Kosongkan untuk tampil sebagai Anonim">
-    {% endif %}
-    <p class="redup">Papan skor diurutkan dari skor tertinggi; kalau skor sama, yang paling cepat selesai di atas. Nama ini bisa dilihat pengunjung lain, jadi jangan pakai nama lengkap atau data pribadi.</p>
+    <p>Skor akan tampil di papan skor dengan ID pemainmu: <strong>{{ kode_pemain }}</strong></p>
+    {% if akun_sekarang %}<p class="redup">ID ini tetap sama di semua perangkat selama kamu masuk dengan akunmu.</p>
+    {% else %}<p class="redup">ID ini dibuat otomatis oleh server untuk perangkat ini. Tidak ada nama yang disimpan atau ditampilkan.</p>{% endif %}
+    <p class="redup">Papan skor diurutkan dari skor tertinggi; kalau skor sama, yang paling cepat selesai di atas.</p>
     <button class="btn" type="submit">Masukkan skor ke papan skor</button>
   </form>
   {% endif %}

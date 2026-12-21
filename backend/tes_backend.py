@@ -602,16 +602,19 @@ cek("penilaian: dicatat sekali, kembali ke bagian penilaian", r_.headers["Locati
     and "penilaianmu sudah tercatat" in g.get("/game/selesai").get_data(as_text=True))
 g.post("/game/papan", data={"_t": tg, "nama": "<b>Rubah</b>; =1+1"})
 h = g.get("/game/selesai").get_data(as_text=True)
-cek("papan skor: nama disaring, peringkat tampil, nama dipakai lagi di kartu story", "bRubahb 11" in h and "<b>Rubah" not in h and "peringkat 1" in h
-    and 'data-nama-kartu maxlength="20" value="bRubahb 11"' in h)
+_id_g = _re.search(r"YL-[A-HJKMNP-Z2-9]{6}", h).group(0)
+cek("papan skor: yang tampil ID buatan server, nama isian tidak dipakai dan tidak disimpan",
+    papan_skor.kode_valid(_id_g) and "<b>Rubah" not in h and "=1+1" not in h and "peringkat 1" in h and 'name="nama"' not in h
+    and "Rubah" not in open(papan_skor.FILE, encoding="utf-8").read())
 g.post("/game/papan", data={"_t": tg, "nama": "Kedua kali"})
 baris_csv = open(papan_skor.FILE, encoding="utf-8").read().splitlines()
 cek("papan skor: satu permainan hanya bisa masuk sekali", len(baris_csv) == 2 and "Kedua kali" not in baris_csv[1])
+cek("papan skor: ID sama di halaman akhir sebelum dan sesudah kirim (tidak bisa diubah)", _re.search(r"YL-[A-HJKMNP-Z2-9]{6}", g.get("/game/selesai").get_data(as_text=True)).group(0) == _id_g)
 cek("papan skor: kolom detik (total waktu pengerjaan) tersimpan dan tampil di halaman akhir",
     baris_csv[0].endswith(",detik") and baris_csv[1].split(",")[-1].isdigit() and "Total waktu mengerjakan" in g.get("/game/selesai").get_data(as_text=True))
 cek("papan skor: file berizin 600 dan folder 700", _stat.S_IMODE(os.stat(papan_skor.FILE).st_mode) == 0o600 and _stat.S_IMODE(os.stat(papan_skor.DATA_DIR).st_mode) == 0o700)
 h = g.get("/game/papan-skor").get_data(as_text=True)
-cek("papan skor: halaman menampilkan skor", "bRubahb 11" in h and "refresh" not in h)
+cek("papan skor: halaman publik menampilkan ID, bukan nama", _id_g in h and "refresh" not in h and "<b>Rubah" not in h and "=1+1" not in h)
 cek("papan skor layar stand: muat ulang otomatis", 'http-equiv="refresh"' in g.get("/game/papan-skor?layar=1").get_data(as_text=True))
 g.post("/game/mulai", data={"_t": tg, "level": "sulit"}); g.post("/game/papan", data={"_t": tg, "nama": "curang"})
 cek("papan skor: permainan yang belum selesai tidak bisa masuk", len(open(papan_skor.FILE, encoding="utf-8").read().splitlines()) == 2)
@@ -1013,9 +1016,10 @@ tu3 = _sesi(u3)["csrf"]
 u3.post("/game/mulai", data={"_t": tu3, "level": "mudah"})
 for _kep in ["aman", "aman"]: u3.post("/game/jawab", data={"_t": tu3, "keputusan": _kep}); u3.post("/game/lanjut", data={"_t": tu3})
 h = u3.get("/game/selesai").get_data(as_text=True)
-cek("akun: halaman akhir game menyebut skor atas nama akun, tanpa kolom nama", "Skor akan tercatat atas nama akunmu: <strong>bBudib</strong>" in h and 'id="nama"' not in h)
+_id_akun = _re.search(r"YL-[A-HJKMNP-Z2-9]{6}", h).group(0)
+cek("akun: halaman akhir game menampilkan ID tetap akun, tanpa kolom nama", 'id="nama"' not in h and "bBudib" not in h.split('id="papan"')[1])
 u3.post("/game/papan", data={"_t": tu3, "nama": "Penyamar"})
-cek("akun: papan skor memakai nama akun, bukan isian form", any(r_["nama"] == "bBudib" for r_ in papan_skor.teratas(50)) and not any(r_["nama"] == "Penyamar" for r_ in papan_skor.teratas(50)))
+cek("akun: papan skor memakai ID akun, bukan isian form", any(r_["nama"] == _id_akun for r_ in papan_skor.teratas(50)) and not any(r_["nama"] == "Penyamar" for r_ in papan_skor.teratas(50)))
 logger.tulis_log = _tulis_asli
 u3.post("/mulai-ulang", data={"_t": tu3})
 cek("akun: mulai ulang (stand) mengeluarkan akun dari perangkat", "akun" not in _sesi(u3))

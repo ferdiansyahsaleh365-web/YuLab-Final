@@ -38,7 +38,7 @@
 | S01 | Normal | Nama papan skor | Budi | Budi | 'Budi' | LULUS |
 | S02 | Batas | Nama papan skor | 20 huruf 'a' | 20 karakter utuh | 'aaaaaaaaaaaaaaaaaaaa' | LULUS |
 | S03 | Batas | Nama papan skor | 25 huruf 'a' | dipotong jadi 20 karakter | 'aaaaaaaaaaaaaaaaaaaa' | LULUS |
-| S04 | Batas | Nama papan skor | (kosong) | diganti Anonim-xxxx | 'Anonim-bd79' | LULUS |
+| S04 | Batas | Nama papan skor | (kosong) | diganti Anonim-xxxx | 'Anonim-1fab' | LULUS |
 | S05 | Aneh | Nama papan skor | =HYPERLINK("http://jahat.id") | tidak diawali = + - @ dan tanpa tanda kurung | 'HYPERLINKhttpjahat.i' | LULUS |
 | S06 | Aneh | Nama papan skor | <script>alert(1)</script> | tanda < > ( ) dibuang | 'scriptalert1script' | LULUS |
 | S07 | Aneh | Nama papan skor | '; DROP TABLE skor;-- | karakter ' ; dibuang | 'DROP TABLE skor--' | LULUS |

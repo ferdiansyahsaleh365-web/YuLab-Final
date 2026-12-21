@@ -1,0 +1,34 @@
+jenis,fungsi,masukan,diharapkan,sebenarnya,status
+normal,level_risiko,skor 15,RENDAH,RENDAH,LULUS
+normal,level_risiko,skor 55,SEDANG,SEDANG,LULUS
+normal,level_risiko,skor 85,TINGGI,TINGGI,LULUS
+batas,level_risiko,skor 39,RENDAH,RENDAH,LULUS
+batas,level_risiko,skor 40,SEDANG,SEDANG,LULUS
+batas,level_risiko,skor 69,SEDANG,SEDANG,LULUS
+batas,level_risiko,skor 70,TINGGI,TINGGI,LULUS
+batas,level_risiko,skor 100,TINGGI,TINGGI,LULUS
+aneh,level_risiko,skor 0,RENDAH,RENDAH,LULUS
+aneh,level_risiko,skor -5,RENDAH,RENDAH,LULUS
+normal,analisis_pesan,pesan penipuan hadiah + biaya admin,TINGGI,TINGGI,LULUS
+normal,analisis_pesan,pesan wajar ajakan makan siang,RENDAH,RENDAH,LULUS
+normal,analisis_pesan,minta kode OTP (leetspeak),TINGGI,TINGGI,LULUS
+batas,analisis_pesan,pesan kosong '',RENDAH,RENDAH,LULUS
+batas,analisis_pesan,pesan spasi saja ' ',RENDAH,RENDAH,LULUS
+batas,analisis_pesan,pesan 5000 karakter 'a' (potong 2000),RENDAH,RENDAH,LULUS
+aneh,analisis_pesan,emoji saja,RENDAH,RENDAH,LULUS
+aneh,analisis_pesan,baris baru + tab saja,RENDAH,RENDAH,LULUS
+aneh,analisis_pesan,None (bukan teks),RENDAH,RENDAH,LULUS
+aneh,analisis_pesan,angka 12345 (bukan teks),RENDAH,RENDAH,LULUS
+normal,cek_url,http://bank-verifikasi.xyz/login,TINGGI,TINGGI,LULUS
+normal,cek_url,https://www.wikipedia.org,RENDAH,RENDAH,LULUS
+batas,cek_url,URL kosong '',RENDAH,RENDAH,LULUS
+aneh,cek_url,bukan URL 'halo dunia' (tanpa skema -> http://),SEDANG,SEDANG,LULUS
+aneh,cek_url,None (bukan teks),RENDAH,RENDAH,LULUS
+normal,bersihkan_saran,saran biasa,Gamenya seru,Gamenya seru,LULUS
+batas,bersihkan_saran,600 karakter -> 500,500,500,LULUS
+aneh,bersihkan_saran,awalan rumus '=1+1','=1+1,'=1+1,LULUS
+aneh,bersihkan_saran,email disamarkan,hubungi [email disamarkan],hubungi [email disamarkan],LULUS
+aneh,bersihkan_saran,nomor HP disamarkan,wa [nomor disamarkan],wa [nomor disamarkan],LULUS
+normal,bersihkan_nama,nama 'Rani',Rani,Rani,LULUS
+batas,bersihkan_nama,nama 25 huruf -> 20,20,20,LULUS
+aneh,bersihkan_nama,'=SUM(A1)' tidak boleh jadi rumus,True,True,LULUS
