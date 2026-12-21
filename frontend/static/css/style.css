@@ -398,7 +398,10 @@ figure.gambar figcaption { color: var(--redup); font-size: .9rem; text-align: ce
 .terminal .baris { display: flex; gap: .5rem; }
 .terminal .baris span { color: #2dd4bf; }
 .terminal input { flex: 1; background: none; border: none; color: inherit; font: inherit; outline: none; padding: 0; }
-.grid.tim { grid-template-columns: repeat(auto-fit, minmax(170px, 210px)); }
+.grid.tim { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+/* halaman Tim memakai seluruh lebar peramban; judul dan kartu sama-sama mulai dari tepi kiri yang sama */
+main:has(.tim-halaman) { max-width: none; }
+.tim-halaman .pembuka { max-width: none; }
 .foto-tim { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 2px solid var(--aksen); display: block; margin: .2rem auto .6rem; background: var(--bg); }
 .inisial { width: 64px; height: 64px; border-radius: 50%; background: var(--aksen); color: var(--aksen-teks); display: inline-grid; place-items: center; font-weight: 800; font-size: 1.5rem; }
 .ig-tim { display: inline-block; font-size: .9rem; font-weight: 700; }
