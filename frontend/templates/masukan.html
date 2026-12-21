@@ -7,7 +7,10 @@
 <div class="tata-masukan">
   <section class="kartu-masukan" aria-labelledby="judul-masukan">
     <p class="fw-eyebrow">Bantu YuLab jadi lebih baik</p>
-    <h1 id="judul-masukan">Kasih masukan</h1>
+    <div class="judul-baris">
+      <h1 id="judul-masukan">Kasih masukan</h1>
+      {% if not sudah %}<p class="redup">Tanpa nama dan login.</p>{% endif %}
+    </div>
     {% if sudah %}
     <div class="kotak terima-kasih">
       <p><strong>Terima kasih, masukanmu sudah kami terima!</strong></p>
@@ -15,10 +18,10 @@
       <p><a class="btn ghost kecil" href="{{ url_for('game_awal') }}">Main Detektif Website</a></p>
     </div>
     {% else %}
-    <p class="redup">Tanpa nama dan login.</p>
     {% if galat %}<p class="pesan galat" role="alert">{{ galat }}</p>{% endif %}
     <form method="post" action="{{ url_for('halaman_masukan') }}" class="form form-masukan">
       <input type="hidden" name="_t" value="{{ csrf }}">
+      <div class="kolom-kiri">
       <fieldset class="pilih-bintang">
         <legend>Seberapa suka kamu dengan YuLab?</legend>
         <div class="baris-bintang">
@@ -36,12 +39,15 @@
           {% endfor %}
         </div>
       </fieldset>
+      </div>
+      <div class="kolom-kanan">
       <label for="saran">Saran atau kesan (opsional)</label>
       <textarea id="saran" name="saran" rows="4" maxlength="{{ maks }}" placeholder="Kesan, bagian yang membingungkan, atau ide fitur">{{ saran }}</textarea>
       <p class="meta">Maks {{ maks }} karakter. Jangan tulis data pribadi.</p>
       {# kolom jebakan bot: disembunyikan dari pengunjung, kalau terisi masukan diabaikan #}
       <div class="sr-only" aria-hidden="true"><label>Situs web <input name="situs" tabindex="-1" autocomplete="off"></label></div>
       <button class="btn" type="submit">Kirim masukan</button>
+      </div>
     </form>
     {% endif %}
   </section>
