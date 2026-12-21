@@ -1276,3 +1276,15 @@ main.admin-isi { min-width: 0; max-width: none; margin: 0; padding: 0; }
 .panduan { margin-top: 2.2rem; scroll-margin-top: 90px; }
 .panduan > h2 { margin-bottom: .2rem; }
 .panduan .level { margin: 1.4rem 0; }
+
+/* Halaman Saran: judul sebaris, formulir 2 kolom (kiri: bintang dan bagian, kanan: saran dan tombol) */
+.judul-baris { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1rem; }
+.judul-baris h1 { margin: .2rem 0 0; }
+.judul-baris p { margin: 0; }
+.kolom-kiri, .kolom-kanan { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+@media (min-width: 1000px) {
+  .tata-masukan { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); max-width: var(--lebar); }
+  .form-masukan { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.2rem; align-items: start; }
+  .form-masukan textarea { min-height: 170px; }
+  .kolom-kanan .btn { align-self: stretch; }
+}
