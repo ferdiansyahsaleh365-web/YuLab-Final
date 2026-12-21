@@ -339,7 +339,7 @@ def _materi_valid(bab, sub):
         return sub in PANDUAN
     return 0 <= sub < len(next(b for b in ide.BAB if b["id"] == bab)["sub"])
 
-BANK_MINIMAL = 1   # naikkan jadi 2 setelah kasus tambahan masuk bank
+BANK_MINIMAL = 2   # naikkan jadi 2 setelah kasus tambahan masuk bank
 import random as _rand_modul
 _pilih_asli = game.pilih_kasus
 _URUTAN_TETAP = {"mudah": ["toko-diskon", "kuota-gratis"], "menengah": ["portal-palsu", "portal-resmi"], "sulit": ["bank-mirip", "lowongan-kerja", "unduhan-resmi"]}
@@ -380,7 +380,7 @@ _bag_low = {b["id"]: b for b in game.semua_bagian(_low)}
 cek("game: kasus tersulit punya profil sosmed tiruan dengan komentar dinonaktifkan dan tentang akun", _low["level"] == "sulit" and _low.get("profil")
     and "dinonaktifkan" in _bag_low["komentar-0"]["teks"] and _bag_low["komentar-0"]["alasan"] == ["jejak"]
     and "Nama sebelumnya" in _bag_low["tentang"]["periksa"] and "tautanprofil" in _bag_low and not _bag_low["akun"]["bukti"]
-    and sum(1 for t in TEKA_TEKI if t.get("profil")) == 1)
+    and sum(1 for t in TEKA_TEKI if t.get("profil")) >= 1)
 
 # logika murni (tanpa web)
 teka1 = game.cari("toko-diskon")
