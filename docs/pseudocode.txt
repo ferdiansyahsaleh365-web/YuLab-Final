@@ -1,0 +1,13 @@
+(1) BACA data/skenario.csv (baris rusak dilewati); jika kosong, SELESAI
+ULANGI
+  (2) TAMPILKAN menu, INPUT pilih
+  (3) JIKA "1": INPUT kode P01-P99 (ulangi sampai valid);
+        untuk tiap kasus INPUT jawaban (ulangi sampai valid);
+        nilai: tepat=2, berbahaya tapi salah jenis=1, salah=0, dikali bobot;
+        persen per jenis; total = rata-rata; >=80 BAIK, >=50 CUKUP, lainnya PERLU PERBAIKAN;
+        TAMPILKAN feedback; TULIS log; chmod 640
+  (4) JIKA "2": TAMPILKAN log
+  (5) JIKA "3": TAMPILKAN izin dan SHA-256 log
+  (6) JIKA "0": SELESAI
+  (7) LAINNYA: "Pilihan tidak dikenal"
+Ctrl+C / Ctrl+D kapan saja setelah menu tampil: keluar dengan rapi.

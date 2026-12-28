@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""YuLab Detektif versi CLI: tebak kasus aman / phishing / penipuan."""
+import csv
+import hashlib
+import os
+import stat
+import textwrap
+
+AKAR = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(AKAR, "data", "skenario.csv")
+LOG = os.path.join(AKAR, "log", "hasil_uji.csv")
+PILIHAN = {"1": "aman", "2": "phishing", "3": "penipuan"}  # dictionary
+SARAN = {
+    "aman": "Cek alamat dan sumbernya dulu, jangan langsung curiga.",
+    "phishing": "Jangan isi password/OTP dari tautan. Buka situs resmi sendiri.",
+    "penipuan": "Jangan transfer sebelum penjual atau tawaran terverifikasi.",
+}
+
+
+def cetak(teks):
+    print(textwrap.fill(teks, 70))
+
+
+def baca_skenario(berkas):
+    """Baca CSV menjadi list of dict. Baris rusak dilewati."""
+    daftar = []  # list
+    try:
+        with open(berkas, encoding="utf-8", newline="") as f:
+            for nomor, baris in enumerate(csv.DictReader(f), start=2):
+                try:
+                    teks = ("id", "judul", "situasi", "alamat", "alasan")
+                    if not all(baris[k] for k in teks) or baris["pesan"] is None:
+                        raise ValueError
+                    if baris["jawaban"] not in SARAN or int(baris["bobot"]) < 1:
+                        raise ValueError
+                    daftar.append(baris)
+                except (KeyError, ValueError, TypeError):
+                    print("Baris", nomor, "dilewati (data rusak).")
+    except (OSError, UnicodeDecodeError, csv.Error) as galat:
+        print("Berkas skenario tidak bisa dibaca:", galat)
+    return daftar
+
+
+def kode_valid(kode):
+    return (len(kode) == 3 and kode[0] == "P"
+            and all(c in "0123456789" for c in kode[1:]) and kode != "P00")
+
+
+def minta_kode():
+    while True:
+        kode = input("Kode peserta (P01-P99): ").strip().upper()
+        if kode_valid(kode):
+            return kode
+        print("Pakai kode seperti P01, bukan nama.")
+
+
+def minta_jawaban(sk):
+    print("\n---", sk["id"], sk["judul"], "---")
+    cetak(sk["situasi"])
+    if sk["pesan"]:
+        cetak("Pesan  : " + sk["pesan"])
+    print("Alamat :", sk["alamat"])
+    while True:
+        j = input("1=aman 2=phishing 3=penipuan: ").strip().lower()
+        if j in PILIHAN:
+            return PILIHAN[j]
+        if j in PILIHAN.values():
+            return j
+        print("Ketik 1, 2, atau 3.")
+
+
+def nilai(jawaban, kunci):
+    """2 = tepat, 1 = tahu berbahaya tapi salah jenis, 0 = salah."""
+    if jawaban == kunci:
+        return 2
+    if jawaban != "aman" and kunci != "aman":
+        return 1
+    return 0
+
+
+def hitung_skor(daftar, jawaban):
+    """Persentase berbobot untuk tiap jenis kasus."""
+    skor, maks = {}, {}
+    for sk in daftar:
+        jenis, bobot = sk["jawaban"], int(sk["bobot"])
+        skor[jenis] = skor.get(jenis, 0) + nilai(jawaban[sk["id"]], jenis) * bobot
+        maks[jenis] = maks.get(jenis, 0) + 2 * bobot
+    return {j: round(skor[j] / maks[j] * 100) for j in skor}
+
+
+def ringkas(persen):
+    """Skor total (rata-rata antar jenis), kategori, dan jenis terlemah."""
+    total = round(sum(persen.values()) / len(persen))
+    lemah = min(persen, key=persen.get)
+    if persen[lemah] == 100:
+        lemah = "-"
+    if total >= 80:
+        return total, "BAIK", lemah
+    if total >= 50:
+        return total, "CUKUP", lemah
+    return total, "PERLU PERBAIKAN", lemah
+
+
+def beri_feedback(persen, daftar, jawaban):
+    total, kategori, lemah = ringkas(persen)
+    print("\nSkor total :", total, "-", kategori)
+    if lemah == "-":
+        cetak("Semua kasus tepat. Tetap periksa alamat sebelum mengisi data.")
+        return
+    print("Terlemah   :", lemah, f"{persen[lemah]}%")
+    for sk in daftar:
+        if sk["jawaban"] == lemah and jawaban[sk["id"]] != lemah:
+            print(f"\n{sk['id']} kamu jawab {jawaban[sk['id']]}")
+            cetak("Alasan: " + sk["alasan"])
+    cetak("Saran: " + SARAN[lemah])
+
+
+def catat_log(kode, persen):
+    """Tulis hasil anonim, lalu batasi izin berkas (chmod 640)."""
+    try:
+        os.makedirs(os.path.dirname(LOG), exist_ok=True)
+        baru = not os.path.exists(LOG) or os.path.getsize(LOG) == 0
+        with open(LOG, "a", encoding="utf-8") as f:
+            if baru:
+                f.write("kode;skor;kategori;terlemah\n")
+            f.write(";".join([kode, *map(str, ringkas(persen))]) + "\n")
+        os.chmod(LOG, 0o640)
+    except OSError as galat:
+        print("Log gagal ditulis:", galat)
+
+
+def sesi(daftar):
+    kode = minta_kode()
+    jawaban = {}
+    for sk in daftar:
+        jawaban[sk["id"]] = minta_jawaban(sk)
+    persen = hitung_skor(daftar, jawaban)
+    beri_feedback(persen, daftar, jawaban)
+    catat_log(kode, persen)
+
+
+def lihat_log():
+    try:
+        with open(LOG, encoding="utf-8") as f:
+            print(f.read())
+    except (OSError, UnicodeDecodeError):
+        print("Log belum ada atau tidak bisa dibaca.")
+
+
+def cek_log_linux():
+    """Setara dengan ls -l dan sha256sum."""
+    try:
+        with open(LOG, "rb") as f:
+            sidik = hashlib.sha256(f.read()).hexdigest()
+        print("Izin  :", stat.filemode(os.stat(LOG).st_mode))
+        print("SHA256:", sidik)
+    except OSError:
+        print("Log belum ada atau tidak bisa dibaca.")
+
+
+def main():
+    daftar = baca_skenario(DATA)                              # (1)
+    if not daftar:
+        return
+    try:
+        while True:
+            print("\n== YuLab Detektif ==")
+            print("1) Mulai  2) Lihat log  3) Cek log  0) Keluar")
+            pilih = input("Pilih: ").strip()                  # (2)
+            if pilih == "1":                                  # (3)
+                sesi(daftar)
+            elif pilih == "2":                                # (4)
+                lihat_log()
+            elif pilih == "3":                                # (5)
+                cek_log_linux()
+            elif pilih == "0":                                # (6)
+                break
+            else:                                             # (7)
+                print("Pilihan tidak dikenal.")
+    except (EOFError, KeyboardInterrupt):
+        print("\nKeluar.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,3 +1,26 @@
+# YuLab Detektif CLI (produk Mini PBL): [ISI KODE KELOMPOK]
+
+Melatih pengguna membedakan kasus aman, phishing, dan penipuan, lalu memberi skor, alasan, dan saran.
+
+## Cara menjalankan versi CLI (Linux, tanpa pip)
+```bash
+python3 main.py
+```
+Data: `data/skenario.csv`. Hasil anonim: `log/hasil_uji.csv`. Desain: `docs/`.
+
+## Integrasi Linux
+```bash
+ls -l log/hasil_uji.csv      # -rw-r----- setelah satu sesi (chmod 640)
+sha256sum log/hasil_uji.csv  # sidik jari untuk cek perubahan
+```
+
+## Anggota dan peran
+[ISI nama, NIM, peran; lihat PEMBAGIAN_TUGAS.md]
+
+---
+
+Di bawah ini versi website (pengembangan tambahan).
+
 # YuLab: Cybersecurity for Humans
 
 Website belajar keamanan siber (Flask). Pengunjung belajar lewat **game simulasi** (saran dosen: tanpa kuis): **Detektif Website** (pesan, website, dan profil sosmed tiruan, tandai bukti beserta alasannya, kotak alat tersembunyi, simulasi akibat). Ada juga 4 bab materi singkat (3 sub-bab per bab) dengan gambar diagram yang ditautkan dari tiap kasus, serta Tools (VirusTotal, WHOIS, Analisis Pesan Scam, lengkap dengan panduan membaca hasilnya) dan menu **Masukan** (rating bintang dan saran).
