@@ -5,6 +5,7 @@
 from importlib import import_module
 
 from .karakter import KARAKTER
+from .materi.awam import AWAM
 
 # Urutan bab sama dengan urutan tampil di website.
 ID_BAB = ['scam', 'qr', 'imp', 'firewall']
@@ -15,3 +16,7 @@ def _muat(nama):
 
 
 BAB = [_muat(n) for n in ID_BAB]
+
+for _bab in BAB:
+    for _s in _bab["sub"]:
+        _s["inti"], _s["cerita"], _s["lakukan"] = AWAM[_s["judul"].split()[0]]
