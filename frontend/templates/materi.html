@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ bab.judul }}{% endblock %}
 {% block progres %}<div class="progres-baca" aria-hidden="true"><i></i></div>{% endblock %}
+{% block kepala %}<script src="{{ url_for('static', filename='js/materi.js') }}" defer></script>{% endblock %}
 {% block isi %}
 <div class="tata-materi">
   {# Daftar isi di samping (layar lebar). Tautan yang sedang dibaca ditandai otomatis oleh yulab.js. #}
@@ -14,7 +15,7 @@
     </ol>
   </aside>
 
-  <article class="isi-materi">
+  <article class="isi-materi" data-bab="{{ bab.id }}">
     <p class="meta">Bab {{ nomor }} dari {{ total }}</p>
     <h1>{{ bab.judul }}</h1>
     <p class="pembuka">{{ bab.ringkas }}</p>
@@ -28,20 +29,51 @@
       </ol>
     </details>
 
+    {# Satu sub-bab per langkah (materi.js). Tanpa JavaScript semua sub-bab tampil berurutan. #}
+    <div class="bilah-langkah" hidden>
+      <div class="titik-langkah" role="group" aria-label="Pilih sub-bab"></div>
+      <button type="button" class="btn ghost kecil" data-mode aria-pressed="false">Tampilkan semua</button>
+    </div>
+
     {% for s in bab.sub %}
     <section class="level" id="sub{{ loop.index }}">
       <h2>{{ s.judul }} <span class="tingkat t-{{ s.tingkat|lower }}">{{ s.tingkat }}</span></h2>
-      {% for p in s.isi %}<p>{{ p }}</p>{% endfor %}
-      {% if s.gambar %}
-      <figure class="gambar">
-        {{ gambar(s.gambar) }}
-        {% if s.kapsyen %}<figcaption>{{ s.kapsyen }}</figcaption>{% endif %}
-      </figure>
-      {% endif %}
-      <ul>{% for p in s.poin %}<li>{{ p }}</li>{% endfor %}</ul>
-      {% if s.contoh %}<p class="contoh"><strong>Contoh:</strong> {{ s.contoh }}</p>{% endif %}
+      <p class="intinya"><strong>Intinya</strong> {{ s.inti }}</p>
+
+      {% if s.coba %}{% with c = s.coba %}{% include "_coba.html" %}{% endwith %}{% endif %}
+
+      <h3>Yang perlu diingat</h3>
+      <ul class="kartu-ingat">{% for p in s.poin %}<li>{{ p }}</li>{% endfor %}</ul>
+
+      <details class="lipat">
+        <summary>Penjelasan lengkap</summary>
+        {% for p in s.isi %}<p>{{ p }}</p>{% endfor %}
+        {% if s.gambar %}
+        <figure class="gambar">
+          {{ gambar(s.gambar) }}
+          {% if s.kapsyen %}<figcaption>{{ s.kapsyen }}</figcaption>{% endif %}
+        </figure>
+        {% endif %}
+        {% if s.contoh %}<p class="contoh"><strong>Contoh:</strong> {{ s.contoh }}</p>{% endif %}
+      </details>
+      <details class="lipat">
+        <summary>Cerita (rekaan)</summary>
+        <p>{{ s.cerita }}</p>
+      </details>
+
+      <fieldset class="kotak daftar-cek">
+        <legend>Yang bisa kamu lakukan</legend>
+        {% for l in s.lakukan %}<label><input type="checkbox"> <span>{{ l }}</span></label>{% endfor %}
+        <p class="cek-selesai" role="status" hidden>Semua sudah kamu pahami. Lanjut!</p>
+      </fieldset>
     </section>
     {% endfor %}
+
+    <div class="arah-langkah" hidden>
+      <button type="button" class="btn ghost" data-arah="-1">Kembali</button>
+      <span class="meta" data-posisi aria-live="polite"></span>
+      <button type="button" class="btn" data-arah="1">Lanjut</button>
+    </div>
 
     {% if bab.id == 'qr' %}
     <div class="kotak">

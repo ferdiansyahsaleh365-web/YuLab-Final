@@ -1,0 +1,40 @@
+{# Latihan "Coba sendiri" per sub-bab. Datanya di ide/materi/interaktif.py, logikanya di static/js/materi.js #}
+<div class="coba" data-jenis="{{ c.jenis }}">
+  <p class="coba-label">Coba sendiri</p>
+  <h3>{{ c.judul }}</h3>
+
+  {% if c.jenis == 'tandai' %}
+    <div class="pesan-tiruan{% if c.alamat %} alamat{% endif %}">
+      {% for teks, curiga, sebab in c.bagian %}<button type="button" data-curiga="{{ 1 if curiga else 0 }}" data-sebab="{{ sebab }}" aria-pressed="false">{{ teks }}</button>{% endfor %}
+    </div>
+    <p class="hitung meta" role="status"></p>
+    <ul class="temuan" aria-live="polite"></ul>
+
+  {% elif c.jenis == 'pilih' %}
+    {% for situasi, pilihan in c.soal %}
+    <div class="situasi">
+      <p>{{ situasi }}</p>
+      <div class="pilihan-coba">
+        {% for teks, tepat, sebab in pilihan %}<button type="button" data-tepat="{{ 1 if tepat else 0 }}" data-sebab="{{ sebab }}" aria-pressed="false">{{ teks }}</button>{% endfor %}
+      </div>
+      <p class="balasan" aria-live="polite" hidden></p>
+    </div>
+    {% endfor %}
+
+  {% elif c.jenis == 'langkah' %}
+    <ol class="alur">
+      {% for judul, ket in c.langkah %}<li hidden><strong>{{ judul }}</strong><span>{{ ket }}</span></li>{% endfor %}
+    </ol>
+    <button type="button" class="btn kecil" data-buka>Buka langkah pertama</button>
+
+  {% elif c.jenis == 'banding' %}
+    <div class="pilihan-coba">
+      {% for label, nilai, sebab in c.opsi %}<button type="button" data-nilai="{{ nilai }}" data-sebab="{{ sebab }}" aria-pressed="false">{{ label }}</button>{% endfor %}
+    </div>
+    <div class="meter" aria-hidden="true"><i></i></div>
+    <p class="balasan" aria-live="polite" hidden></p>
+    <p class="meta">{{ c.catatan }}</p>
+  {% endif %}
+
+  <button type="button" class="ulang" data-ulang>Ulangi</button>
+</div>
