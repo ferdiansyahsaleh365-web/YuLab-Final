@@ -6,6 +6,7 @@ from importlib import import_module
 
 from .karakter import KARAKTER
 from .materi.awam import AWAM
+from .materi.interaktif import COBA
 
 # Urutan bab sama dengan urutan tampil di website.
 ID_BAB = ['scam', 'qr', 'imp', 'firewall']
@@ -19,4 +20,6 @@ BAB = [_muat(n) for n in ID_BAB]
 
 for _bab in BAB:
     for _s in _bab["sub"]:
-        _s["inti"], _s["cerita"], _s["lakukan"] = AWAM[_s["judul"].split()[0]]
+        _no = _s["judul"].split()[0]
+        _s["inti"], _s["cerita"], _s["lakukan"] = AWAM[_no]
+        _s["coba"] = COBA.get(_no)
