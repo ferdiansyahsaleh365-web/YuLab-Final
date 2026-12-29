@@ -212,7 +212,10 @@
       bungkus.className = "kolom-sandi";
       tombol.type = "button";
       tombol.className = "btn ghost kecil";
-      tombol.textContent = "Lihat";
+      var mata = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+      var mataBuka = mata + "</svg>";
+      var mataCoret = mata + '<path d="M4 4l16 16"/></svg>';
+      tombol.innerHTML = mataBuka;
       tombol.setAttribute("aria-label", "Lihat password");
       input.parentNode.insertBefore(bungkus, input);
       bungkus.appendChild(input);
@@ -220,7 +223,7 @@
       tombol.addEventListener("click", function () {
         var tersembunyi = input.type === "password";
         input.type = tersembunyi ? "text" : "password";
-        tombol.textContent = tersembunyi ? "Tutup" : "Lihat";
+        tombol.innerHTML = tersembunyi ? mataCoret : mataBuka;
         tombol.setAttribute("aria-label", (tersembunyi ? "Sembunyikan" : "Lihat") + " password");
       });
     });

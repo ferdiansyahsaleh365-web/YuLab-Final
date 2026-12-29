@@ -82,6 +82,17 @@ FOLDER_GAMBAR = os.path.join(app.static_folder, "gambar")
 
 # ---------- Fungsi bantu ----------
 
+@app.url_defaults
+def versi_file_statis(endpoint, nilai):
+    """CSS dan JS diberi ?v=waktu_ubah, supaya browser dan Cloudflare tidak memakai salinan lama setelah update."""
+    nama = nilai.get("filename", "")
+    if endpoint == "static" and nama.endswith((".css", ".js")):
+        try:
+            nilai["v"] = int(os.path.getmtime(os.path.join(app.static_folder, nama)))
+        except OSError:
+            pass
+
+
 def pseudonim():
     """ID acak untuk tiap pengunjung, supaya log tidak berisi identitas asli."""
     if "pid" not in session:

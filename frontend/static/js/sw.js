@@ -70,7 +70,9 @@ self.addEventListener("fetch", function (e) {
           }
           return res;
         })
-        .catch(function () { return caches.match(req); })
+        .catch(function () {
+          return caches.match(req).then(function (ada) { return ada || caches.match(req, { ignoreSearch: true }); });
+        })
     );
   }
 });
