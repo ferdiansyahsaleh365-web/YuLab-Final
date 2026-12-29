@@ -141,11 +141,25 @@ def sesi(daftar):
 
 
 def lihat_log():
+    """Tampilkan isi log sebagai tabel rapi. Berkasnya tidak diubah."""
     try:
         with open(LOG, encoding="utf-8") as f:
-            print(f.read())
-    except (OSError, UnicodeDecodeError):
-        print("Log belum ada atau tidak bisa dibaca.")
+            baris = [b.split(";") for b in f.read().splitlines() if b]
+    except (OSError, UnicodeDecodeError) as galat:
+        print("Log belum bisa dibaca:", galat)
+        return
+    if len(baris) < 2:
+        print("Belum ada hasil.")
+        return
+    garis = "+------+------+-----------------+----------+"
+    print(garis)
+    for nomor, kolom in enumerate(baris):
+        if len(kolom) != 4:
+            continue
+        print("| {:<4} | {:<4} | {:<15} | {:<8} |".format(*kolom))
+        if nomor == 0:
+            print(garis)
+    print(garis)
 
 
 def cek_log_linux():
