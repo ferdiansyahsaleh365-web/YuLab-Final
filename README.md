@@ -1,4 +1,4 @@
-# YuLab Detektif CLI (produk Mini PBL): [ISI KODE KELOMPOK]
+# YuLab Detektif CLI (produk Mini PBL): Kelompok 07
 
 Melatih pengguna membedakan kasus aman, phishing, dan penipuan, lalu memberi skor, alasan, dan saran.
 
@@ -15,7 +15,12 @@ sha256sum log/hasil_uji.csv  # sidik jari untuk cek perubahan
 ```
 
 ## Anggota dan peran
-[ISI nama, NIM, peran; lihat PEMBAGIAN_TUGAS.md]
+| Nama | NIM | Peran |
+|---|---|---|
+| Yusuf Syahputra Siregar | 4332601002 | Ketua & Pengembangan Ide |
+| Ferdiansyah Saleh | 4332601008 | Back End |
+| Muhammad Rama Fadillah | 4332601018 | Front End |
+| Jost Arsen Halawa | 4332601003 | Front End |
 
 ---
 
