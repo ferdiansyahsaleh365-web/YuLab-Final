@@ -109,10 +109,11 @@ def beri_feedback(persen, daftar, jawaban):
         return
     print("Terlemah   :", lemah, f"{persen[lemah]}%")
     for sk in daftar:
-        if sk["jawaban"] == lemah and jawaban[sk["id"]] != lemah:
-            print(f"\n{sk['id']} kamu jawab {jawaban[sk['id']]}")
+        kunci = sk["jawaban"]
+        if jawaban[sk["id"]] != kunci:
+            print(f"\n{sk['id']}: kamu jawab {jawaban[sk['id']]}, seharusnya {kunci}")
             cetak("Alasan: " + sk["alasan"])
-    cetak("Saran: " + SARAN[lemah])
+            cetak("Saran : " + SARAN[kunci])
 
 
 def catat_log(kode, persen):
