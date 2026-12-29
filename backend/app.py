@@ -676,6 +676,8 @@ def akun_daftar():
             return redirect(url_for("beranda"))
         if not _boleh_kirim_masukan_akun(request.remote_addr or "?"):
             galat, kode = "Terlalu banyak pendaftaran dari jaringan ini. Coba lagi beberapa menit lagi.", 429
+        elif request.form.get("password", "") != request.form.get("ulangi", ""):
+            galat, kode = "Ulangi password belum sama.", 400
         else:
             a_, galat = akun.daftar(request.form.get("username", ""), request.form.get("password", ""), request.form.get("nama", ""))
             if a_:

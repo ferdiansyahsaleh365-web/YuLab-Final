@@ -204,7 +204,30 @@
     });
   }
 
+  // tombol lihat/sembunyikan password di halaman masuk dan daftar akun
+  function aturSandi() {
+    $$(".kartu-akun input[type=password]").forEach(function (input) {
+      var bungkus = document.createElement("div");
+      var tombol = document.createElement("button");
+      bungkus.className = "kolom-sandi";
+      tombol.type = "button";
+      tombol.className = "btn ghost kecil";
+      tombol.textContent = "Lihat";
+      tombol.setAttribute("aria-label", "Lihat password");
+      input.parentNode.insertBefore(bungkus, input);
+      bungkus.appendChild(input);
+      bungkus.appendChild(tombol);
+      tombol.addEventListener("click", function () {
+        var tersembunyi = input.type === "password";
+        input.type = tersembunyi ? "text" : "password";
+        tombol.textContent = tersembunyi ? "Tutup" : "Lihat";
+        tombol.setAttribute("aria-label", (tersembunyi ? "Sembunyikan" : "Lihat") + " password");
+      });
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
+    aturSandi();
     aturPembuka();
     aturTema();
     aturMenu();

@@ -975,11 +975,14 @@ u1, tu1 = _klien()
 cek("akun: tanpa login, panel profil menawarkan Masuk/daftar dan main tetap bisa", "Masuk</a> atau" in u1.get("/").get_data(as_text=True) and u1.get("/game").status_code == 200)
 cek("akun: halaman akun tanpa login diarahkan ke masuk", u1.get("/akun").headers["Location"].endswith("/akun/masuk"))
 cek("akun: daftar menolak username jelek dan password pendek (400)",
-    u1.post("/akun/daftar", data={"_t": tu1, "username": "A b", "password": "panjang-sekali-1"}).status_code == 400
-    and u1.post("/akun/daftar", data={"_t": tu1, "username": "budi_01", "password": "pendek"}).status_code == 400
+    u1.post("/akun/daftar", data={"_t": tu1, "username": "A b", "password": "panjang-sekali-1", "ulangi": "panjang-sekali-1"}).status_code == 400
+    and u1.post("/akun/daftar", data={"_t": tu1, "username": "budi_01", "password": "pendek", "ulangi": "pendek"}).status_code == 400
+    and "akun" not in _sesi(u1))
+cek("akun: ulangi password yang beda ditolak (400)",
+    u1.post("/akun/daftar", data={"_t": tu1, "username": "budi_01", "password": "rahasia-123", "ulangi": "rahasia-124"}).status_code == 400
     and "akun" not in _sesi(u1))
 csrf_lama = _sesi(u1)["csrf"]
-r_ = u1.post("/akun/daftar", data={"_t": tu1, "username": "Budi_01", "password": "rahasia-123", "nama": "<b>Budi</b>"})
+r_ = u1.post("/akun/daftar", data={"_t": tu1, "username": "Budi_01", "password": "rahasia-123", "ulangi": "rahasia-123", "nama": "<b>Budi</b>"})
 cek("akun: daftar berhasil, langsung login, token CSRF diganti, nama disaring", r_.status_code == 302 and "akun" in _sesi(u1)
     and _sesi(u1)["csrf"] != csrf_lama and _sesi(u1)["panggilan"] == "bBudib")
 tu1 = _sesi(u1)["csrf"]
@@ -989,8 +992,8 @@ cek("akun: password disimpan sebagai hash (bukan teks biasa), username huruf kec
     _baris[0][0] == "budi_01" and "rahasia-123" not in _baris[0][1] and _baris[0][1].startswith(("scrypt:", "pbkdf2:"))
     and __import__("stat").S_IMODE(os.stat(_akun_modul.FILE_DB).st_mode) == 0o600)
 u2, tu2 = _klien()
-cek("akun: username yang sama (beda huruf besar) ditolak", u2.post("/akun/daftar", data={"_t": tu2, "username": "BUDI_01", "password": "lain-lain-123"}).status_code == 400)
-cek("akun: kolom jebakan bot menolak diam-diam", u2.post("/akun/daftar", data={"_t": tu2, "username": "botbot", "password": "rahasia-123", "situs": "x"}).status_code == 302
+cek("akun: username yang sama (beda huruf besar) ditolak", u2.post("/akun/daftar", data={"_t": tu2, "username": "BUDI_01", "password": "lain-lain-123", "ulangi": "lain-lain-123"}).status_code == 400)
+cek("akun: kolom jebakan bot menolak diam-diam", u2.post("/akun/daftar", data={"_t": tu2, "username": "botbot", "password": "rahasia-123", "ulangi": "rahasia-123", "situs": "x"}).status_code == 302
     and "akun" not in _sesi(u2) and _akun_modul.cek_login("botbot", "rahasia-123") is None)
 cek("akun: password salah 401, username tidak dikenal juga 401 (tidak membocorkan siapa yang terdaftar)",
     u2.post("/akun/masuk", data={"_t": tu2, "username": "budi_01", "password": "salah"}).status_code == 401

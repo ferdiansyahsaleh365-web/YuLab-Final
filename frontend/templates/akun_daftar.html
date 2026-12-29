@@ -2,6 +2,7 @@
 {% block title %}Daftar akun{% endblock %}
 {% block isi %}
 <div class="sempit admin-masuk">
+ <div class="kartu-akun">
   <h1>Daftar akun</h1>
   <p class="redup">Opsional. Jangan pakai nama lengkap: nama tampilan muncul di papan skor yang bisa dilihat semua orang.</p>
   {% if galat %}<p class="pesan galat" role="alert">{{ galat }}</p>{% endif %}
@@ -14,12 +15,16 @@
     <label for="password">Password</label>
     <input id="password" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
     <p class="meta">Minimal 8 karakter.</p>
+    <label for="ulangi">Ulangi password</label>
+    <input id="ulangi" name="ulangi" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
     <label for="nama">Nama tampilan di papan skor (opsional)</label>
     <input id="nama" name="nama" maxlength="20" value="{{ nama }}" autocomplete="off" placeholder="Kosong = pakai username">
     <div class="sr-only" aria-hidden="true"><label>Situs web <input name="situs" tabindex="-1" autocomplete="off"></label></div>
     <button class="btn" type="submit">Buat akun</button>
   </form>
-  {% if google_aktif %}<p><a class="btn ghost" href="{{ url_for('akun_google', next=tujuan) }}">Daftar dengan Google</a></p>{% endif %}
+  {% if google_aktif %}<p class="pemisah">atau</p>
+  <p><a class="btn ghost" href="{{ url_for('akun_google', next=tujuan) }}">Daftar dengan Google</a></p>{% endif %}
   <p>Sudah punya akun? <a href="{{ url_for('akun_masuk', next=tujuan) }}">Masuk</a></p>
+ </div>
 </div>
 {% endblock %}

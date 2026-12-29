@@ -227,6 +227,17 @@ a.kartu:hover { border-color: var(--garis-kuat); background: var(--kartu-2); tex
 .form { display: flex; flex-direction: column; gap: .6rem; margin: 1rem 0; }
 .form label { font-weight: 800; }
 .form .btn { align-self: flex-start; }
+/* kartu halaman masuk dan daftar akun pemain */
+.kartu-akun { max-width: 420px; margin: 1.5rem auto; padding: 1.5rem; background: var(--kartu); border: 1px solid var(--garis); border-radius: var(--r-besar); box-shadow: var(--bayang); }
+.kartu-akun h1 { margin-top: 0; text-align: center; }
+.kartu-akun .form input { background: var(--kartu-2); }
+.kartu-akun .btn { align-self: stretch; width: 100%; justify-content: center; text-align: center; }
+.kartu-akun > p:last-child { text-align: center; margin-bottom: 0; }
+.kolom-sandi { display: flex; gap: .5rem; }
+.kolom-sandi input { flex: 1; min-width: 0; }
+.kartu-akun .kolom-sandi .btn { width: auto; flex: none; }
+.pemisah { display: flex; align-items: center; gap: .75rem; color: var(--redup); }
+.pemisah::before, .pemisah::after { content: ""; flex: 1; border-top: 1px solid var(--garis); }
 input[type=text], input[type=password], input:not([type]), textarea, .form input {
   width: 100%; background: var(--kartu); color: var(--teks); border: 1px solid var(--garis-kuat); border-radius: var(--r-kecil);
   padding: .65rem .85rem; font: inherit;

@@ -228,7 +228,7 @@ def _klien():
 def _daftar(user, pw, kode_ok):
     def fn():
         c, t = _klien()
-        r = c.post("/akun/daftar", data={"_t": t, "username": user, "password": pw})
+        r = c.post("/akun/daftar", data={"_t": t, "username": user, "password": pw, "ulangi": pw})
         return f"HTTP {r.status_code}", r.status_code == kode_ok
     return fn
 

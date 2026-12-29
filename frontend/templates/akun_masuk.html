@@ -2,6 +2,7 @@
 {% block title %}Masuk akun{% endblock %}
 {% block isi %}
 <div class="sempit admin-masuk">
+ <div class="kartu-akun">
   <h1>Masuk akun</h1>
   <p class="redup">Akun itu opsional. Tanpa akun kamu tetap bisa main dan masuk papan skor. Dengan akun, namamu di papan skor tetap sama dari perangkat mana pun.</p>
   {% if galat %}<p class="pesan galat" role="alert">{{ galat }}</p>{% endif %}
@@ -15,9 +16,11 @@
     <button class="btn" type="submit">Masuk</button>
   </form>
   {% if google_aktif %}
+  <p class="pemisah">atau</p>
   <p><a class="btn ghost" href="{{ url_for('akun_google', next=tujuan) }}">Masuk dengan Google</a></p>
   <p class="meta">Dari Google kami hanya menerima ID akun, bukan email atau nama aslimu.</p>
   {% endif %}
   <p>Belum punya akun? <a href="{{ url_for('akun_daftar', next=tujuan) }}">Daftar</a></p>
+ </div>
 </div>
 {% endblock %}
