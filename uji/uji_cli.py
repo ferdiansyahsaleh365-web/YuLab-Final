@@ -33,9 +33,6 @@ with open(rusak, "w", encoding="utf-8") as f:
 
 hasil = [
     uji("7 skenario terbaca", len(daftar) == 7),
-    uji("kode P01 diterima", main.kode_valid("P01")),
-    uji("nama, P00, P7 ditolak",
-        not any(main.kode_valid(k) for k in ("BUDI", "P00", "P7", ""))),
     uji("nilai tepat=2, salah jenis=1, keliru=0",
         (main.nilai("aman", "aman"), main.nilai("phishing", "penipuan"),
          main.nilai("aman", "phishing")) == (2, 1, 0)),
@@ -50,4 +47,15 @@ teks = diam(main.beri_feedback, main.hitung_skor(daftar, aman), daftar, aman)[1]
 hasil.append(uji("semua jawaban salah dijelaskan",
                  all(f"{s['id']}: kamu jawab" in teks
                      for s in daftar if s["jawaban"] != "aman")))
+main.LOG = os.path.join(tempfile.mkdtemp(), "log.csv")
+hasil.append(uji("log belum ada: kode P01", main.buat_kode() == "P01"))
+with open(main.LOG, "w", encoding="utf-8") as f:
+    f.write("kode;skor;kategori;terlemah\nP07;50;CUKUP;aman\nP02;9;x;y\n")
+hasil.append(uji("kode lanjut dari nomor terbesar", main.buat_kode() == "P08"))
+ketikan = iter(["b", "c", "2"])
+main.input = lambda pesan="": next(ketikan)
+jawab, layar = diam(main.minta_jawaban, daftar[1])
+hasil.append(uji("b dan c tampil, lalu jawaban diterima",
+                 jawab == "phishing" and "BROWSER SIMULASI" in layar
+                 and "DETAIL" in layar))
 print(f"{sum(hasil)}/{len(hasil)} lulus")

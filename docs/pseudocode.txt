@@ -1,7 +1,7 @@
 (1) BACA data/skenario.csv (baris rusak dilewati); jika kosong, SELESAI
 ULANGI
   (2) TAMPILKAN menu, INPUT pilih
-  (3) JIKA "1": INPUT kode P01-P99 (ulangi sampai valid);
+  (3) JIKA "1": BUAT kode anonim otomatis (nomor terbesar di log + 1, maks P99);
         TAMPILKAN panduan; untuk tiap kasus INPUT pilihan (ulangi sampai jawaban valid):
         "b" = buka link simulasi, "c" = cek detail, 1/2/3 = jawaban;
         nilai: tepat=2, berbahaya tapi salah jenis=1, salah=0, dikali bobot;

@@ -1,10 +1,11 @@
 LULUS - 7 skenario terbaca
-LULUS - kode P01 diterima
-LULUS - nama, P00, P7 ditolak
 LULUS - nilai tepat=2, salah jenis=1, keliru=0
 LULUS - semua benar = 100 BAIK
 LULUS - semua 'aman' = 33
 LULUS - baris rusak dilewati
 LULUS - berkas hilang tidak crash
 LULUS - semua jawaban salah dijelaskan
-9/9 lulus
+LULUS - log belum ada: kode P01
+LULUS - kode lanjut dari nomor terbesar
+LULUS - b dan c tampil, lalu jawaban diterima
+10/10 lulus

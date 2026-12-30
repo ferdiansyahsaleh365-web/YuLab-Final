@@ -72,17 +72,24 @@ def baca_skenario(berkas):
     return daftar
 
 
-def kode_valid(kode):
-    return (len(kode) == 3 and kode[0] == "P"
-            and all(c in "0123456789" for c in kode[1:]) and kode != "P00")
-
-
-def minta_kode():
-    while True:
-        kode = input("Kode peserta (P01-P99): ").strip().upper()
-        if kode_valid(kode):
-            return kode
-        print("Kode = huruf P + 2 angka (P01-P99), bukan nama. Contoh: P09")
+def buat_kode():
+    """Kode anonim otomatis: nomor terbesar di log + 1. None jika gagal."""
+    terbesar = 0
+    try:
+        with open(LOG, encoding="utf-8") as f:
+            for baris in f:
+                kode = baris.split(";")[0]
+                if kode[:1] == "P" and kode[1:].isdecimal():
+                    terbesar = max(terbesar, int(kode[1:]))
+    except FileNotFoundError:
+        pass
+    except (OSError, UnicodeDecodeError) as galat:
+        print("Log tidak bisa dibaca:", galat)
+        return None
+    if terbesar >= 99:
+        print("Kode peserta habis (P99). Pindahkan log lama dulu.")
+        return None
+    return f"P{terbesar + 1:02d}"
 
 
 def minta_jawaban(sk):
@@ -102,8 +109,6 @@ def minta_jawaban(sk):
             continue
         if j in PILIHAN:
             return PILIHAN[j]
-        if j in PILIHAN.values():
-            return j
         print("Ketik b, c, 1, 2, atau 3.")
 
 
@@ -169,7 +174,10 @@ def catat_log(kode, persen):
 
 
 def sesi(daftar):
-    kode = minta_kode()
+    kode = buat_kode()
+    if kode is None:
+        return
+    print("\nKode pesertamu:", kode)
     jawaban = {}
     print(PANDUAN)
     for sk in daftar:

@@ -14,7 +14,7 @@ Link di skenario tidak bisa diklik dengan sengaja. Ketik `b` untuk membukanya se
 
 ## Contoh sesi (potongan)
 ```
-Kode peserta (P01-P99): p09
+Kode pesertamu: P01
 
 --- K2 Klaim kuota gratis ---
 Link   : klaim-kuota-100gb.top/hadiah
