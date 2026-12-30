@@ -17,8 +17,8 @@ sha256sum log/hasil_uji.csv  # sidik jari untuk cek perubahan
 ## Anggota dan peran
 | Nama | NIM | Peran |
 |---|---|---|
-| Yusuf Syahputra Siregar | 4332601002 | Ketua & Pengembangan Ide |
-| Ferdiansyah Saleh | 4332601008 | Back End |
+| Yusuf Syahputra Siregar | 4332601002 | Ketua, Pengembangan Ide, Linux |
+| Ferdiansyah Saleh | 4332601008 | Back End, Linux |
 | Muhammad Rama Fadillah | 4332601018 | Front End |
 | Jost Arsen Halawa | 4332601003 | Front End |
 
