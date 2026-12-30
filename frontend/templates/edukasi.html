@@ -3,8 +3,8 @@
 {% block kepala %}<script src="{{ url_for('static', filename='js/materi.js') }}" defer></script>{% endblock %}
 {% block isi %}
 <section id="materi">
-  <h2>Semua materi</h2>
-  <p class="redup">Bebas dibuka, urutannya tidak wajib. Tiap sub-bab ada latihan singkat yang bisa langsung dicoba, tanpa nilai.</p>
+  <h2>Pilih materi yang ingin kamu pelajari</h2>
+  <p class="redup">Mulai dari bab mana saja, tidak harus berurutan. Setiap sub-bab punya latihan singkat yang bisa langsung kamu coba, tanpa dinilai.</p>
   <ol class="daftar-bab">
     {% for b in bab_list %}
     <li>
