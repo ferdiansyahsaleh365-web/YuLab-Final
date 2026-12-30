@@ -10,7 +10,7 @@
 //   - Halaman yang berisi data pengunjung (hasil game, skor, admin) dan foto upload TIDAK disimpan di HP.
 //   - Permintaan selain GET (kirim jawaban, login) tidak disentuh sama sekali.
 
-var VERSI = "yulab-v1"; // naikkan angkanya kalau daftar SIAPKAN diubah, supaya simpanan lama dibuang
+var VERSI = "yulab-v2"; // naikkan angkanya kalau daftar SIAPKAN diubah, supaya simpanan lama dibuang
 var SIAPKAN = [
   "/offline",
   "/static/css/style.css",

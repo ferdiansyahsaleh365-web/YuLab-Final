@@ -37,7 +37,9 @@
   {% if ep == 'game_selesai' %}<script src="{{ url_for('static', filename='js/kartu.js') }}" defer></script>{% endif %}
   {% block kepala %}{% endblock %}
 </head>
-<body>
+{% set gaya_baru = request.path.startswith(('/edukasi', '/materi', '/tools', '/tentang')) %}
+<body data-u="{{ request.path }}"{% if gaya_baru %} class="gaya-baru"{% endif %}>
+  {% if gaya_baru %}<script src="{{ url_for('static', filename='js/suasana.js') }}" defer></script>{% endif %}
   {% include "_pembuka.html" %}
   {% block progres %}{% endblock %}
   <header class="nav">
