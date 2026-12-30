@@ -37,6 +37,11 @@ Pilih: b
 ls -l log/hasil_uji.csv      # -rw-r----- setelah satu sesi (chmod 640)
 sha256sum log/hasil_uji.csv  # sidik jari untuk cek perubahan
 ```
+## Menu CLI
+- `1) Mulai`: menjalankan sesi kuis/simulasi kasus `K1`–`K7` dengan kode anonim `P01`–`P99`, memberi umpan balik, lalu menulis hasil ke `log/hasil_uji.csv` (`chmod 640`).
+- `2) Lihat log`: menampilkan isi `log/hasil_uji.csv` dalam bentuk tabel rapi tanpa mengubah berkas.
+- `3) Cek log`: memeriksa izin berkas (`stat.filemode`) dan *hash* SHA-256 `log/hasil_uji.csv` (setara `ls -l` dan `sha256sum`).
+- `0) Keluar`: keluar dari program CLI.
 
 ## Anggota dan peran
 | Nama | NIM | Peran |
