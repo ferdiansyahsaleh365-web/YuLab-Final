@@ -330,7 +330,9 @@ html:not(.js) .bagian { cursor: var(--kursor); }
 .daftar-bab .ket { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; font-size: .82rem; color: var(--redup); }
 
 /* ---------- 6. Materi ---------- */
-.tata-materi { display: grid; grid-template-columns: 230px minmax(0, var(--lebar-baca)); gap: 2.5rem; justify-content: center; align-items: start; }
+/* halaman materi rata kiri: daftar isi menempel di kiri, teks di sebelahnya. Lebar baris tetap --lebar-baca */
+main:has(.tata-materi) { max-width: none; }
+.tata-materi { display: grid; grid-template-columns: 250px minmax(0, var(--lebar-baca)); gap: 3rem; justify-content: start; align-items: start; }
 .isi-materi { min-width: 0; }
 .samping { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow-y: auto; padding-right: .3rem; }
 .samping .meta { margin: 0 0 .5rem; font-weight: 700; }
@@ -352,6 +354,7 @@ html:not(.js) .bagian { cursor: var(--kursor); }
 .level h2 { margin: 0 0 .7rem; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .5rem; }
 .level h2 .tingkat, .level h2 .status { margin-left: 0; }
 .level p { max-width: 68ch; }
+.level p.intinya { max-width: none; } /* kotak Intinya selebar kotak lain */
 .level ul { margin: .6rem 0; }
 .contoh { background: var(--kartu); border: 1px solid var(--garis); border-left: 3px solid var(--kuning); border-radius: var(--r-kecil); padding: .75rem 1rem; }
 figure.gambar { margin: 1.3rem 0; background: var(--kartu); border: 1px solid var(--garis); border-radius: var(--r); padding: .9rem .9rem .6rem; }
@@ -1354,3 +1357,17 @@ main.admin-isi { min-width: 0; max-width: none; margin: 0; padding: 0; }
 .batang-baca i { display: block; height: 100%; width: 0; background: var(--aksen); }
 @media (prefers-reduced-motion: no-preference) { .meter i, .batang-baca i { transition: width .4s; } }
 @media print { .mode-langkah section.level:not(.tampil) { display: block; } }
+
+/* ---------- Materi di HP: ruang teks lebih lega dan gambar diagram tetap terbaca ---------- */
+@media (max-width: 600px) {
+  .isi-materi .level p:not(.coba-label, .meta), .isi-materi .lipat p, .isi-materi .kartu-ingat li, .isi-materi .daftar-cek label { font-size: 1.05rem; line-height: 1.7; }
+  .isi-materi .coba { padding: .9rem .8rem; }
+  .isi-materi .pesan-tiruan:not(.alamat) { flex-direction: column; padding: .5rem; }
+  .isi-materi .lipat { padding: 0 .8rem; }
+  .isi-materi .lipat summary { padding: .9rem 0; }
+  .isi-materi .contoh, .isi-materi .intinya { padding: .8rem .9rem; }
+  /* gambar tidak dikecilkan sampai tulisannya hilang: bisa digeser ke samping */
+  .isi-materi figure.gambar { overflow-x: auto; padding: .6rem; }
+  .isi-materi figure.gambar svg { min-width: 620px; }
+  .isi-materi figure.gambar::after { content: "Geser gambar ke samping \2192"; display: block; position: sticky; left: 0; margin-top: .4rem; font-size: .8rem; color: var(--redup); text-align: center; }
+}
