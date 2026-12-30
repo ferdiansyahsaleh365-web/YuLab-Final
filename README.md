@@ -2,11 +2,35 @@
 
 Melatih pengguna membedakan kasus aman, phishing, dan penipuan, lalu memberi skor, alasan, dan saran.
 
+Masalah: banyak orang percaya pada pesan yang mendesak atau menggiurkan tanpa memeriksa pengirim dan alamatnya. Akibatnya akun bisa diambil alih atau uang hilang. Program ini melatih kebiasaan menyelidiki dulu sebelum memutuskan.
+
 ## Cara menjalankan versi CLI (Linux, tanpa pip)
 ```bash
 python3 main.py
 ```
 Data: `data/skenario.csv`. Hasil anonim: `log/hasil_uji.csv`. Desain: `docs/`.
+
+Link di skenario tidak bisa diklik dengan sengaja. Ketik `b` untuk membukanya sebagai simulasi teks, dan `c` untuk melihat detail pengirim.
+
+## Contoh sesi (potongan)
+```
+Kode peserta (P01-P99): p09
+
+--- K2 Klaim kuota gratis ---
+Link   : klaim-kuota-100gb.top/hadiah
+
+b=buka link  c=cek detail  |  1=aman 2=phishing 3=penipuan
+Pilih: b
+
+  +-- BROWSER SIMULASI
+  | klaim-kuota-100gb.top/hadiah
+  | HTTPS (ada gembok)
+  | SELAMAT! Kuota 100 GB menunggumu
+  | Isi nomor HP: [__________]
+  | Masukkan kode OTP dari SMS: [______]
+  | Tombol: [ KLAIM SEKARANG ] sisa waktu 09:59
+  +--
+```
 
 ## Integrasi Linux
 ```bash

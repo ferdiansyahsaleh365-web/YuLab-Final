@@ -17,8 +17,39 @@ SARAN = {
 }
 
 
+PANDUAN = """
+Cara main: baca kasusnya, selidiki dulu, baru jawab.
+  b = buka link (simulasi di layar ini, bukan website asli)
+  c = cek detail pengirim dan alamat
+  1 = aman     : tidak ada yang mencurigakan
+  2 = phishing : mengincar akunmu (password, OTP, data login)
+  3 = penipuan : mengincar uangmu lewat tawaran atau janji palsu
+Alamat di game ini fiktif, jangan disalin ke browser."""
+
+
 def cetak(teks):
     print(textwrap.fill(teks, 70))
+
+
+def alamat_tampil(alamat):
+    """Buang http:// agar terminal tidak menjadikannya link."""
+    return alamat.split("://", 1)[-1]
+
+
+def tampilkan_bagian(judul, isi):
+    """Tampilkan teks CSV berpemisah | sebagai kotak baris per baris."""
+    print("\n  +--", judul)
+    for bagian in (isi or "Tidak ada info tambahan.").split("|"):
+        for baris in textwrap.wrap(bagian.strip(), 62):
+            print("  |", baris)
+    print("  +--")
+
+
+def buka_link(sk):
+    aman = sk["alamat"].startswith("https://")
+    koneksi = "HTTPS (ada gembok)" if aman else "HTTP (tidak ada gembok)"
+    isi = f"{alamat_tampil(sk['alamat'])}|{koneksi}|" + (sk.get("halaman") or "")
+    tampilkan_bagian("BROWSER SIMULASI", isi)
 
 
 def baca_skenario(berkas):
@@ -51,7 +82,7 @@ def minta_kode():
         kode = input("Kode peserta (P01-P99): ").strip().upper()
         if kode_valid(kode):
             return kode
-        print("Pakai kode seperti P01, bukan nama.")
+        print("Kode = huruf P + 2 angka (P01-P99), bukan nama. Contoh: P09")
 
 
 def minta_jawaban(sk):
@@ -59,14 +90,21 @@ def minta_jawaban(sk):
     cetak(sk["situasi"])
     if sk["pesan"]:
         cetak("Pesan  : " + sk["pesan"])
-    print("Alamat :", sk["alamat"])
+    print("Link   :", alamat_tampil(sk["alamat"]))
     while True:
-        j = input("1=aman 2=phishing 3=penipuan: ").strip().lower()
+        print("\nb=buka link  c=cek detail  |  1=aman 2=phishing 3=penipuan")
+        j = input("Pilih: ").strip().lower()
+        if j == "b":
+            buka_link(sk)
+            continue
+        if j == "c":
+            tampilkan_bagian("DETAIL", sk.get("detail"))
+            continue
         if j in PILIHAN:
             return PILIHAN[j]
         if j in PILIHAN.values():
             return j
-        print("Ketik 1, 2, atau 3.")
+        print("Ketik b, c, 1, 2, atau 3.")
 
 
 def nilai(jawaban, kunci):
@@ -133,6 +171,7 @@ def catat_log(kode, persen):
 def sesi(daftar):
     kode = minta_kode()
     jawaban = {}
+    print(PANDUAN)
     for sk in daftar:
         jawaban[sk["id"]] = minta_jawaban(sk)
     persen = hitung_skor(daftar, jawaban)
