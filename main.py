@@ -308,6 +308,15 @@ def sesi(daftar):
     persen = hitung_skor(daftar, jawaban)
     beri_feedback(persen, daftar, jawaban, tanda)
     catat_log(kode, persen, daftar, tanda)
+    jeda()
+
+
+def rekap_tanda(teks):
+    """"1|1|3" -> "tanda 1 (2x), tanda 3 (1x)"."""
+    if teks == "-":
+        return "-"
+    nomor = teks.split("|")
+    return ", ".join(f"tanda {n} ({nomor.count(n)}x)" for n in sorted(set(nomor)))
 
 
 def lihat_log():
@@ -329,7 +338,7 @@ def lihat_log():
         print("| {:<4} | {:<4} | {:<15} | {:<8} | {:<7} |"
               .format(*kolom[:5]))
         if nomor:
-            print("|   terlewat:", kolom[5])
+            print("    terlewat:", rekap_tanda(kolom[5]))
         if nomor == 0:
             print(garis)
     print(garis)
