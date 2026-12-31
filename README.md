@@ -16,9 +16,26 @@ Link di skenario tidak bisa diklik dengan sengaja. Ketik `b` untuk membukanya se
 ```
 Kode pesertamu: P01
 
---- K2 Klaim kuota gratis ---
-Link   : klaim-kuota-100gb.top/hadiah
+======================================================================
+ SOAL 2 DARI 7: KLAIM KUOTA GRATIS
+======================================================================
 
+SITUASI
+Pagi-pagi ada SMS masuk soal hadiah kuota.
+
+PESAN MASUK
++62 812-0000-0000: SELAMAT! Nomor Anda terpilih mendapat kuota 100 GB
+dari Promo Kuota Ceria. Klaim sebelum 10 menit atau hadiah hangus:
+
+LINK : klaim-kuota-100gb.top/hadiah
+Ketik b = buka link, c = cek detail
+
+[LANGKAH 1] Tanda bahaya apa yang kamu lihat?
+  1) Tawaran terlalu menggiurkan / harga jauh di bawah pasar
+  2) Diminta transfer duluan atau membayar biaya awal
+  3) Tautan, domain, atau aplikasi tidak resmi
+  4) Mengaku pihak resmi atau kenalan, tidak bisa dibuktikan
+  5) Diminta data pribadi atau didesak segera konfirmasi
 Tandai (mis. 1,3 / Enter=tidak ada / b / c): b
 
   +-- BROWSER SIMULASI
