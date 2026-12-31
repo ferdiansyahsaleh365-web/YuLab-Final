@@ -17,10 +17,22 @@ SARAN = {
 }
 
 
+# nomor tanda: (nama, bobot risiko) sesuai proposal
+INDIKATOR = {
+    "1": ("Tawaran terlalu menggiurkan / harga jauh di bawah pasar", 2),
+    "2": ("Diminta transfer duluan atau membayar biaya awal", 4),
+    "3": ("Tautan, domain, atau aplikasi tidak resmi", 3),
+    "4": ("Mengaku pihak resmi atau kenalan, tidak bisa dibuktikan", 2),
+    "5": ("Diminta data pribadi atau didesak segera konfirmasi", 2),
+}
+
+
 PANDUAN = """
 Cara main: baca kasusnya, selidiki dulu, baru jawab.
   b = buka link (simulasi di layar ini, bukan website asli)
   c = cek detail pengirim dan alamat
+Langkah: 1) tandai tanda bahaya (contoh 1,3; Enter jika tidak ada)
+         2) putuskan jenis kasusnya:
   1 = aman     : tidak ada yang mencurigakan
   2 = phishing : mengincar akunmu (password, OTP, data login)
   3 = penipuan : mengincar uangmu lewat tawaran atau janji palsu
@@ -64,8 +76,12 @@ def baca_skenario(berkas):
                         raise ValueError
                     if baris["jawaban"] not in SARAN or int(baris["bobot"]) < 1:
                         raise ValueError
+                    kunci = baca_tanda(baris["tanda"].replace("|", " "))
+                    if kunci is None:
+                        raise ValueError
+                    baris["kunci"] = kunci
                     daftar.append(baris)
-                except (KeyError, ValueError, TypeError):
+                except (KeyError, ValueError, TypeError, AttributeError):
                     print("Baris", nomor, "dilewati (data rusak).")
     except (OSError, UnicodeDecodeError, csv.Error) as galat:
         print("Berkas skenario tidak bisa dibaca:", galat)
@@ -92,23 +108,62 @@ def buat_kode():
     return f"P{terbesar + 1:02d}"
 
 
+def baca_tanda(teks):
+    """"1,3" -> {"1", "3"}. None jika ada isian di luar 1-5."""
+    pilih = set(teks.replace(",", " ").split())
+    return pilih if pilih <= set(INDIKATOR) else None
+
+
+def risiko(kunci):
+    """Skor risiko skenario dan kategorinya."""
+    skor = sum(INDIKATOR[n][1] for n in kunci)
+    if skor >= 6:
+        return skor, "TINGGI"
+    if skor >= 3:
+        return skor, "SEDANG"
+    return skor, "RENDAH"
+
+
+def bantu_selidiki(masukan, sk):
+    """Layani b dan c. True jika masukan sudah ditangani."""
+    if masukan == "b":
+        buka_link(sk)
+    elif masukan == "c":
+        tampilkan_bagian("DETAIL", sk.get("detail"))
+    else:
+        return False
+    return True
+
+
+def minta_tanda(sk):
+    print("\nTanda bahaya:")
+    for nomor, (nama, _) in INDIKATOR.items():
+        print(f"  {nomor}) {nama}")
+    while True:
+        masukan = input("Tandai (mis. 1,3 / Enter=tidak ada / b / c): ")
+        masukan = masukan.strip().lower()
+        if bantu_selidiki(masukan, sk):
+            continue
+        tanda = baca_tanda(masukan)
+        if tanda is not None:
+            return tanda
+        print("Pilih nomor 1-5, pisahkan dengan koma.")
+
+
 def minta_jawaban(sk):
     print("\n---", sk["id"], sk["judul"], "---")
     cetak(sk["situasi"])
     if sk["pesan"]:
         cetak("Pesan  : " + sk["pesan"])
     print("Link   :", alamat_tampil(sk["alamat"]))
+    tanda = minta_tanda(sk)
     while True:
         print("\nb=buka link  c=cek detail  |  1=aman 2=phishing 3=penipuan")
         j = input("Pilih: ").strip().lower()
-        if j == "b":
-            buka_link(sk)
-            continue
-        if j == "c":
-            tampilkan_bagian("DETAIL", sk.get("detail"))
+        if bantu_selidiki(j, sk):
             continue
         if j in PILIHAN:
-            return PILIHAN[j]
+            return PILIHAN[j], tanda
         print("Ketik b, c, 1, 2, atau 3.")
 
 
@@ -144,30 +199,58 @@ def ringkas(persen):
     return total, "PERLU PERBAIKAN", lemah
 
 
-def beri_feedback(persen, daftar, jawaban):
+def deteksi(daftar, tanda):
+    """Persen bobot tanda yang ditemukan, dan nomor tanda terlewat."""
+    total, kena, terlewat = 0, 0, []
+    for sk in daftar:
+        total += risiko(sk["kunci"])[0]
+        kena += risiko(sk["kunci"] & tanda[sk["id"]])[0]
+        terlewat += sorted(sk["kunci"] - tanda[sk["id"]])
+    return (round(kena / total * 100) if total else 100), sorted(terlewat)
+
+
+def daftar_nama(nomor):
+    return ", ".join(f"{n}) {INDIKATOR[n][0]}" for n in sorted(nomor))
+
+
+def beri_feedback(persen, daftar, jawaban, tanda):
     total, kategori, lemah = ringkas(persen)
     print("\nSkor total :", total, "-", kategori)
-    if lemah == "-":
-        cetak("Semua kasus tepat. Tetap periksa alamat sebelum mengisi data.")
-        return
-    print("Terlemah   :", lemah, f"{persen[lemah]}%")
+    print("Tanda ditemukan:", f"{deteksi(daftar, tanda)[0]}%")
+    if lemah != "-":
+        print("Terlemah   :", lemah, f"{persen[lemah]}%")
+    sempurna = True
     for sk in daftar:
-        kunci = sk["jawaban"]
-        if jawaban[sk["id"]] != kunci:
-            print(f"\n{sk['id']}: kamu jawab {jawaban[sk['id']]}, seharusnya {kunci}")
-            cetak("Alasan: " + sk["alasan"])
-            cetak("Saran : " + SARAN[kunci])
+        kunci, benar = sk["kunci"], sk["jawaban"]
+        jawab, pilih = jawaban[sk["id"]], tanda[sk["id"]]
+        if jawab == benar and pilih == kunci:
+            continue
+        sempurna = False
+        skor, level = risiko(kunci)
+        print(f"\n{sk['id']}: kamu jawab {jawab}, seharusnya {benar}")
+        print(f"Risiko kasus: {skor} ({level})")
+        if kunci - pilih:
+            cetak("Terlewat   : " + daftar_nama(kunci - pilih))
+        if pilih - kunci:
+            cetak("Salah tanda: " + daftar_nama(pilih - kunci))
+        cetak("Alasan: " + sk["alasan"])
+        cetak("Saran : " + SARAN[benar])
+    if sempurna:
+        cetak("Semua tepat. Tetap periksa alamat sebelum mengisi data.")
 
 
-def catat_log(kode, persen):
+def catat_log(kode, persen, daftar, tanda):
     """Tulis hasil anonim, lalu batasi izin berkas (chmod 640)."""
     try:
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
         baru = not os.path.exists(LOG) or os.path.getsize(LOG) == 0
+        persen_tanda, terlewat = deteksi(daftar, tanda)
+        isi = [kode, *map(str, ringkas(persen)), str(persen_tanda),
+               "|".join(terlewat) or "-"]
         with open(LOG, "a", encoding="utf-8") as f:
             if baru:
-                f.write("kode;skor;kategori;terlemah\n")
-            f.write(";".join([kode, *map(str, ringkas(persen))]) + "\n")
+                f.write("kode;skor;kategori;terlemah;deteksi;terlewat\n")
+            f.write(";".join(isi) + "\n")
         os.chmod(LOG, 0o640)
     except OSError as galat:
         print("Log gagal ditulis:", galat)
@@ -178,13 +261,13 @@ def sesi(daftar):
     if kode is None:
         return
     print("\nKode pesertamu:", kode)
-    jawaban = {}
+    jawaban, tanda = {}, {}
     print(PANDUAN)
     for sk in daftar:
-        jawaban[sk["id"]] = minta_jawaban(sk)
+        jawaban[sk["id"]], tanda[sk["id"]] = minta_jawaban(sk)
     persen = hitung_skor(daftar, jawaban)
-    beri_feedback(persen, daftar, jawaban)
-    catat_log(kode, persen)
+    beri_feedback(persen, daftar, jawaban, tanda)
+    catat_log(kode, persen, daftar, tanda)
 
 
 def lihat_log():
@@ -198,12 +281,15 @@ def lihat_log():
     if len(baris) < 2:
         print("Belum ada hasil.")
         return
-    garis = "+------+------+-----------------+----------+"
+    garis = "+------+------+-----------------+----------+---------+"
     print(garis)
     for nomor, kolom in enumerate(baris):
-        if len(kolom) != 4:
+        if len(kolom) != 6:
             continue
-        print("| {:<4} | {:<4} | {:<15} | {:<8} |".format(*kolom))
+        print("| {:<4} | {:<4} | {:<15} | {:<8} | {:<7} |"
+              .format(*kolom[:5]))
+        if nomor:
+            print("|   terlewat:", kolom[5])
         if nomor == 0:
             print(garis)
     print(garis)

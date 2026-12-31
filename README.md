@@ -19,8 +19,7 @@ Kode pesertamu: P01
 --- K2 Klaim kuota gratis ---
 Link   : klaim-kuota-100gb.top/hadiah
 
-b=buka link  c=cek detail  |  1=aman 2=phishing 3=penipuan
-Pilih: b
+Tandai (mis. 1,3 / Enter=tidak ada / b / c): b
 
   +-- BROWSER SIMULASI
   | klaim-kuota-100gb.top/hadiah
@@ -30,7 +29,9 @@ Pilih: b
   | Masukkan kode OTP dari SMS: [______]
   | Tombol: [ KLAIM SEKARANG ] sisa waktu 09:59
   +--
+Tandai (mis. 1,3 / Enter=tidak ada / b / c): 1,3,5
 ```
+Setiap kasus: tandai tanda bahaya 1-5 dulu, lalu putuskan aman, phishing, atau penipuan.
 
 ## Integrasi Linux
 ```bash

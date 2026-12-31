@@ -5,7 +5,13 @@ LULUS - semua 'aman' = 33
 LULUS - baris rusak dilewati
 LULUS - berkas hilang tidak crash
 LULUS - semua jawaban salah dijelaskan
+LULUS - batas risiko 2/3/6
+LULUS - aman skor RENDAH, ancaman minimal 3
+LULUS - tanda ganda dihitung sekali
+LULUS - tanda 7 dan 'dua' ditolak
+LULUS - semua tanda benar = 100%
+LULUS - tanpa tanda = 0%
 LULUS - log belum ada: kode P01
 LULUS - kode lanjut dari nomor terbesar
 LULUS - b dan c tampil, lalu jawaban diterima
-10/10 lulus
+16/16 lulus

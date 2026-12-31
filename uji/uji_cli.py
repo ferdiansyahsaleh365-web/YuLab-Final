@@ -43,19 +43,35 @@ hasil = [
     uji("baris rusak dilewati", diam(main.baca_skenario, rusak)[0] == []),
     uji("berkas hilang tidak crash", diam(main.baca_skenario, kosong)[0] == []),
 ]
-teks = diam(main.beri_feedback, main.hitung_skor(daftar, aman), daftar, aman)[1]
-hasil.append(uji("semua jawaban salah dijelaskan",
-                 all(f"{s['id']}: kamu jawab" in teks
-                     for s in daftar if s["jawaban"] != "aman")))
+kunci = {x["id"]: x["kunci"] for x in daftar}
+nihil = {x["id"]: set() for x in daftar}
+teks = diam(main.beri_feedback, main.hitung_skor(daftar, aman), daftar,
+            aman, nihil)[1]
+hasil += [
+    uji("semua jawaban salah dijelaskan",
+        all(f"{s['id']}: kamu jawab" in teks
+            for s in daftar if s["jawaban"] != "aman")),
+    uji("batas risiko 2/3/6",
+        [main.risiko(k)[1] for k in ({"1"}, {"3"}, {"1", "2"})]
+        == ["RENDAH", "SEDANG", "TINGGI"]),
+    uji("aman skor RENDAH, ancaman minimal 3",
+        all((main.risiko(x["kunci"])[0] < 3) == (x["jawaban"] == "aman")
+            for x in daftar)),
+    uji("tanda ganda dihitung sekali", main.baca_tanda("1,1") == {"1"}),
+    uji("tanda 7 dan 'dua' ditolak",
+        main.baca_tanda("7") is None and main.baca_tanda("dua") is None),
+    uji("semua tanda benar = 100%", main.deteksi(daftar, kunci) == (100, [])),
+    uji("tanpa tanda = 0%", main.deteksi(daftar, nihil)[0] == 0),
+]
 main.LOG = os.path.join(tempfile.mkdtemp(), "log.csv")
 hasil.append(uji("log belum ada: kode P01", main.buat_kode() == "P01"))
 with open(main.LOG, "w", encoding="utf-8") as f:
     f.write("kode;skor;kategori;terlemah\nP07;50;CUKUP;aman\nP02;9;x;y\n")
 hasil.append(uji("kode lanjut dari nomor terbesar", main.buat_kode() == "P08"))
-ketikan = iter(["b", "c", "2"])
+ketikan = iter(["b", "c", "9", "1,3", "2"])
 main.input = lambda pesan="": next(ketikan)
 jawab, layar = diam(main.minta_jawaban, daftar[1])
 hasil.append(uji("b dan c tampil, lalu jawaban diterima",
-                 jawab == "phishing" and "BROWSER SIMULASI" in layar
+                 jawab == ("phishing", {"1", "3"}) and "BROWSER SIMULASI" in layar
                  and "DETAIL" in layar))
 print(f"{sum(hasil)}/{len(hasil)} lulus")
