@@ -67,7 +67,7 @@ hasil += [
 main.LOG = os.path.join(tempfile.mkdtemp(), "log.csv")
 hasil.append(uji("log belum ada: kode P01", main.buat_kode() == "P01"))
 with open(main.LOG, "w", encoding="utf-8") as f:
-    f.write("kode;skor;kategori;terlemah\nP07;50;CUKUP;aman\nP02;9;x;y\n")
+    f.write("kode,skor,kategori,terlemah\nP07,50,CUKUP,aman\nP02,9,x,y\n")
 hasil.append(uji("kode lanjut dari nomor terbesar", main.buat_kode() == "P08"))
 ketikan = iter(["b", "c", "9", "1,3", "2"])
 main.input = lambda pesan="": next(ketikan)

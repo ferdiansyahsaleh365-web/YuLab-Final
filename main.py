@@ -10,6 +10,9 @@ import textwrap
 AKAR = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(AKAR, "data", "skenario.csv")
 LOG = os.path.join(AKAR, "log", "hasil_uji.csv")
+JUDUL_LOG = ("Kode Peserta,Skor (0-100),Kategori Hasil,"
+             "Jenis Kasus Terlemah,Tanda Bahaya Ditemukan,"
+             "Tanda Bahaya Terlewat (berapa kali)")
 PILIHAN = {"1": "aman", "2": "phishing", "3": "penipuan"}  # dictionary
 SARAN = {
     "aman": "Cek alamat dan sumbernya dulu, jangan langsung curiga.",
@@ -111,7 +114,7 @@ def buat_kode():
     try:
         with open(LOG, encoding="utf-8") as f:
             for baris in f:
-                kode = baris.split(";")[0]
+                kode = baris.split(",")[0]
                 if kode[:1] == "P" and kode[1:].isdecimal():
                     terbesar = max(terbesar, int(kode[1:]))
     except FileNotFoundError:
@@ -274,18 +277,34 @@ def beri_feedback(persen, daftar, jawaban, tanda):
         cetak("\nSemua keputusan tepat. Tetap periksa sebelum mengisi data.")
 
 
+# nama singkat tanda untuk isi log (tanpa koma)
+NAMA_SINGKAT = {
+    "1": "tawaran menggiurkan",
+    "2": "minta bayar",
+    "3": "link tidak resmi",
+    "4": "identitas meragukan",
+    "5": "minta data/desakan",
+}
+
+
+def rekap_tanda(nomor):
+    """["1", "1", "3"] -> "tawaran menggiurkan 2x + link tidak resmi 1x"."""
+    return " + ".join(f"{NAMA_SINGKAT[n]} {nomor.count(n)}x"
+                      for n in sorted(set(nomor))) or "tidak ada"
+
+
 def catat_log(kode, persen, daftar, tanda):
     """Tulis hasil anonim, lalu batasi izin berkas (chmod 640)."""
     try:
         os.makedirs(os.path.dirname(LOG), exist_ok=True)
         baru = not os.path.exists(LOG) or os.path.getsize(LOG) == 0
         persen_tanda, terlewat = deteksi(daftar, tanda)
-        isi = [kode, *map(str, ringkas(persen)), str(persen_tanda),
-               "|".join(terlewat) or "-"]
+        isi = [kode, *map(str, ringkas(persen)), f"{persen_tanda}%",
+               rekap_tanda(terlewat)]
         with open(LOG, "a", encoding="utf-8") as f:
             if baru:
-                f.write("kode;skor;kategori;terlemah;deteksi;terlewat\n")
-            f.write(";".join(isi) + "\n")
+                f.write(JUDUL_LOG + "\n")
+            f.write(",".join(isi) + "\n")
         os.chmod(LOG, 0o640)
     except OSError as galat:
         print("Log gagal ditulis:", galat)
@@ -312,19 +331,11 @@ def sesi(daftar):
     jeda()
 
 
-def rekap_tanda(teks):
-    """"1|1|3" -> "tanda 1 (2x), tanda 3 (1x)"."""
-    if teks == "-":
-        return "-"
-    nomor = teks.split("|")
-    return ", ".join(f"tanda {n} ({nomor.count(n)}x)" for n in sorted(set(nomor)))
-
-
 def lihat_log():
     """Tampilkan isi log sebagai tabel rapi. Berkasnya tidak diubah."""
     try:
         with open(LOG, encoding="utf-8") as f:
-            baris = [b.split(";") for b in f.read().splitlines() if b]
+            baris = [b.split(",") for b in f.read().splitlines() if b]
     except (OSError, UnicodeDecodeError) as galat:
         print("Log belum bisa dibaca:", galat)
         return
@@ -336,10 +347,12 @@ def lihat_log():
     for nomor, kolom in enumerate(baris):
         if len(kolom) != 6:
             continue
+        if nomor == 0:  # judul pendek agar muat di terminal
+            kolom = ["Kode", "Skor", "Kategori", "Terlemah", "Tanda", ""]
         print("| {:<4} | {:<4} | {:<15} | {:<8} | {:<7} |"
               .format(*kolom[:5]))
         if nomor:
-            print("    terlewat:", rekap_tanda(kolom[5]))
+            cetak("    Terlewat: " + kolom[5])
         if nomor == 0:
             print(garis)
     print(garis)
