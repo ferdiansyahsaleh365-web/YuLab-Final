@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Tools{% endblock %}
+{% block kepala %}<script src="{{ url_for('static', filename='js/pandu.js') }}" defer></script>{% endblock %}
 {% block isi %}
 {% set ikon = {
   'virustotal': '<path d="M20 4l14 5v10c0 9-6 16-14 19C12 35 6 28 6 19V9z"/><path d="M14 20l4 4 8-9"/>',
