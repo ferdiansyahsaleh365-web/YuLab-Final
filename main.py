@@ -4,6 +4,7 @@ import csv
 import hashlib
 import os
 import stat
+import sys
 import textwrap
 
 AKAR = os.path.dirname(os.path.abspath(__file__))
@@ -41,6 +42,22 @@ Alamat di game ini fiktif, jangan disalin ke browser."""
 
 def cetak(teks):
     print(textwrap.fill(teks, 70))
+
+
+def bersihkan_layar():
+    """Kosongkan layar agar satu soal tampil sendiri."""
+    if sys.stdout.isatty():
+        os.system("cls" if os.name == "nt" else "clear")
+
+
+def judul_bagian(teks):
+    print("\n" + "=" * 70)
+    print(" " + teks.upper())
+    print("=" * 70)
+
+
+def jeda():
+    input("\nTekan Enter untuk lanjut...")
 
 
 def alamat_tampil(alamat):
@@ -136,7 +153,7 @@ def bantu_selidiki(masukan, sk):
 
 
 def minta_tanda(sk):
-    print("\nTanda bahaya:")
+    print("\n[LANGKAH 1] Tanda bahaya apa yang kamu lihat?")
     for nomor, (nama, _) in INDIKATOR.items():
         print(f"  {nomor}) {nama}")
     while True:
@@ -150,15 +167,19 @@ def minta_tanda(sk):
         print("Pilih nomor 1-5, pisahkan dengan koma.")
 
 
-def minta_jawaban(sk):
-    print("\n---", sk["id"], sk["judul"], "---")
+def minta_jawaban(sk, nomor=1, jumlah=1):
+    judul_bagian(f"Soal {nomor} dari {jumlah}: {sk['judul']}")
+    print("\nSITUASI")
     cetak(sk["situasi"])
     if sk["pesan"]:
-        cetak("Pesan  : " + sk["pesan"])
-    print("Link   :", alamat_tampil(sk["alamat"]))
+        print("\nPESAN MASUK")
+        cetak(sk["pesan"])
+    print("\nLINK :", alamat_tampil(sk["alamat"]))
+    print("Ketik b = buka link, c = cek detail")
     tanda = minta_tanda(sk)
     while True:
-        print("\nb=buka link  c=cek detail  |  1=aman 2=phishing 3=penipuan")
+        print("\n[LANGKAH 2] Keputusanmu?")
+        print("  1 = aman    2 = phishing    3 = penipuan    (b / c)")
         j = input("Pilih: ").strip().lower()
         if bantu_selidiki(j, sk):
             continue
@@ -209,30 +230,45 @@ def deteksi(daftar, tanda):
     return (round(kena / total * 100) if total else 100), sorted(terlewat)
 
 
-def daftar_nama(nomor):
-    return ", ".join(f"{n}) {INDIKATOR[n][0]}" for n in sorted(nomor))
+def cetak_tanda(label, nomor):
+    """Satu tanda per baris agar mudah dibaca."""
+    if nomor:
+        print(label)
+        for n in sorted(nomor):
+            print(f"  {n}) {INDIKATOR[n][0]}")
 
 
 def beri_feedback(persen, daftar, jawaban, tanda):
     total, kategori, lemah = ringkas(persen)
-    print("\nSkor total :", total, "-", kategori)
+    judul_bagian("Hasil kamu")
+    print("Skor total :", total, "-", kategori)
     print("Tanda ditemukan:", f"{deteksi(daftar, tanda)[0]}%")
     if lemah != "-":
         print("Terlemah   :", lemah, f"{persen[lemah]}%")
+    print("\n  Soal | Jawabanmu | Kunci     | Hasil")
+    print("  -----+-----------+-----------+------")
+    for sk in daftar:
+        jawab, benar = jawaban[sk["id"]], sk["jawaban"]
+        print("  {:<4} | {:<9} | {:<9} | {}".format(
+            sk["id"], jawab, benar, "BENAR" if jawab == benar else "SALAH"))
     sempurna = True
     for sk in daftar:
         kunci, benar = sk["kunci"], sk["jawaban"]
         jawab, pilih = jawaban[sk["id"]], tanda[sk["id"]]
         if jawab == benar and pilih == kunci:
             continue
+        if sempurna:
+            judul_bagian("Pembahasan")
         sempurna = False
         skor, level = risiko(kunci)
-        print(f"\n{sk['id']}: kamu jawab {jawab}, seharusnya {benar}")
+        print("\n" + "-" * 70)
+        if jawab == benar:
+            print(f"{sk['id']}: jawaban BENAR ({benar}), tandanya belum pas")
+        else:
+            print(f"{sk['id']}: SALAH, kamu jawab {jawab}, seharusnya {benar}")
         print(f"Risiko kasus: {skor} ({level})")
-        if kunci - pilih:
-            cetak("Terlewat   : " + daftar_nama(kunci - pilih))
-        if pilih - kunci:
-            cetak("Salah tanda: " + daftar_nama(pilih - kunci))
+        cetak_tanda("Tanda yang terlewat:", kunci - pilih)
+        cetak_tanda("Tanda yang keliru dipilih:", pilih - kunci)
         cetak("Alasan: " + sk["alasan"])
         cetak("Saran : " + SARAN[benar])
     if sempurna:
@@ -263,8 +299,12 @@ def sesi(daftar):
     print("\nKode pesertamu:", kode)
     jawaban, tanda = {}, {}
     print(PANDUAN)
-    for sk in daftar:
-        jawaban[sk["id"]], tanda[sk["id"]] = minta_jawaban(sk)
+    jeda()
+    for nomor, sk in enumerate(daftar, start=1):
+        bersihkan_layar()
+        jawaban[sk["id"]], tanda[sk["id"]] = minta_jawaban(
+            sk, nomor, len(daftar))
+    bersihkan_layar()
     persen = hitung_skor(daftar, jawaban)
     beri_feedback(persen, daftar, jawaban, tanda)
     catat_log(kode, persen, daftar, tanda)
