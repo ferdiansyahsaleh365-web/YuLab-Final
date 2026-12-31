@@ -67,7 +67,7 @@ cek("menu Tools ada, CLI Tool tidak", ">Tools</a>" in ambil("/")[1] and "CLI Too
 # logo Jalur YL dan favicon
 _b = ambil("/")[1]
 cek("logo: SVG Jalur YL di menu dan footer, logo lama tidak dipakai", _b.count('class="logo-yulab"') == 2 and "yulab.png" not in _b and 'aria-label="YuLab"' in _b)
-cek("logo: halaman Tim memuat logo besar", ambil("/tim")[1].count('class="logo-yulab"') == 3)
+cek("logo: halaman Tim tanpa logo besar (hanya menu dan footer)", ambil("/tim")[1].count('class="logo-yulab"') == 2)
 _r = c.get("/static/img/rks.png")
 cek("logo prodi RKS: ada di footer semua halaman, halaman Tim, dan layar stand", _r.status_code == 200 and _r.data[:4] == b"\x89PNG"
     and all('img/rks.png' in ambil(u)[1] for u in ("/", "/tentang", "/game", "/tim", "/stand")) and 'alt="Program Studi Rekayasa Keamanan Siber"' in _b)
