@@ -49,7 +49,7 @@ teks = diam(main.beri_feedback, main.hitung_skor(daftar, aman), daftar,
             aman, nihil)[1]
 hasil += [
     uji("semua jawaban salah dijelaskan",
-        all(f"{s['id']}: kamu jawab" in teks
+        all(f"{s['id']}: SALAH" in teks
             for s in daftar if s["jawaban"] != "aman")),
     uji("batas risiko 2/3/6",
         [main.risiko(k)[1] for k in ({"1"}, {"3"}, {"1", "2"})]
