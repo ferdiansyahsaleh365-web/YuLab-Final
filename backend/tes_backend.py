@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tes otomatis back end. Jalankan dari folder utama:  python3 backend/tes_backend.py
 Layanan luar (VirusTotal, WHOIS) dipalsukan, jadi tidak butuh internet dan tidak memakai key asli."""
+import base64
 import os
 import sys
 import tempfile
@@ -329,7 +330,7 @@ cek("css: bagian kuis dan hasil kuis sudah dibuang", all(x not in _css for x in 
 
 # ===== Game "Detektif Website" =====
 import re as _re, stat as _stat, subprocess as _sp
-from ide.game import TEKA_TEKI, KEPUTUSAN, JENIS_TANDA
+from ide.game import TEKA_TEKI, KEPUTUSAN, LEVEL, JENIS_TANDA
 
 
 def _materi_valid(bab, sub):
@@ -713,6 +714,7 @@ cek("analisis-stand.sh: bagian game ikut dihitung, sama dengan statistik admin",
     and f"Rata-rata kejelasan      : {_st_g['rata_kejelasan']}" in _sk and f"({_st_g['persen_bukti']}%)" in _sk
     and f"({_st_g['persen_alasan']}%)" in _sk and f"Pengunjung (ID unik)     : {_st_g['pengunjung']}" in _sk)
 # ===== Game Human Firewall Challenge =====
+import random as _acak
 
 g.post("/mulai-ulang", data={"_t": tg})
 cek("mulai ulang: permainan dihapus, papan skor tetap", g.get("/game/main").status_code == 302 and len(papan_skor.teratas(10)) == 4)
@@ -780,6 +782,7 @@ cek("analisis-stand.sh: angka sama dengan statistik admin untuk log contoh", "Bu
     and "kuota-gratis" not in _sk2.split("bikin tertipu:")[1].split("---")[0])
 
 # ===== Admin: hak akses berbeda dengan pengunjung =====
+import tarfile as _tar
 from werkzeug.security import generate_password_hash
 from backend import statistik
 PASS_ADMIN = "uji-admin-stand-2026"
@@ -1085,6 +1088,23 @@ cek("ekspor: ID asli (user-xxxxxx) tidak ada di hasil, aksi admin dan baris rusa
     "user-" not in _teks_x and "admin" not in _teks_x and "rusak" not in _teks_x)
 cek("ekspor: ringkasan per peserta (kasus tepat, skor akhir, penilaian)", _ring["P01"]["kasus_tepat"] == "1" and _ring["P01"]["skor_akhir"] == "100"
     and _ring["P01"]["selesai_game"] == "1" and _ring["P02"]["kejelasan_1_5"] == "4" and _ring["P02"]["level"] == "")
+# Profil Detektif di halaman Akunku
+u9, tu9 = _klien()
+u9.post("/akun/daftar", data={"_t": tu9, "username": "profil_uji", "password": "rahasia-123", "ulangi": "rahasia-123"})
+tu9 = _sesi(u9)["csrf"]; _id9 = _sesi(u9)["akun"]
+cek("profil: akun baru belum punya data", "Belum ada data" in u9.get("/akun").get_data(as_text=True))
+_tulis_asli = logger.tulis_log; logger.tulis_log = lambda *a, **k: None
+u9.post("/game/mulai", data={"_t": tu9, "level": "mudah"})
+for _ in range(2): u9.post("/game/jawab", data={"_t": tu9, "keputusan": "aman"}); u9.post("/game/lanjut", data={"_t": tu9})
+u9.post("/game/lanjut", data={"_t": tu9})
+_st = _akun_modul.statistik(_id9)
+cek("profil: permainan selesai tercatat sekali, bukti terhitung per jenis", _st["main"] == 1 and _st["jenis"]
+    and all(k == 0 and m > 0 for k, m in _st["jenis"].values()))
+h = u9.get("/akun").get_data(as_text=True)
+cek("profil: halaman Akunku menampilkan ringkasan dan profil", "Profil Detektif" in h and "Perlu dilatih" in h)
+u9.post("/akun/hapus-riwayat", data={"_t": tu9})
+cek("profil: hapus riwayat mengosongkan data", _akun_modul.statistik(_id9)["main"] == 0)
+logger.tulis_log = _tulis_asli
 os.unlink(tmp.name)
 print("\nSEMUA TES LULUS" if not gagal else f"\n{len(gagal)} TES GAGAL: {gagal}")
 sys.exit(1 if gagal else 0)

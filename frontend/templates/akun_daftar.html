@@ -5,6 +5,7 @@
  <div class="kartu-akun">
   <h1>Daftar akun</h1>
   <p class="redup">Silahkeun Daftar masszzehh mbaaeeee :3</p>
+  <p class="meta">Kalau main sambil masuk akun, skor dan bukti yang kamu temukan disimpan untuk halaman Akunku. Bisa dihapus kapan saja.</p>
   {% if galat %}<p class="pesan galat" role="alert">{{ galat }}</p>{% endif %}
   <form method="post" action="{{ url_for('akun_daftar') }}" class="form">
     <input type="hidden" name="_t" value="{{ csrf }}">

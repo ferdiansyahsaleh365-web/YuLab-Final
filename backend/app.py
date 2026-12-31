@@ -606,6 +606,9 @@ def game_lanjut():
             logger.tulis_log(pseudonim(), "game-selesai", f"level={state['level']} skor={rek['skor']} "
                                                          f"benar={rek['benar']}/{rek['total']} nyawa={rek['nyawa']} "
                                                          f"bukti={rek['bukti_ketemu']}/{rek['bukti_total']}")
+            a_ = akun_sekarang()
+            if a_:   # hanya pemain yang login yang riwayatnya disimpan
+                akun.simpan_riwayat(a_["id"], state["level"], rek["skor"], rek["persen"], state.get("jenis", {}))
             return redirect(url_for("game_selesai"))
     return redirect(url_for("game_main"))
 
@@ -743,7 +746,22 @@ def akun_profil():
         else:
             flash("Isi nama dulu.")
         return redirect(url_for("akun_profil"))
-    return render_template("akun_profil.html", a=a_)
+    st = akun.statistik(a_["id"])
+    # Profil Detektif: diurutkan dari yang paling sering lolos
+    profil = sorted(({"info": JENIS_TANDA[k], "ketemu": v[0], "muncul": v[1], "persen": 100 * v[0] // v[1]}
+                     for k, v in st["jenis"].items() if k in JENIS_TANDA and v[1]), key=lambda p: p["persen"])
+    return render_template("akun_profil.html", a=a_, st=st, profil=profil,
+                           pangkat_terbaik=game.pangkat(st["persen_terbaik"]) if st["main"] else None)
+
+
+@app.route("/akun/hapus-riwayat", methods=["POST"])
+def akun_hapus_riwayat():
+    a_ = akun_sekarang()
+    if not a_:
+        return redirect(url_for("akun_masuk"))
+    akun.hapus_riwayat(a_["id"])
+    flash("Riwayat permainan dihapus.")
+    return redirect(url_for("akun_profil"))
 
 
 @app.route("/akun/google")

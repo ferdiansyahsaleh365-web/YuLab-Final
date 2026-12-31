@@ -4,6 +4,35 @@
 <div class="sempit admin-masuk">
   <h1>Akunku</h1>
   <p>Masuk sebagai <strong>{{ a.nama }}</strong>. Skor yang kamu kirim ke papan skor tercatat dengan nama ini.</p>
+
+  <h2>Ringkasan</h2>
+  {% if st.main %}
+  <ul class="stat">
+    <li><span>Pangkat tertinggi</span><strong>{{ pangkat_terbaik.nama }}</strong></li>
+    <li><span>Skor terbaik</span><strong>{{ st.skor_terbaik|angka }}</strong></li>
+    <li><span>Permainan selesai</span><strong>{{ st.main }}</strong></li>
+  </ul>
+  <h2>Profil Detektif</h2>
+  <p class="meta">Seberapa sering kamu menemukan tiap jenis tanda bahaya. Yang paling sering lolos ada di atas.</p>
+  <ul class="profil">
+    {% for p in profil %}
+    <li><span>{{ p.info.ikon }} {{ p.info.nama }}</span><strong>{{ p.ketemu }}/{{ p.muncul }}</strong>
+      <progress value="{{ p.persen }}" max="100" aria-label="{{ p.info.nama }}: {{ p.persen }} persen"></progress></li>
+    {% endfor %}
+  </ul>
+  {% if profil and profil[0].persen < 100 %}
+  <p class="pesan">Perlu dilatih: <strong>{{ profil[0].info.nama }}</strong>. Contohnya: {{ profil[0].info.arti }}</p>
+  {% endif %}
+  <p class="meta">Angka ini hanya dari kasus yang kamu mainkan, bukan penilaian kepribadian.</p>
+  <form method="post" action="{{ url_for('akun_hapus_riwayat') }}">
+    <input type="hidden" name="_t" value="{{ csrf }}">
+    <button class="btn ghost kecil" type="submit">Hapus riwayat</button>
+  </form>
+  {% else %}
+  <p class="pesan">Belum ada data. Selesaikan satu permainan sambil masuk akun. <a href="{{ url_for('game_awal') }}">Mulai main</a></p>
+  {% endif %}
+
+  <h2>Pengaturan</h2>
   <form method="post" action="{{ url_for('akun_profil') }}" class="form">
     <input type="hidden" name="_t" value="{{ csrf }}">
     <label for="nama">Nama tampilan di papan skor</label>

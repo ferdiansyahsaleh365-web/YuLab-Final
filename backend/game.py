@@ -356,6 +356,13 @@ def jawab(state, keputusan, kiriman=(), telur=None, sekarang=None):
     state["terakhir"] = {"id": teka["id"], "pilihan": keputusan, "tepat": tepat, "nyaris": nyaris, "rincian": rincian,
                          "poin": rincian["total"], "detik": detik, "tanda": sorted(tanda.items()), "wajar": wajar,
                          "ketemu": ketemu, "penuh": penuh, "salah": salah, "jumlah_bukti": len(alasan), "telur": telur}
+    # untuk Profil Detektif: {jenis tanda: [ketemu, muncul]}. Bukti dengan dua jenis dihitung pada jenis pertamanya.
+    per_jenis = state.setdefault("jenis", {})
+    for bid, daftar in alasan.items():
+        if daftar:
+            angka = per_jenis.setdefault(daftar[0], [0, 0])
+            angka[0] += 1 if bid in tanda else 0
+            angka[1] += 1
     state["fase"] = "hasil"
     return state["terakhir"]
 

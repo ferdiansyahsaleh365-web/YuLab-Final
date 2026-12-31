@@ -11,6 +11,7 @@
 # Nama tampilan (dipakai di papan skor yang publik) dibuat acak "Pemain-xxxx" untuk akun Google, dan bisa
 # diganti pemain. Disaring oleh papan_skor.bersihkan_nama seperti nama papan skor biasa.
 
+import json
 import os
 import re
 import secrets
@@ -47,6 +48,14 @@ def _buka():
         password_hash TEXT,
         google_sub TEXT UNIQUE,
         nama TEXT NOT NULL,
+        dibuat TEXT NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS riwayat (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        akun_id INTEGER NOT NULL,
+        level TEXT NOT NULL,
+        skor INTEGER NOT NULL,
+        persen INTEGER NOT NULL,
+        jenis TEXT NOT NULL,
         dibuat TEXT NOT NULL)""")
     return db
 
@@ -118,3 +127,32 @@ def ganti_nama(akun_id, nama):
     with closing(_buka()) as db, db:
         n = db.execute("UPDATE akun SET nama = ? WHERE id = ?", (bersih, akun_id)).rowcount
     return bersih if n else None
+
+
+# ---------- Riwayat permainan (untuk halaman Akunku) ----------
+
+def simpan_riwayat(akun_id, level, skor, persen, jenis):
+    """Catat satu permainan yang sudah selesai. jenis: {jenis tanda: [ketemu, muncul]}."""
+    with closing(_buka()) as db, db:
+        db.execute("INSERT INTO riwayat (akun_id, level, skor, persen, jenis, dibuat) VALUES (?, ?, ?, ?, ?, ?)",
+                   (akun_id, str(level)[:10], int(skor), int(persen), json.dumps(jenis),
+                    datetime.now().strftime("%Y-%m-%d %H:%M")))
+
+
+def statistik(akun_id):
+    """{main, skor_terbaik, persen_terbaik, jenis: {jenis: [ketemu, muncul]}} dari semua permainan akun ini."""
+    with closing(_buka()) as db:
+        baris = db.execute("SELECT skor, persen, jenis FROM riwayat WHERE akun_id = ?", (akun_id,)).fetchall()
+    total = {}
+    for r in baris:
+        for nama, (ketemu, muncul) in json.loads(r["jenis"]).items():
+            angka = total.setdefault(nama, [0, 0])
+            angka[0] += ketemu
+            angka[1] += muncul
+    return {"main": len(baris), "skor_terbaik": max((r["skor"] for r in baris), default=0),
+            "persen_terbaik": max((r["persen"] for r in baris), default=0), "jenis": total}
+
+
+def hapus_riwayat(akun_id):
+    with closing(_buka()) as db, db:
+        db.execute("DELETE FROM riwayat WHERE akun_id = ?", (akun_id,))
