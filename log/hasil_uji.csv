@@ -1,1 +1,11 @@
 Kode Peserta,Skor (0-100),Kategori Hasil,Jenis Kasus Terlemah,Tanda Bahaya Ditemukan,Tanda Bahaya Terlewat (berapa kali)
+P01,78,CUKUP,phishing,30%,tawaran menggiurkan 1x + minta bayar 2x + link tidak resmi 4x + identitas meragukan 1x + minta data/desakan 2x
+P02,89,BAIK,phishing,52%,tawaran menggiurkan 2x + minta bayar 1x + link tidak resmi 1x + identitas meragukan 2x + minta data/desakan 2x
+P03,78,CUKUP,phishing,20%,tawaran menggiurkan 2x + minta bayar 2x + link tidak resmi 4x + identitas meragukan 1x + minta data/desakan 3x
+P04,77,CUKUP,aman,25%,tawaran menggiurkan 1x + minta bayar 2x + link tidak resmi 4x + identitas meragukan 2x + minta data/desakan 2x
+P05,69,CUKUP,phishing,30%,tawaran menggiurkan 1x + minta bayar 2x + link tidak resmi 2x + identitas meragukan 2x + minta data/desakan 4x
+P06,67,CUKUP,phishing,22%,tawaran menggiurkan 1x + minta bayar 2x + link tidak resmi 3x + identitas meragukan 2x + minta data/desakan 4x
+P07,72,CUKUP,phishing,25%,minta bayar 2x + link tidak resmi 4x + identitas meragukan 3x + minta data/desakan 2x
+P08,33,PERLU PERBAIKAN,penipuan,18%,tawaran menggiurkan 3x + minta bayar 1x + link tidak resmi 3x + identitas meragukan 3x + minta data/desakan 4x
+P09,48,PERLU PERBAIKAN,penipuan,10%,tawaran menggiurkan 3x + minta bayar 1x + link tidak resmi 4x + identitas meragukan 3x + minta data/desakan 4x
+P10,86,BAIK,phishing,35%,tawaran menggiurkan 1x + minta bayar 2x + link tidak resmi 2x + identitas meragukan 3x + minta data/desakan 2x
