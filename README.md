@@ -47,8 +47,24 @@ Tandai (mis. 1,3 / Enter=tidak ada / b / c): b
   | Tombol: [ KLAIM SEKARANG ] sisa waktu 09:59
   +--
 Tandai (mis. 1,3 / Enter=tidak ada / b / c): 1,3,5
+
+[LANGKAH 2] Keputusanmu?
+  1 = aman    2 = phishing    3 = penipuan    (b / c)
+Pilih: 2
+
+======================================================================
+ K2 KLAIM KUOTA GRATIS: BENAR
+======================================================================
+Jawabanmu: phishing   Seharusnya: phishing
+Tingkat risiko kasus: TINGGI
+
+Kenapa: Ini phishing: yang diincar kode OTP-mu supaya pelaku bisa
+masuk ke akunmu. Operator asli tidak pernah meminta OTP lewat halaman
+web, dan hadiah dari undian yang tidak kamu ikuti hampir pasti umpan.
+
+Ingat: Jangan isi password/OTP dari tautan. Buka situs resmi sendiri.
 ```
-Setiap kasus: tandai tanda bahaya 1-5 dulu, lalu putuskan aman, phishing, atau penipuan.
+Setiap kasus: tandai tanda bahaya 1-5 dulu, lalu putuskan aman, phishing, atau penipuan. Pembahasan muncul setelah tiap soal, ringkasan di akhir.
 
 ## Integrasi Linux
 ```bash

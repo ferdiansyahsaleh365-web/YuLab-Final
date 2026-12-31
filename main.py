@@ -238,41 +238,40 @@ def cetak_tanda(label, nomor):
             print(f"  {n}) {INDIKATOR[n][0]}")
 
 
+def feedback_soal(sk, jawab, pilih):
+    """Pembahasan singkat, langsung setelah satu soal dijawab."""
+    kunci, benar = sk["kunci"], sk["jawaban"]
+    status = "BENAR" if jawab == benar else "BELUM TEPAT"
+    judul_bagian(f"{sk['id']} {sk['judul']}: {status}")
+    print(f"Jawabanmu: {jawab}   Seharusnya: {benar}")
+    print("Tingkat risiko kasus:", risiko(kunci)[1])
+    print()
+    cetak("Kenapa: " + sk["alasan"])
+    cetak_tanda("\nTanda bahaya yang terlewat:", kunci - pilih)
+    cetak_tanda("\nSebenarnya bukan tanda bahaya di kasus ini:", pilih - kunci)
+    print()
+    cetak("Ingat: " + SARAN[benar])
+
+
 def beri_feedback(persen, daftar, jawaban, tanda):
+    """Ringkasan akhir sesi."""
     total, kategori, lemah = ringkas(persen)
+    tepat = sum(jawaban[sk["id"]] == sk["jawaban"] for sk in daftar)
     judul_bagian("Hasil kamu")
-    print("Skor total :", total, "-", kategori)
-    print("Tanda ditemukan:", f"{deteksi(daftar, tanda)[0]}%")
-    if lemah != "-":
-        print("Terlemah   :", lemah, f"{persen[lemah]}%")
+    print("Skor total      :", total, "-", kategori)
+    print("Keputusan tepat :", tepat, "dari", len(daftar))
+    print("Tanda ditemukan :", f"{deteksi(daftar, tanda)[0]}%")
     print("\n  Soal | Jawabanmu | Kunci     | Hasil")
     print("  -----+-----------+-----------+------")
     for sk in daftar:
         jawab, benar = jawaban[sk["id"]], sk["jawaban"]
         print("  {:<4} | {:<9} | {:<9} | {}".format(
             sk["id"], jawab, benar, "BENAR" if jawab == benar else "SALAH"))
-    sempurna = True
-    for sk in daftar:
-        kunci, benar = sk["kunci"], sk["jawaban"]
-        jawab, pilih = jawaban[sk["id"]], tanda[sk["id"]]
-        if jawab == benar and pilih == kunci:
-            continue
-        if sempurna:
-            judul_bagian("Pembahasan")
-        sempurna = False
-        skor, level = risiko(kunci)
-        print("\n" + "-" * 70)
-        if jawab == benar:
-            print(f"{sk['id']}: jawaban BENAR ({benar}), tandanya belum pas")
-        else:
-            print(f"{sk['id']}: SALAH, kamu jawab {jawab}, seharusnya {benar}")
-        print(f"Risiko kasus: {skor} ({level})")
-        cetak_tanda("Tanda yang terlewat:", kunci - pilih)
-        cetak_tanda("Tanda yang keliru dipilih:", pilih - kunci)
-        cetak("Alasan: " + sk["alasan"])
-        cetak("Saran : " + SARAN[benar])
-    if sempurna:
-        cetak("Semua tepat. Tetap periksa alamat sebelum mengisi data.")
+    if lemah != "-":
+        print(f"\nPerlu dilatih: kasus {lemah} ({persen[lemah]}%)")
+        cetak("Tips: " + SARAN[lemah])
+    else:
+        cetak("\nSemua keputusan tepat. Tetap periksa sebelum mengisi data.")
 
 
 def catat_log(kode, persen, daftar, tanda):
@@ -304,6 +303,8 @@ def sesi(daftar):
         bersihkan_layar()
         jawaban[sk["id"]], tanda[sk["id"]] = minta_jawaban(
             sk, nomor, len(daftar))
+        feedback_soal(sk, jawaban[sk["id"]], tanda[sk["id"]])
+        jeda()
     bersihkan_layar()
     persen = hitung_skor(daftar, jawaban)
     beri_feedback(persen, daftar, jawaban, tanda)

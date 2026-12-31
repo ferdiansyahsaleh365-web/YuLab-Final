@@ -7,11 +7,12 @@ ULANGI
           INPUT tanda 1-5 (boleh kosong, ulangi sampai valid)
           INPUT keputusan aman/phishing/penipuan (ulangi sampai valid)
           ("b" = buka link simulasi, "c" = cek detail)
+          TAMPILKAN pembahasan soal: status, alasan, tanda terlewat/keliru, saran
         risiko kasus = jumlah bobot tanda kunci; >=6 TINGGI, >=3 SEDANG, lainnya RENDAH
         nilai: tepat=2, berbahaya tapi salah jenis=1, salah=0, dikali bobot kasus
         persen per jenis; total = rata-rata; >=80 BAIK, >=50 CUKUP, lainnya PERLU PERBAIKAN
         deteksi = bobot tanda yang ditemukan / bobot seluruh tanda kunci x 100
-        TAMPILKAN skor, tanda terlewat, salah tanda, alasan, saran; TULIS log; chmod 640
+        TAMPILKAN ringkasan: skor, jumlah tepat, tabel, jenis terlemah; TULIS log; chmod 640
   (4) JIKA "2": TAMPILKAN log
   (5) JIKA "3": TAMPILKAN izin dan SHA-256 log
   (6) JIKA "0": SELESAI

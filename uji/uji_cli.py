@@ -45,12 +45,13 @@ hasil = [
 ]
 kunci = {x["id"]: x["kunci"] for x in daftar}
 nihil = {x["id"]: set() for x in daftar}
-teks = diam(main.beri_feedback, main.hitung_skor(daftar, aman), daftar,
-            aman, nihil)[1]
+teks = "".join(diam(main.feedback_soal, s, "aman", set())[1] for s in daftar)
 hasil += [
-    uji("semua jawaban salah dijelaskan",
-        all(f"{s['id']}: SALAH" in teks
-            for s in daftar if s["jawaban"] != "aman")),
+    uji("tiap soal punya pembahasan",
+        teks.count("BELUM TEPAT") == 5 and teks.count("Kenapa:") == 7),
+    uji("ringkasan menghitung keputusan tepat", "2 dari 7" in diam(
+        main.beri_feedback, main.hitung_skor(daftar, aman), daftar,
+        aman, nihil)[1]),
     uji("batas risiko 2/3/6",
         [main.risiko(k)[1] for k in ({"1"}, {"3"}, {"1", "2"})]
         == ["RENDAH", "SEDANG", "TINGGI"]),
